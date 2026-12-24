@@ -22,6 +22,8 @@ const TIPS={
   boss:{icn:'crown',t:'Act bosses',d:'The last floor of each act is a boss. Beat it for a boss relic, and the keep repairs half of its missing health before the next act.'},
   gates:{icn:'eye',t:'More than one gate',d:'Monsters now come through several gates. Each glowing gate shows how many monsters it will send, and a dashed road shows where they walk. Every gate must keep a road to the keep, so you cannot wall one off.'},
   terrain:{icn:'leaf',t:'Terrain',d:'High ground gives shooters +1 range and melee heroes +20% damage. Monsters wade slowly through mud and bleed in thorns. Nothing can cross water, but arrows fly over it. Tap a hex to see what it is.'},
+  rifts:{icn:'eye',t:'Rifts in the sky',d:'Rifts float a hex or three off the island. Raise land onto one (Expand, then tap the rift twice) and it opens: more monsters every fight until the act ends, and every fight won without a leak pays rift shards plus its reward. Further out means a higher tier: more danger, more pay. Tap a rift to read it.'},
+  forge:{icn:'hammer',t:'The Artifact Forge',d:'Rift shards forge unique artifacts. Each bends one rule for the rest of the run and makes a build possible. You can carry three, so pick the ones your board can use.'},
   act:{icn:'flag',t:'A new act',d:'New monsters, a new map and a new field. Rune stones you placed come with you; heroes on tiles that are now blocked go back to the bench.'},
 };
 let TIPQ=[];
@@ -35,4 +37,4 @@ function bindTips(){if(!DOM)return;$('tipOk').addEventListener('click',()=>{$('o
 function tipWatch(){if(!DOM||!R)return;
   if(R.phase==='reward')tip('recruit');if(R.phase==='pick')tip(R.pickSrc==='boss'?'boss':'relic');if(R.room&&TIPS[R.room.t])tip(R.room.t);
   if(R.potions.length)tip('potion');if(R.guards&&R.guards.length&&R.wave>1)tip('guards');if(R.act>0)tip('act');
-  if(R.phase==='plan'&&R.nextQ){if(R.node==='elite'||R.nextQ.some(e=>e.elite))tip('elite');if(R.nextQ.some(e=>MON[e.k].beh==='hunt'))tip('hunt');if(R.nextQ.some(e=>MON[e.k].beh==='rush'))tip('rush');if(R.wave%10===0&&R.wave<=30)tip('boss');if(R.nextQ.some(e=>e.g))tip('gates');if(R.field.ter&&R.field.ter.some(t=>t))tip('terrain')}}
+  if(R.phase==='plan'&&R.nextQ){if(R.node==='elite'||R.nextQ.some(e=>e.elite))tip('elite');if(R.nextQ.some(e=>MON[e.k].beh==='hunt'))tip('hunt');if(R.nextQ.some(e=>MON[e.k].beh==='rush'))tip('rush');if(R.wave%10===0&&R.wave<=30)tip('boss');if(R.nextQ.some(e=>e.g))tip('gates');if(R.field.ter&&R.field.ter.some(t=>t))tip('terrain');if(R.wave>=3&&(R.field.sky||[]).some(q=>!q.got))tip('rifts')}}

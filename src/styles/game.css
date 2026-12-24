@@ -369,3 +369,18 @@ body.port .exb span{display:none}@media (max-height:430px){.exb span{display:non
 body.side #rwHeroes .hc.rc{grid-template-columns:56px 1fr;padding:6px 8px 6px 2px}body.side #rwHeroes .hc.rc canvas{width:56px;height:56px}body.side #rwHeroes .hc.rc .ab{-webkit-line-clamp:2}
 #rwHeroes .hc.rc .nm small,body.side #rwHeroes .hc.rc .nm small{white-space:normal!important;overflow:visible;text-overflow:clip}
 body.side #rwHeroes .hc.rc .nm b{font-size:14px;white-space:normal}
+/* rifts, shards and unique artifacts */
+.pill.rift{color:#ffb070;border-color:rgba(224,128,58,.6);gap:3px;cursor:pointer;font:inherit;font-weight:800}
+.pill.rift{position:relative}.pill.rift svg{width:14px;height:14px}.pill.rift small{opacity:.7;font-weight:700}
+/* heat rides on the pill's corner as a badge, so opening rifts never widens the top bar */
+.pill.rift .heat{position:absolute;top:-8px;right:-10px;display:inline-flex;align-items:center;gap:1px;padding:1px 4px 1px 2px;border-radius:8px;background:#2a1838;border:1px solid rgba(214,168,255,.55);color:#d6a8ff;font-style:normal;font-size:10.5px;line-height:1}
+.pill.rift .heat svg{width:10px;height:10px}
+.tr8 .nm .live{font-style:normal;font-weight:800;color:#ffe9a0;margin-left:2px;display:inline-flex;align-items:center;gap:2px}.tr8 .nm .live svg{width:11px;height:11px}
+#traitP .goal{margin:2px 0 4px;color:#ffe9b8;font-style:italic;text-align:left;font-size:13px}
+.relic .utag{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#e0803a;margin:1px 0 3px}
+.gem.uq{border-color:#e0803a!important;box-shadow:0 0 0 1px rgba(224,128,58,.35) inset}
+@media (max-width:760px){.pill.rift small{display:none}}
+
+#quitB.warn{border-color:#ff6a5a;color:#ffb0a6}
+/* the smallest phones held sideways (568 wide): squeeze the top bar so the keep's health and pause stay on screen */
+@media (max-width:600px) and (orientation:landscape){#top>*{gap:4px}#top{gap:6px}.pill{padding:2px 5px}.lvl .xpbar{width:26px}}

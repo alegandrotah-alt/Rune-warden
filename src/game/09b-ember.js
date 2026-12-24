@@ -119,7 +119,7 @@ function embAmbDraw(dt){const X=EMB.x,T=EMB.t;
 // which effect fits the open screen
 function embTheme(ov){const id=ov.id;
   if(id==='ovStart')return'fire';
-  if(id==='ovRoom'){const t=R&&R.room&&R.room.t;return{deity:'star',oracle:'star',rest:'fire',merchant:'spark',treasure:'spark',event:'mist',gate:'void',devour:'void'}[t]||'mist'}
+  if(id==='ovRoom'){const t=R&&R.room&&R.room.t;return{deity:'star',oracle:'star',rest:'fire',merchant:'spark',treasure:'spark',event:'mist',gate:'void',devour:'void',forge:'forge'}[t]||'mist'}
   if(id==='ovMap'){if(R&&(R.rift||R.final))return'void';const bk=R?actD(R.act).obs??R.act:0;return MSTY[bk]||'mist'}
   if(id==='ovReward')return'spark';
   if(id==='ovPick'||id==='ovCn')return'star';

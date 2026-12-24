@@ -2,6 +2,10 @@
 const SPAWN_ROWS=[4,5],KEEP_ROWS=[4,5];
 let R=null,UID=1;
 const has=id=>R&&R.relics.includes(id);
+const hasU=id=>!!(R&&R.uniq&&R.uniq.includes(id));
+// a hero's traits for game rules: its own two, plus the partner trait a crossover artifact joins to one of them
+let TRX={};const trOf=k=>TRX[k]||HEROES[k].tr;
+const heroTr=(h,t)=>trOf(h.k).includes(t);
 // gameplay randomness: seeded during a daily challenge so everyone gets the same shops, waves, map and field
 function rng(){if(!R||!R.daily)return Math.random();let t=R.rs=(R.rs+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 const rndS=a=>a[(rng()*a.length)|0];
@@ -21,7 +25,7 @@ function chooseDeity(k){if(!DEITIES[k])return;R.deity=k;const had=R.shop&&R.shop
 function newRun(o){o=o||{};const A=o.daily?2:CHALL[o.ch]?0:clamp(o.asc||0,0,10),hp=110+10*rank('keep')-(A>=5?20:0);
   R={act:0,wave:1,gold:8+2*rank('gold')-(A>=3?3:0),lvl:2,xp:0,hp,hpMax:hp,bench:new Array(8+rank('bench')).fill(null),board:[],items:[],
     shop:[],relics:[],stones:rank('stone')?[2]:[],streak:0,phase:'plan',rerolls:0,freeRoll:0,portalGold:0,goldFrac:0,egg:-1,pool:{},picks:[],leakAct:0,
-    stats:{kills:0,dmg:0,leaks:0,maxMaze:0,elites:0,pots:0},potions:[],room:null,queue:null,spoils:null,calm:0,endless:false,speed:SET.speedPref||1,b:null,seed:(Math.random()*1e9)|0,asc:A,daily:o.daily||null,rs:0,node:'battle',map:null,deity:null,t0:Date.now(),secs:0,cnt:{},tree:[],tp:0,pact:[],pacts:null,ch:!o.daily&&CHALL[o.ch]?o.ch:null};modsDirty();
+    stats:{kills:0,dmg:0,leaks:0,maxMaze:0,elites:0,pots:0},potions:[],room:null,queue:null,spoils:null,calm:0,endless:false,speed:SET.speedPref||1,b:null,seed:(Math.random()*1e9)|0,asc:A,daily:o.daily||null,rs:0,node:'battle',map:null,deity:null,t0:Date.now(),secs:0,cnt:{},tree:[],tp:0,pact:[],pacts:null,ch:!o.daily&&CHALL[o.ch]?o.ch:null,uniq:[],uniqN:0,shards:0};modsDirty();
   R.guards=o.daily?[{k:'archers',l:1,t:1}]:[];if(!o.daily&&stage()>=2)for(let i=0;i<gSlots();i++)giftGuard(1);
 
   if(rank('promo'))R.lvl=3;if(rank('potion'))R.potions.push(rnd(POTKEYS));for(let i=0;i<rank('item');i++)R.items.push(rnd(COMPS));
@@ -110,7 +114,8 @@ const isLand=(c,r)=>c>=0&&r>=0&&c<COLS&&r<ROWS&&(!R.field.land||R.field.land[r*C
 const expandCost=()=>3+(R.field.grown||0)*2;
 function isleEdge(c,r){const F=R.field;return !!F.land&&c>=0&&r>=0&&c<COLS&&r<ROWS&&!F.land[r*COLS+c]&&nbrs(c,r).some(([a,b])=>F.land[b*COLS+a])}
 function expandChunk(c,r){const F=R.field,add=[[c,r]],d=(p)=>Math.hypot(hx(p[0],p[1])-hx(c,r),hy(p[1])-hy(r));
-  for(let k=0;k<2;k++){const cand=[];for(const [a,b] of add)for(const p of nbrs(a,b))if(!F.land[p[1]*COLS+p[0]]&&!add.some(o=>o[0]===p[0]&&o[1]===p[1])&&!cand.some(o=>o[0]===p[0]&&o[1]===p[1]))cand.push(p);if(!cand.length)break;const fd=(p)=>(F.sky||[]).some(s=>!s.got&&s.c===p[0]&&s.r===p[1])?-99:0;cand.sort((p,q)=>fd(p)-fd(q)||d(p)-d(q));add.push(cand[0])}return add}
+  for(let k=0;k<2;k++){const cand=[];for(const [a,b] of add)for(const p of nbrs(a,b))if(!F.land[p[1]*COLS+p[0]]&&!add.some(o=>o[0]===p[0]&&o[1]===p[1])&&!cand.some(o=>o[0]===p[0]&&o[1]===p[1]))cand.push(p);// a rift only opens when you raise land onto it on purpose: the two extra hexes of a chunk never cover one
+  const rift=(p)=>(F.sky||[]).some(s=>!s.got&&s.c===p[0]&&s.r===p[1]);const ok=cand.filter(p=>!rift(p));if(!ok.length)break;ok.sort((p,q)=>d(p)-d(q));add.push(ok[0])}return add}
 function expandAt(c,r){const F=R.field;if(R.phase!=='plan'||!isleEdge(c,r)||R.gold<expandCost())return false;R.gold-=expandCost();
   const add=expandChunk(c,r),t0=typeof TIME!=='undefined'?TIME:0;if(DOM)F.rise=F.rise||[];for(const [a,b] of add){const i=b*COLS+a;F.land[i]=1;F.blk[i]=0;if(F.rise)F.rise.push({c:a,r:b,t0:t0+F.rise.length*.07})}
   for(const s of (F.sky||[]))if(!s.got&&add.some(p=>p[0]===s.c&&p[1]===s.r))skyClaim(s);
@@ -126,7 +131,7 @@ function fixRoads(){const F=R.field;if(F.dist)return;const G=(F.gates||[]).filte
     if(best<0)break;F.blk[best]=0;if(F.ter&&F.ter[best]===4)F.ter[best]=0;F.obs=F.obs.filter(o=>o.c+o.r*COLS!==best);rebuildBlk()}
   while(!F.dist&&F.gates.length>1){F.gates.pop();rebuildBlk()}
   for(const h of lift){const c0=h.c,r0=h.r;let best=null,bd=1e9;for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(!canPlace(c,r))continue;const d=Math.hypot(hx(c,r)-hx(c0,r0),hy(r)-hy(r0));if(d<bd){bd=d;best=[c,r]}}
-    if(best){h.c=best[0];h.r=best[1];R.board.push(h);rebuildBlk();continue}
+    if(best){h.c=best[0];h.r=best[1];if(h.ring){h.rc=h.c;h.rr=h.r}R.board.push(h);rebuildBlk();continue}
     h.c=h.r=-1;const j=R.bench.indexOf(null);if(j>=0)R.bench[j]=h;else{R.gold+=sellValue(h);R.pool[h.k]+=COPIES[h.star];for(const it of h.it||[])stashItem(it)}}}
 const isGate=(c,r)=>!!(R.field.gates&&R.field.gates.some(g=>g.k!=='west'&&g.c===c&&g.r===r));
 function rebuildBlk(){const F=R.field;for(let i=0;i<F.blk.length;i++)if(F.blk[i]===1)F.blk[i]=0;for(const h of R.board)F.blk[h.r*COLS+h.c]=1;F.dist=flow(F.blk);F.route=traceRoute();F.routes=(F.gates||[]).map(g=>traceRoute(g));}
@@ -152,12 +157,13 @@ function traceRoute(g){const d=R.field.dist;if(!d)return[];let c,r;
 function gatePlan(w){const F=R.field,G=F&&F.gates||[{k:'west',id:0}];if(G.length<2)return[0];const rf=!!R.rift,wi=((w-1)%10)+1,boss=bossWave(w)||!rf&&wi===10;
   let n=boss?Math.min(G.length,R.act+2):Math.min(G.length-(wi<5&&!rf&&G.some(g=>g.k==='breach')?1:0),(R.act===0?(wi>=(stage()<1?5:3)?2:1):R.act===1?(wi>=3?2:1)+(wi>=7?1:0):(wi>=3?2:1)+(wi>=6?1:0)+(wi>=8?1:0))+(R.endless?1:0));
   // a breach in the middle of the field only opens once the act has warmed up
-  const others=G.slice(1).filter(g=>g.k!=='breach'||wi>=5||rf).map(g=>g.id);const out=[0];while(out.length<n&&others.length)out.push(others.splice((rng()*others.length)|0,1)[0]);
+  const others=G.slice(1).filter(g=>g.k!=='rift'&&(g.k!=='breach'||wi>=5||rf)).map(g=>g.id);const out=[0];while(out.length<n&&others.length)out.push(others.splice((rng()*others.length)|0,1)[0]);
   // sometimes the west gate stays shut and every monster comes from the others
   if(out.length>2&&rng()<.3)out.shift();if((has('sealstone')?1:0)+(R.seal>0?1:0)){for(let k=(has('sealstone')?1:0)+(R.seal>0?1:0);k>0&&out.length>1;k--)out.pop()}
-  const an=G.find(g=>g.k==='anchor');if(an&&!out.includes(an.id))out.push(an.id);return out}
+  // open rifts always send their packs
+  for(const g of G)if(g.k==='rift'&&!out.includes(g.id))out.push(g.id);return out}
 // hand out the wave's monsters to its gates in runs of a few, so each gate sends a little pack
-function tagGates(q,w){const P=gatePlan(w);let gi=0,run=0;for(const e of q){if(MON[e.k]&&MON[e.k].boss){e.g=P.includes(0)?0:P[0];continue}if(run<=0){gi=P[(rng()*P.length)|0];run=2+((rng()*4)|0)}e.g=gi;run--}return anchorQ(q)}
+function tagGates(q,w){const P=gatePlan(w);let gi=0,run=0;for(const e of q){if(MON[e.k]&&MON[e.k].boss){e.g=P.includes(0)?0:P[0];continue}if(run<=0){gi=P[(rng()*P.length)|0];run=2+((rng()*4)|0)}e.g=gi;run--}return riftQ(q)}
 const runeAt=(c,r)=>R.field.runes.find(q=>q.c===c&&q.r===r);
 const portalAt=(c,r)=>R.field.portals.find(q=>q.c===c&&q.r===r);
 // rune relics add at most +2 between them
@@ -201,7 +207,10 @@ const sellValue=h=>HEROES[h.k].c*COPIES[h.star]-(h.star>1&&HEROES[h.k].c>1?1:0);
 function sellHero(h){R.gold+=sellValue(h);R.pool[h.k]+=COPIES[h.star];removeHero(h);for(const it of h.it||[])stashItem(it);h.it=[];sfx('coin',.5)}
 // ---------- traits and hero stats ----------
 let SYN={};
-function calcTraits(){const seen={},cnt={};for(const h of R.board){if(seen[h.k])continue;seen[h.k]=1;for(const t of HEROES[h.k].tr)cnt[t]=(cnt[t]||0)+1;const rc=reachOf(h.k);if(rc)cnt[rc]=(cnt[rc]||0)+1}
+function calcTraits(){const seen={},cnt={};
+  // crossover artifacts: a hero with one trait of the pair counts as the other too
+  TRX={};for(const u of R.uniq||[]){const P=UCROSS[u];if(!P)continue;for(const k of HKEYS){const tr=TRX[k]||HEROES[k].tr;if(tr.includes(P[0])&&!tr.includes(P[1]))TRX[k]=tr.concat(P[1]);else if(tr.includes(P[1])&&!tr.includes(P[0]))TRX[k]=tr.concat(P[0])}}
+  for(const h of R.board){if(seen[h.k])continue;seen[h.k]=1;for(const t of trOf(h.k))cnt[t]=(cnt[t]||0)+1;const rc=reachOf(h.k);if(rc)cnt[rc]=(cnt[rc]||0)+1}
   for(const r of R.relics){const em=RELIC[r].em;if(em)cnt[em]=(cnt[em]||0)+1}
   for(const g of R.guards||[])for(const t of GUARDS[g.k].tr)cnt[t]=(cnt[t]||0)+1;
   // a deity's blessed traits count one more, once at least one of them is fielded
@@ -210,18 +219,28 @@ function calcTraits(){const seen={},cnt={};for(const h of R.board){if(seen[h.k])
   // frontline auras: a melee hero buffs the heroes on the hexes touching it
   for(const h of R.board)h.au={as:0,dmg:0,dr:0,hp:0,heal:0};
   for(const h of R.board){const F=HEROES[h.k].fl;if(!F)continue;const A={rally:['as',.15],howl:['as',.2],warcry:['dmg',.15],ward:['dr',.2],tend:['heal',.03],bulwark:['hp',.3],coat:['dr',.12],antler:['hp',.2],mount:['dmg',.12],shieldwall:['dr',.15],brace:['hp',.25],horn:['as',.15]}[F.k];if(!A)continue;
-    for(const [c,r] of nbrs(h.c,h.r)){const o=heroAt(c,r);if(o&&o!==h){o.au[A[0]]+=A[1];if(F.k==='ward')o.au.heal+=.02;if(F.k==='horn'&&HEROES[o.k].tr.includes('beast'))o.au.dmg+=.15}}}
+    for(const [c,r] of nbrs(h.c,h.r)){const o=heroAt(c,r);if(o&&o!==h){o.au[A[0]]+=A[1];if(F.k==='ward')o.au.heal+=.02;if(F.k==='horn'&&heroTr(o,'beast'))o.au.dmg+=.15}}}
   // Beasts count the Beasts on touching hexes
-  for(const h of R.board)if(HEROES[h.k].tr.includes('beast'))h.pack=nbrs(h.c,h.r).filter(([c,r])=>{const o=heroAt(c,r);return o&&o!==h&&HEROES[o.k].tr.includes('beast')}).length;
+  for(const h of R.board)if(heroTr(h,'beast'))h.pack=nbrs(h.c,h.r).filter(([c,r])=>{const o=heroAt(c,r);return o&&o!==h&&heroTr(o,'beast')}).length;
+  // Crown of Solitude: who stands alone; the Chain of Command: who is in charge
+  for(const h of R.board)h.alone=!nbrs(h.c,h.r).some(([c,r])=>heroAt(c,r));
+  {let top=null,tv=-1;for(const h of R.board){const v=HEROES[h.k].c*COPIES[h.star]+(h.it?h.it.length*.1:0);if(v>tv){tv=v;top=h}}R.chief=top?top.uid:-1}
   SYN={};for(const t of TRAIT_ORDER){const n=cnt[t]||0,bp=TRAITS[t].bp;let tier=-1;bp.forEach((b,i)=>{if(n>=b)tier=i});SYN[t]={n,tier};if(tier===bp.length-1&&bp.length>1)award('trait6')}
   return SYN}
 const tier=t=>SYN[t]?SYN[t].tier:-1;
-function heroStats(h){const D=HEROES[h.k],m=STARM[h.star],tr=D.tr,s={dmg:D.dmg*m,as:D.as,rng:D.rng,crit:0,cm:2,spell:1};
-  if(tr.includes('kingdom')&&tier('kingdom')>=0)s.as*=1+[.2,.45,.8,1.5][tier('kingdom')];if(tier('kingdom')>=3)s.as*=1.25;
-  if(tr.includes('marksman')&&tier('marksman')>=0){s.rng+=tier('marksman')+1;s.as*=1+[.15,.35,.8][tier('marksman')]}
-  if(tr.includes('assassin')&&tier('assassin')>=0){s.crit=[.2,.4,.65][tier('assassin')];s.cm=[2,2.5,3.5][tier('assassin')]}
+// root rings a Wildwood hero has grown on the hex it stands on now (moving it leaves them behind)
+const rings=h=>h.ring&&h.c>=0&&h.rc===h.c&&h.rr===h.r?Math.min(h.ring,TV.wwMax[Math.max(0,tier('wildwood'))]):0;
+// the Blank Banner: a hero none of whose own traits is active
+const noTrait=h=>!trOf(h.k).some(t=>tier(t)>=0);
+// Kingdom's treasury: 10-gold steps held, up to five
+const treasury=()=>Math.min(5,Math.floor(Math.max(0,R.gold)/10));
+function heroStats(h){const D=HEROES[h.k],m=STARM[h.star],tr=trOf(h.k),s={dmg:D.dmg*m,as:D.as,rng:D.rng,crit:0,cm:2,spell:1};
+  // Kingdom banks gold: attack speed for every 10 gold held; at 8 the whole court shares it
+  {const t=tier('kingdom');if(t>=0&&(tr.includes('kingdom')||t>=3))s.as*=1+TV.kingAs[t]*treasury()}
+  if(tr.includes('marksman')&&tier('marksman')>=0)s.rng+=TV.mkRng[tier('marksman')];
+  if(tr.includes('assassin')&&tier('assassin')>=0){const t=tier('assassin');s.crit=TV.asCrit[t];s.cm=TV.asCm[t];s.dmg*=1+.02*Math.min(TROPHY_MAX,R.cnt.troph||0)}
   if(tr.includes('sorcerer')&&tier('sorcerer')>=0)s.spell=1+[.3,.7,1.4,2.6,5][tier('sorcerer')];
-  if(tr.includes('wildwood')&&tier('wildwood')>=2)s.dmg*=tier('wildwood')>=3?2.2:1.4;
+  if(tr.includes('wildwood')&&tier('wildwood')>=0)s.dmg*=1+TV.wwDmg[tier('wildwood')]*rings(h);
   if(tr.includes('beast')&&tier('beast')>=0){const t=tier('beast');s.dmg*=1+[.1,.2,.35,.7][t]+[.15,.3,.45,.8][t]*(h.pack||0)}
   {const d=DY();if(d){
     if(d===DEITIES.aurion&&tr.includes('marksman'))s.rng+=.5;if(d===DEITIES.hessa){if(tr.includes('beast'))s.as*=1.1;if(tr.includes('marksman'))s.crit=1-(1-s.crit)*.85}
@@ -248,7 +267,15 @@ function heroStats(h){const D=HEROES[h.k],m=STARM[h.star],tr=D.tr,s={dmg:D.dmg*m
   // the Constellation, pacts and challenge rules
   if(h.ed==='savage')s.dmg*=1.25;if(h.ed==='fleet')s.as*=1.25;
   const M=mods();s.dmg*=M.dmg;s.as*=M.as;s.spell*=M.spell;if(M.crit)s.crit=1-(1-s.crit)*(1-M.crit);if(M.rng&&!isFront(h.k))s.rng+=M.rng;
+  // unique artifacts
+  if(R.uniq&&R.uniq.length){
+    if(hasU('solitude')&&h.alone&&h.c>=0)s.dmg*=1.4;
+    if(hasU('banner')&&noTrait(h))s.dmg*=1.6;
+    if(hasU('command')&&h.c>=0)s.dmg*=h.uid===R.chief?2:.8;
+    if(hasU('coin')&&h.luck)s.dmg*=h.luck;
+    if(hasU('fang'))s.dmg*=1+.1*riftHeat();
+    if(h.hh)for(const a of h.hh){if(a==='swift'||a==='split')s.as*=1.4;else if(a==='thorns'||a==='molten')s.dmg*=1.4;else if(a==='veiled'||a==='hex')s.crit=1-(1-s.crit)*.7}}
   return s}
 // hero health: bigger heroes, stars and Guardians are tougher; it refills every wave
-function heroMaxHp(h){const D=HEROES[h.k];return Math.round((380+120*D.c)*STARH[h.star]*(D.tr.includes('guardian')?1.5:1)*(D.tr.includes('bruiser')&&tier('bruiser')>=0?[1.25,1.5,1.8,2.6][tier('bruiser')]:1)*(isFront(h.k)?1.35:1)*(1+itemStats(h).hp)*(1+.25*(h.vet||0))*(1+(h.au?h.au.hp:0))*mods().hp*deityHp(h))}
-function deityHp(h){const d=DY();if(!d)return 1;const tr=HEROES[h.k].tr;let m=tr.some(t=>d.bless.includes(t))?1.1:1;if(d===DEITIES.solenne)m*=1.2;if(d===DEITIES.korrun&&(tr.includes('guardian')||tr.includes('bruiser')))m*=1.15;return m}
+function heroMaxHp(h){const D=HEROES[h.k],tr=trOf(h.k);return Math.round((380+120*D.c)*STARH[h.star]*(tr.includes('guardian')?1.5:1)*(tr.includes('bruiser')&&tier('bruiser')>=0?1+TV.brHp[tier('bruiser')]:1)*(tr.includes('wildwood')&&tier('wildwood')>=0?1+TV.wwHp[tier('wildwood')]*rings(h):1)*(hasU('mountain')?1.8:1)*(hasU('banner')&&noTrait(h)?1.5:1)*(isFront(h.k)?1.35:1)*(1+itemStats(h).hp)*(1+.25*(h.vet||0))*(1+(h.au?h.au.hp:0))*mods().hp*deityHp(h))}
+function deityHp(h){const d=DY();if(!d)return 1;const tr=trOf(h.k);let m=tr.some(t=>d.bless.includes(t))?1.1:1;if(d===DEITIES.solenne)m*=1.2;if(d===DEITIES.korrun&&(tr.includes('guardian')||tr.includes('bruiser')))m*=1.15;return m}

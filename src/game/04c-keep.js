@@ -7,7 +7,7 @@ function gProgress(k){const U=GUARDS[k].un;if(U.kills)return`${Math.min(U.kills,
 function gLevel(k){META.gl=META.gl||{};if(!META.gl[k]&&(k==='archers'||gDeed(k))){META.gl[k]=1;saveMeta()}return META.gl[k]||0}
 function guardLoadout(){META.geq=(META.geq||['archers']).filter(k=>GUARDS[k]&&gLevel(k)>0).slice(0,gSlots());if(!META.geq.length)META.geq=['archers'];return META.geq.map(k=>({k,l:gLevel(k),t:1.5}))}
 // guardians are gifted, not chosen: one (two with Second Banner) at the start of a run, another after every act boss
-// and from sky altars. Each comes at the level you trained it to, so every guardian is worth training. A gift of one
+// (sky altars are gone: rifts are the only thing in the sky now). Each comes at the level you trained it to, so every guardian is worth training. A gift of one
 // you already have raises it a level for this run instead (5 at most).
 function giftGuard(quiet){if(!R.guards)R.guards=[];const own=new Set(R.guards.map(g=>g.k)),open=GKEYS.filter(k=>gLevel(k)>0);if(!open.length)return null;
   const fresh=open.filter(k=>!own.has(k));let g;

@@ -9,6 +9,8 @@ function train(h){h.vet=(h.vet||0)+1;fxStar(h);sfx('level',.6);toast(`${HEROES[h
 const cost=n=>Math.max(1,Math.round(n*(has('membership')?.7:1)*(1-.15*rank('merchant'))));
 function relicPool(t){const own=new Set(R.relics),slot=relicSlots()>=1;return RELICS.filter(r=>r.t===t&&!own.has(r.id)&&!(t<4&&r.id==='belt'&&has('sozu'))&&!(slot&&SLOTREL.includes(r.id)))}
 function randomRelic(t){const p=relicPool(t);return p.length?rndS(p).id:null}
+// the forge takes the shards and the artifact joins the run
+function forgeTake(u,c){R.shards=Math.max(0,R.shards-c);R.uniqN=(R.uniqN||0)+1;R.stats.forged=(R.stats.forged||0)+1;calcTraits();modsDirty();if(DOM)toast(`${UNIQUES[u].n}: ${UNIQUES[u].d}`);sfx('level',.7,.8);if(R.uniq.length>=UNIQ_MAX)award('uniq3')}
 function gainRelic(id){if(!id)return;R.relics.push(id);applyRelic(id);calcTraits();toast('Relic: '+RELIC[id].n);if(R.relics.filter(r=>RELIC[r].t===4).length>=2)award('boss4')}
 function heroLine(h){return`${HEROES[h.k].n} ${'★'.repeat(h.star)}${h.vet?' · veteran '+h.vet:''}`}
 function enterRoom(t){
@@ -51,6 +53,13 @@ function roomView(){const o=R.room;if(!o)return null;const done=()=>leaveRoom(),
       if(s.k==='train')V.opts.push({n:'Training',d:'A hero becomes a veteran.',cost:s.c,sold:s.sold||!trainable().length,act:()=>{o.back='merchant';o.step='train'}})}
     if(o.step==='train'){V.shop=0;V.d='Who gets the lessons?';V.opts=trainable().map(h=>({n:heroLine(h),d:`Rank ${(h.vet||0)+1}`,hero:h.k,act:()=>{const s=o.stock.find(q=>q.k==='train');R.gold-=s.c;s.sold=1;train(h);o.step=null}}));V.opts.push({n:'Back',d:'',act:()=>{o.step=null}})}
     else V.opts.push({n:'Leave',d:'',leave:1,act:done})}
+  else if(o.t==='forge'){const c=forgeCost(),out=()=>{R.room=null;if(DOM)$('ovRoom').hidden=true;advance()};
+    if(o.swap){const nu=UNIQUES[o.swap];Object.assign(V,{ic:icon('hammer'),t:'Which artifact gives way?',d:`You can carry ${UNIQ_MAX} artifacts. Shatter one to make room for ${nu.n}.`});
+      V.opts=R.uniq.map((u,i)=>({n:'Shatter '+UNIQUES[u].n,d:UNIQUES[u].d,uniq:u,act:()=>{R.uniq[i]=o.swap;forgeTake(o.swap,c);out()}}));
+      V.opts.push({n:'Back',d:'Look at the offer again.',act:()=>{o.swap=null}})}
+    else{Object.assign(V,{ic:icon('hammer'),t:'The Artifact Forge',d:`Your ${R.shards} rift shards glow in the forge. ${c} of them make one unique artifact (the next one takes ${c+3}). An artifact bends one rule for the rest of the run; you can carry ${UNIQ_MAX}.`});
+      V.opts=o.opts.map(u=>({n:UNIQUES[u].n,d:UNIQUES[u].d,tag:UNIQUES[u].tag,uniq:u,act:()=>{if(R.uniq.length>=UNIQ_MAX){o.swap=u;return}R.uniq.push(u);forgeTake(u,c);out()}}));
+      V.opts.push({n:'Keep the shards',d:'Save them for a later forge.',leave:1,act:out})}}
   else if(o.t==='gate'){Object.assign(V,{ic:icon('eye'),t:'The Rift Opens',d:`${MON[actD(2).boss].n} is dead, and the realm is saved. But beneath the ${actD(2).n.split(' ').pop()} the ground has torn open, and something vast is waking down there: the Rune Devourer. The way to it runs through the Rift: ${RIFTN} floors of void-born monsters that silence, drain and feed on your heroes, where every champion carries two twists, and the Rift Herald waits on the last. Your victory is already counted. Go down, or go home a hero.`});
     V.opts=[{n:'Enter the Rift',d:`Act IV: ${RIFTN} more floors, then the Devourer itself. The keep repairs half of its missing health first.`,risk:1,act:()=>{R.room=null;if(DOM)$('ovRoom').hidden=true;startRift()}},
       {n:'Return home victorious',d:'End the run as a victory.',act:()=>{R.room=null;if(DOM)$('ovRoom').hidden=true;runOver(true)}}]}
@@ -123,7 +132,8 @@ function transmute(h){const c=Math.min(5,HEROES[h.k].c+1),opts=HKEYS.filter(k=>H
 // ---------- spoils after a fight: pick a recruit (like a card reward), plus gold, items and potions ----------
 function rollRecruits(n,bonus){const out=[];for(let i=0;i<n;i++){const lv=Math.min(10,R.lvl+(bonus||0));const o=ODDS[lv];let x=rng()*100,t=1;for(let q=0;q<5;q++){x-=o[q];if(x<0){t=q+1;break}}
     let opts=[];for(;t>=1;t--){opts=HKEYS.filter(k=>HEROES[k].c===t&&(R.pool[k]>0)&&!out.includes(k));if(opts.length)break}if(opts.length)out.push(rndS(opts))}return out}
-function makeSpoils(node,won,gold){const S={node,won,lines:gold?[['gold',`+${gold} gold`]]:[],heroes:[]};
+function makeSpoils(node,won,gold,rp){const S={node,won,lines:gold?[['gold',`+${gold} gold`]]:[],heroes:[]};
+  if(rp)S.lines.push(['shard',`+${rp.sh} rift shard${rp.sh>1?'s':''} (${R.shards}/${forgeCost()} for an artifact)`+(rp.gold?`, +${rp.gold} rift gold`:'')]);
   const elite=node==='elite',boss=node==='boss';
   S.heroes=rollRecruits(3+(rank('recruit')?1:0)+(has('prayer')&&node==='battle'?1:0),elite||boss||has('prayer')&&rng()<.35?1:0);
   if(node==='battle'){R.gold+=2;S.lines.push(['gold','+2 spoils'])}
@@ -140,6 +150,8 @@ function advance(){const q=R.queue||[];const s=q.shift();if(!s){enterPlan();retu
   if(s==='relic'){offerRelics(rng()<.6?1:2,'elite');return}
   if(s==='boss'){offerRelics(4,'boss');return}
   if(s==='gate'||s==='devour'){R.room={t:s};R.phase='room';saveRun();showRoom();return}
+  if(s==='forge'){if(R.shards<forgeCost()){advance();return}const own=new Set(R.uniq),pool=UKEYS.filter(k=>!own.has(k)),opts=[];while(opts.length<3&&pool.length)opts.push(pool.splice((rng()*pool.length)|0,1)[0]);if(!opts.length){advance();return}
+    R.room={t:'forge',opts,swap:null};R.phase='room';saveRun();showRoom();return}
   if(s==='endless'){offerRelics(rng()<.3?3:2,'endless');return}
   advance()}
 // ---------- act IV ----------
@@ -168,6 +180,7 @@ const SCENES={
   hoard:[['props4',0,.2,.5],['M:dragon',0,.58,1.25,1],['props4',6,.34,.3],['props4',20,.88,.34]],
   library:[['props4',5,.3,.6],['H:apprentice',0,.56,.86],['props4',11,.82,.6]],
   smithy:[['props4',10,.24,.5],['H:berserker',0,.5,.92],['props4',5,.76,.6]],
+  forge:[['props4',10,.2,.5],['props4',17,.5,.85],['props4',5,.8,.6]],
   mirror:[['props4',20,.5,.95],['props4',12,.2,.45],['props4',11,.82,.55]],
   merchant2:[['props4',7,.34,.6],['H:cutpurse',0,.56,.86,1],['props4',0,.82,.5]],
   beastmaster:[['props4',15,.78,.95],['H:wolf',0,.24,.7],['H:fox',0,.44,.6],['H:scout',0,.6,.84,1]],
@@ -178,7 +191,7 @@ const SCENES={
   duel:[['TEAM',0,.24,.82],['H:blackknight',0,.68,.98,1]],
   sphinx:[['props4',10,.22,.45],['props4',4,.5,1.05],['props4',19,.82,.8]],
 };
-const NIGHT={rest:1,oracle:1,moonshrine:1,bard:1,gate:1,devour:1,hoard:1};
+const NIGHT={rest:1,oracle:1,moonshrine:1,bard:1,gate:1,devour:1,hoard:1,forge:1};
 function drawRoomArt(tries){if(!DOM||!R||!R.room)return;const cvs=$('roomArt');if(!cvs||!cvs.getContext)return;const o=R.room,key=o.t==='event'?o.id:o.t,S=SCENES[key];cvs.hidden=!S;if(!S)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(Math.max(200,cvs.clientWidth)*dpr),h=Math.round(Math.max(60,cvs.clientHeight||cvs.clientWidth/3)*dpr);if(cvs.width!==w||cvs.height!==h){cvs.width=w;cvs.height=h}const g=cvs.getContext('2d');if(!g||!g.createLinearGradient)return;
   const A=actD(R.act),bk=A.obs??R.act,Bk=BACKS[bk]||BACKS[0],night=NIGHT[key],hz=h*.6;
@@ -194,7 +207,7 @@ function drawRoomArt(tries){if(!DOM||!R||!R.room)return;const cvs=$('roomArt');i
   const sw=Math.min(w,h*3.4),X=p=>w/2+(p-.5)*sw;for(const [sh,cell,px,sz,flip] of S){const s=h*sz;if(sh==='TEAM'){const tm=R.board.concat(R.bench.filter(Boolean)).sort((a,b)=>HEROES[b.k].c*b.star-HEROES[a.k].c*a.star).slice(0,2);tm.forEach((q,i)=>put(frame('h_'+q.k,160,0,s),X(px-.13*i),s*(HEROES[q.k].sz||1),flip))}
     else if(sh[1]===':')put(frame((sh[0]==='H'?'h_':'m_')+sh.slice(2),160,0,s),X(px),s,flip);else put(frame(sh,sh==='keep'?320:192,cell,s),X(px),s,flip)}
   // firelight, and a soft frame
-  if(key==='rest'||key==='bard'||key==='smithy'||key==='altar'){g.save();g.globalCompositeOperation='lighter';const fx_=X(key==='rest'?.56:key==='bard'?.72:key==='smithy'?.24:.5),f2=g.createRadialGradient(fx_,base-h*.12,0,fx_,base-h*.12,h*.7);f2.addColorStop(0,'rgba(255,150,50,.5)');f2.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=f2;g.fillRect(0,0,w,h);g.restore()}
+  if(key==='rest'||key==='bard'||key==='smithy'||key==='altar'||key==='forge'){g.save();g.globalCompositeOperation='lighter';const fx_=X(key==='rest'?.56:key==='bard'?.72:key==='smithy'||key==='forge'?.24:.5),f2=g.createRadialGradient(fx_,base-h*.12,0,fx_,base-h*.12,h*.7);f2.addColorStop(0,'rgba(255,150,50,.5)');f2.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=f2;g.fillRect(0,0,w,h);g.restore()}
   const vg=g.createRadialGradient(w/2,h*.5,h*.4,w/2,h*.5,w*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=vg;g.fillRect(0,0,w,h);
   // sprites still loading: paint again shortly
   if(missing&&(tries||0)<16)setTimeout(()=>{if(R&&R.room===o&&!$('ovRoom').hidden)drawRoomArt((tries||0)+1)},220)}
@@ -213,10 +226,10 @@ function usePotion(i){const id=R.potions[i],P=POTIONS[id];if(!P)return false;
 // ---------- room, spoils and potion screens ----------
 const dIcon=k=>icon(DEITIES[k].ic),dIcon2=n=>icon(n);
 function showRoom(){if(!DOM)return;const V=roomView();if(!V){$('ovRoom').hidden=true;return}$('roomI').innerHTML=V.ic;$('roomT').textContent=V.t;$('roomD').textContent=V.d;const box=$('roomList');box.innerHTML='';box.className=V.shop?'shopgrid':'picks';
-  V.opts.forEach((q,i)=>{const b=document.createElement('button');b.type='button';b.className=V.shop&&!q.leave?'ware':'relic';b.style.setProperty('--c',q.deity?DEITIES[q.deity].col:q.risk?'#ff7a5a':q.relic?['','#cfd8e0','#ffcf6a','#e6a8ff','#ff8a6a'][RELIC[q.relic].t]:q.pot?POTIONS[q.pot].col:q.item?'#ffd76a':'#d6a8ff');
+  V.opts.forEach((q,i)=>{const b=document.createElement('button');b.type='button';b.className=V.shop&&!q.leave?'ware':'relic';b.style.setProperty('--c',q.uniq?UCOL:q.deity?DEITIES[q.deity].col:q.risk?'#ff7a5a':q.relic?['','#cfd8e0','#ffcf6a','#e6a8ff','#ff8a6a'][RELIC[q.relic].t]:q.pot?POTIONS[q.pot].col:q.item?'#ffd76a':'#d6a8ff');
     const off=q.dis||q.sold||q.cost>R.gold||q.ok&&!q.ok();b.disabled=!!off;
-    const icon=q.deity?`<span class="gem dei" style="color:${DEITIES[q.deity].col}">${dIcon(q.deity)}</span>`:q.reroll?`<span class="gem dei" style="color:#d6a8ff">${dIcon2('dice')}</span>`:q.item?`<span class="gem it">${ITEMS[q.item].ic}</span>`:q.pot?`<span class="gem pot" style="--p:${POTIONS[q.pot].col}">${POTIONS[q.pot].ic}</span>`:q.relic?`<span class="gem">${RELIC[q.relic].em?TRAITS[RELIC[q.relic].em].ic:RIC[q.relic]||RELIC[q.relic].n[0]}</span>`:'';
-    b.innerHTML=`${icon}<b>${q.n}</b>${q.d?`<span>${q.d}</span>`:''}${q.cost?`<em class="price">${q.sold?'Sold':q.cost+' gold'}</em>`:''}`;
+    const icon=q.uniq?`<span class="gem dei uq" style="color:${UCOL}">${dIcon2(UNIQUES[q.uniq].ic)}</span>`:q.deity?`<span class="gem dei" style="color:${DEITIES[q.deity].col}">${dIcon(q.deity)}</span>`:q.reroll?`<span class="gem dei" style="color:#d6a8ff">${dIcon2('dice')}</span>`:q.item?`<span class="gem it">${ITEMS[q.item].ic}</span>`:q.pot?`<span class="gem pot" style="--p:${POTIONS[q.pot].col}">${POTIONS[q.pot].ic}</span>`:q.relic?`<span class="gem">${RELIC[q.relic].em?TRAITS[RELIC[q.relic].em].ic:RIC[q.relic]||RELIC[q.relic].n[0]}</span>`:'';
+    b.innerHTML=`${icon}<b>${q.n}</b>${q.tag?`<i class="utag">For: ${q.tag}</i>`:''}${q.d?`<span>${q.d}</span>`:''}${q.cost?`<em class="price">${q.sold?'Sold':q.cost+' gold'}</em>`:''}`;
     if(q.hero){const p=smallPortrait('h_',q.hero,22);if(p)b.prepend(p)}
     const ro=R.room;if(ro&&ro.t==='deity'&&q.deity){b.dataset.dy=q.deity;if(ro.swap)b.classList.add('swapme');if(ro.fresh===i)b.classList.add('on','fresh')}
     b.addEventListener('click',()=>{if(box.dataset.busy)return;box.dataset.busy=1;roomAct(i);delete box.dataset.busy});box.appendChild(b)});

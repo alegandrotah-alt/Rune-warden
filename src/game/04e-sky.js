@@ -1,35 +1,44 @@
-// ---------- sky finds: rewards floating off the island ----------
-// Each island has a few finds hanging in the open sky a hex or three from its edge. Raising land (Expand) onto
-// a find claims it, so the land you buy has a purpose: gold, an item part, a rune stone, a ley hex that
-// powers up the hero on it, or a rift anchor that opens a new gate (more monsters, better pay).
-const SKYF={
-  cache:{n:'Floating cache',ic:'chest',col:'#ffcf6a',d:f=>`Raise land onto it to claim ${f.v} gold.`},
-  forge:{n:'Sky forge',ic:'sword',col:'#ffb070',d:()=>'Raise land onto it to claim an item part.'},
-  stone:{n:'Fallen rune stone',ic:'rune',col:'#9cc4ff',d:()=>'Raise land onto it to claim a ×2 rune stone for your rack.'},
-  shrine:{n:'Ley shrine',ic:'star',col:'#7ff0e0',d:()=>'Raise land onto it and it becomes a ley hex for the rest of the act: the hero standing there deals 40% more damage and its spells hit 25% harder.'},
-  altar:{n:'Guardian altar',ic:'shield',col:'#b8c2cc',d:()=>'Raise land onto it and a keep guardian is gifted for the rest of the run (or one you have rises a level).'},
-  anchor:{n:'Rift anchor',ic:'eye',col:'#c890ff',d:()=>'Raise land onto it to open a new gate for the rest of the act. More monsters come, but every fight pays 6 extra gold and the act boss gives 2 extra star points.'},
+// ---------- rifts: portals hanging in the sky off the island ----------
+// Nothing else floats in the sky. Each island has a few rifts one to three hexes off its rim; raising land (Expand)
+// onto one opens it. From then until the act ends it is a gate that sends its own pack every fight, and every fight
+// won without a leak pays its reward plus rift shards (the only way to forge unique artifacts). Further out means a
+// higher tier: a bigger pack, a bigger reward. How much danger to open is the player's call.
+const RIFTK={
+  gilded:{n:'Gilded Rift',ic:'coin',col:'#ffcf6a',d:t=>`pays ${[0,3,5,8][t]} gold after every won fight`},
+  shard:{n:'Shard Rift',ic:'gem',col:UCOL,d:t=>`gives ${t} more rift shard${t>1?'s':''} after every won fight`},
+  champion:{n:'Champion Rift',ic:'skull',col:'#ff7a5a',d:t=>`sends ${t>=3?'two elites':'an elite'} every fight, and each one drops an item part`},
+  star:{n:'Star Rift',ic:'star',col:'#9cc4ff',d:t=>`gives ${t} star point${t>1?'s':''} for the Constellation when the act boss falls`},
 };
-function genSky(F){F.sky=[];F.ley=[];F.anchor=0;if(!F.land)return;
+const RIFTKEYS=Object.keys(RIFTK);
+const RIFTPACK=[0,.15,.25,.35];// share of a wave's monsters each open rift adds, by tier
+const ROMAN=['','I','II','III'];
+const riftGates=()=>R&&R.field&&R.field.gates?R.field.gates.filter(g=>g.k==='rift'):[];
+// heat: the tiers of every rift open this act added together
+const riftHeat=()=>riftGates().reduce((a,g)=>a+(g.tier||1),0);
+function riftText(s){const K=RIFTK[s.kind],t=s.tier;return `${K.n}, tier ${ROMAN[t]}: raise land onto it to open it. It becomes a gate for the rest of the act and sends about ${Math.round(RIFTPACK[t]*100)}% more monsters every fight. Every fight won without a leak gives ${t} rift shard${t>1?'s':''} (shards forge unique artifacts) and ${K.d(t)}.`}
+function genSky(F){F.sky=[];F.ley=[];if(!F.land)return;
   // how far each sky hex is from the island, walking through open sky
   const d=new Int8Array(COLS*ROWS).fill(-1),q=[];for(let i=0;i<COLS*ROWS;i++)if(F.land[i]){d[i]=0;q.push(i)}
   for(let h=0;h<q.length;h++){const i=q[h];for(const [c,r] of nbrs(i%COLS,(i/COLS)|0)){const j=r*COLS+c;if(d[j]<0){d[j]=d[i]+1;q.push(j)}}}
-  const pick=(k,dmin,dmax,cmax)=>{const o=[];for(let i=0;i<COLS*ROWS;i++){const c=i%COLS,r=(i/COLS)|0;if(d[i]>=dmin&&d[i]<=dmax&&c>=1&&c<=cmax&&!F.sky.some(s=>Math.abs(s.c-c)+Math.abs(s.r-r)<3))o.push([c,r,d[i]])}
-    if(!o.length)return;const [c,r,dd]=o[(rng()*o.length)|0];F.sky.push({k,c,r,d:dd,v:k==='cache'?6+R.act*3+dd*3:0})};
-  // an anchor is a gate, so it keeps to the far half of the field like every other gate
-  if(R.act>=1||R.endless)pick('anchor',1,3,7);
-  if(R.act>=1&&!R.daily&&stage()>=2)pick('altar',2,3,COLS-2);pick('cache',1,2,COLS-2);pick('cache',2,3,COLS-2);pick(rng()<.5?'forge':'stone',2,3,COLS-2);pick('shrine',1,3,COLS-3)}
+  // a rift is a gate, so it keeps to the far half of the field like every other gate (columns 1-7)
+  const pick=(kind,dmin,dmax)=>{const o=[];for(let i=0;i<COLS*ROWS;i++){const c=i%COLS,r=(i/COLS)|0;if(d[i]>=dmin&&d[i]<=dmax&&c>=1&&c<=7&&!F.sky.some(s=>Math.abs(s.c-c)+Math.abs(s.r-r)<3))o.push([c,r,d[i]])}
+    if(!o.length)return;const [c,r,dd]=o[(rng()*o.length)|0];F.sky.push({k:'rift',kind,c,r,d:dd,tier:Math.min(3,Math.max(1,dd))})};
+  const n=R.endless?4:R.act>=3?3:[2,3,4][Math.min(2,R.act)],kinds=R.act===0&&!R.endless?['gilded','shard']:RIFTKEYS.slice();
+  for(let i=0;i<n;i++){const kind=kinds.length?kinds.splice((rng()*kinds.length)|0,1)[0]:rndS(RIFTKEYS);pick(kind,1,i===0?1:3)}}
 const skyAt=(c,r)=>(R.field.sky||[]).find(s=>!s.got&&s.c===c&&s.r===r);
 const isLey=(c,r)=>!!(R.field&&R.field.ley&&R.field.ley.some(q=>q.c===c&&q.r===r));
-function skyClaim(s){const F=R.field,x=hx(s.c,s.r),y=hy(s.r),ft=(t,col)=>{if(typeof floatText==='function')floatText(x,y-T*.4,t,col,1.2)};s.got=1;R.stats.finds=(R.stats.finds||0)+1;
-  if(s.k==='cache'){R.gold+=s.v;ft('+'+s.v+' gold','#ffcf2e')}
-  else if(s.k==='forge'){const id=rndS(COMPS);stashItem(id);ft(ITEMS[id].n,'#ffb070')}
-  else if(s.k==='stone'){R.stones.push(2);ft('Rune stone ×2','#9cc4ff')}
-  else if(s.k==='shrine'){F.ley.push({c:s.c,r:s.r});ft('Ley hex','#7ff0e0')}
-  else if(s.k==='altar'){if(!giftGuard())R.gold+=10}
-  else if(s.k==='anchor'){F.gates.push({k:'anchor',c:s.c,r:s.r,id:F.gates.length});F.anchor=1;rebuildBlk();fixRoads();R.nextQ=anchorQ(R.nextQ);if(typeof banner==='function')banner('A RIFT ANCHOR OPENS','#c890ff')}
-  if(typeof sfx==='function')sfx(s.k==='anchor'?'elite':'coin',.6);if(R.stats.finds>=10)award('finds')}
-// an open anchor sends its own pack on top of the wave: about a third more monsters
-function anchorQ(q){const F=R.field,an=F&&F.gates&&F.gates.find(g=>g.k==='anchor');if(!q||!an||q.some(e=>e.an))return q;
-  const n=Math.ceil(q.filter(e=>!(MON[e.k]&&MON[e.k].boss)).length*.3),ro=actD(R.final?3:R.act).roster;
-  for(let i=0;i<n;i++)q.splice(1+((rng()*q.length)|0),0,{k:rndS(ro),g:an.id,an:1});return q}
+// land reaches a rift: it opens as a gate
+function skyClaim(s){const F=R.field;s.got=1;R.stats.rifts=(R.stats.rifts||0)+1;if(R.stats.rifts>=6)award('finds');
+  F.gates.push({k:'rift',kind:s.kind,tier:s.tier,c:s.c,r:s.r,id:F.gates.length});rebuildBlk();fixRoads();R.nextQ=riftQ(R.nextQ);
+  if(typeof banner==='function')banner(`${RIFTK[s.kind].n.toUpperCase()} OPENS`,RIFTK[s.kind].col);if(typeof floatText==='function')floatText(hx(s.c,s.r),hy(s.r)-T*.6,`Tier ${ROMAN[s.tier]}: +${Math.round(RIFTPACK[s.tier]*100)}% monsters`,'#e0c8ff',1.4);
+  if(typeof sfx==='function')sfx('elite',.6);if(riftHeat()>=6)award('heat6')}
+// every open rift sends its own pack on top of the wave (a champion rift adds elites); rift monsters carry a quarter gold each
+function riftQ(q){const G=riftGates();if(!q||!G.length)return q;const base=q.filter(e=>!e.rg&&!(MON[e.k]&&MON[e.k].boss)).length,ro=actD(R.final?3:R.act).roster;
+  for(const g of G){if(q.some(e=>e.rg===g.id+1))continue;const n=Math.ceil(base*RIFTPACK[g.tier||1]);
+    for(let i=0;i<n;i++)q.splice(1+((rng()*q.length)|0),0,{k:rndS(ro),g:g.id,rg:g.id+1,bty:.25});
+    if(g.kind==='champion')for(let i=0;i<(g.tier>=3?2:1);i++)q.splice(1+((rng()*q.length)|0),0,{k:rndS(ro),g:g.id,rg:g.id+1,elite:1})}
+  return q}
+// a won fight: every open rift pays (shards for all, plus its own reward)
+function riftPay(){const G=riftGates();if(!G.length)return null;let sh=0,gold=0;for(const g of G){sh+=g.tier||1;if(g.kind==='shard')sh+=g.tier||1;if(g.kind==='gilded')gold+=[0,3,5,8][g.tier||1]}
+  R.shards=(R.shards||0)+sh;R.gold+=gold;R.stats.heat=(R.stats.heat||0)+riftHeat();return{sh,gold}}
+const riftStars=()=>riftGates().filter(g=>g.kind==='star').reduce((a,g)=>a+(g.tier||1),0);

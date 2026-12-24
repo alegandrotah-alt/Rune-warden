@@ -1,18 +1,26 @@
 // ---------- game data: traits, heroes, monsters, acts, relics, research, achievements ----------
 // Traits: every hero has one origin and one class. Breakpoints work like an auto-battler: field more of a trait to power it up.
+// trait numbers, by tier: the trait texts below and the combat code both read these, so they always agree
+// (every array must have as many entries as that trait's bp)
+const TV={kingAs:[.05,.08,.11,.15],wwSlow:[.15,.25,.35,.5],wwDmg:[.06,.08,.1,.13],wwHp:[.03,.04,.05,.06],wwMax:[4,6,8,10],
+  shBonus:[.2,.4,.7,1.2],shExec:[.06,.09,.12,.18],shShade:[0,5,6,8],shCap:[0,2,3,5],gdHold:[1.5,2.5,3.5],gdCap:[2,3,4],gdStun:[.3,.5,.7],mkRng:[1,1.5,2],mkHex:[.05,.08,.12],
+  asCrit:[.25,.35,.5],asCm:[2,2.5,3],asBig:[.35,.7,1.1],brKb:[.25,.5,.75,1],brHp:[.25,.5,.8,1.6],brSlam:[.01,.015,.02,.03],
+  vgAs:[.04,.07,.1],vgDr:[.05,.12,.2],arRng:[.25,.5,1],arSplash:[.15,.25,.4]};
+const pc=v=>Math.round(v*1000)/10;// .085 -> 8.5
+const TROPHY_MAX=30;
 const TRAITS={
-  kingdom:{n:'Kingdom',ic:'♛',col:'#6fb6ff',bp:[2,4,6,8],d:t=>`Kingdom heroes attack ${[20,45,80,150][t]}% faster.${t>=3?' The whole court rallies: every hero attacks 25% faster.':''}`},
-  wildwood:{n:'Wildwood',ic:'♣',col:'#7ddc6a',bp:[2,4,6,8],d:t=>`Wildwood hits slow monsters ${[15,25,35,50][t]}% for 1.5s${t>=2?` and deal +${t>=3?120:40}% damage`:''}${t>=3?'; every 5th hit roots for 1s':''}.`},
-  shadow:{n:'Shadow',ic:'☾',col:'#b48cff',bp:[2,4,6,8],d:t=>`Shadow heroes deal +${[25,60,110,200][t]}% damage to monsters below half health.${t>=3?' Their hits execute anything but a boss below 15% health.':''}`},
-  guardian:{n:'Guardian',ic:'⛨',col:'#ffcf6a',bp:[2,4,6],d:t=>`Every 3rd Guardian hit stuns for ${[.4,.8,1.2][t]}s. Monsters next to a Guardian are ${[20,40,55][t]}% slower.${t>=2?' Guardians take 35% less damage.':''}`},
-  marksman:{n:'Marksman',ic:'➶',col:'#ff9a5a',bp:[2,4,6],d:t=>`Marksmen gain +${t+1} range and ${[15,35,80][t]}% attack speed.${t>=2?' Every 4th shot splits into three.':''}`},
-  sorcerer:{n:'Sorcerer',ic:'✦',col:'#5fe1ff',bp:[2,4,6,8,10],d:t=>`All heroes gain ${[2,5,10,18,30][t]} mana per second. Sorcerer spells hit ${[30,70,140,260,500][t]}% harder.${t>=3?` Sorcerer spells echo ${t>=4?'every time':'half the time'}: they cast again a moment later.`:''}`},
-  assassin:{n:'Assassin',ic:'✕',col:'#ff6a8a',bp:[2,4,6],d:t=>`Assassins crit ${[20,40,65][t]}% of the time for ${[2,2.5,3.5][t]}× damage.`},
-  beast:{n:'Beast',ic:'ᛒ',col:'#e0a050',bp:[2,4,6,8],d:t=>`Beasts deal +${[10,20,35,70][t]}% damage, plus +${[15,30,45,80][t]}% for every Beast on a touching hex.${t>=1?` Beast hits heal them ${[0,2,4,7][t]}% health.`:''}`},
-  bruiser:{n:'Bruiser',ic:'ᚢ',col:'#ff8a5a',bp:[2,3,4,6],d:t=>`Bruiser hits knock monsters back ${['a quarter of','half','three quarters of','a whole'][t]} a hex (bosses a third as far), and Bruisers have +${[25,50,80,160][t]}% health.${t>=3?' Their knockbacks also stun for 0.5s.':''}`},
-  vanguard:{n:'Vanguard',ic:'⚔',col:'#ffb070',bp:[2,4,6],auto:1,d:t=>`Every hero that fights up close (strikes, swipes, shoves and auras) deals ${[10,20,35][t]}% more damage and takes ${[5,12,20][t]}% less.${t>=2?' Their attacks also burst around the monster they hit for 30%.':''}`},
-  artillery:{n:'Artillery',ic:'➹',col:'#9cc4ff',bp:[2,4,6],auto:1,d:t=>`Every hero that hits from 2.75 hexes or more gains ${[.25,.5,1][t]} range and deals ${[8,16,30][t]}% more damage.${t>=2?' Their attacks also burst around the monster they hit for 25%.':''}`},
-  plague:{n:'Plaguebringer',ic:'☣',col:'#a6e04a',bp:[2,3,4,6],d:t=>['Plaguebringer hits add a poison stack. Each stack eats 12% of the hero\'s damage every second for 4s (up to 12 stacks).','Poison stacks deal double damage.','Poison stacks deal double damage, and when a poisoned monster dies its stacks jump to monsters nearby.','Poison stacks deal four times the damage and pile up to 30; dying monsters pass on all their stacks.'][t]},
+  kingdom:{n:'Kingdom',ic:'♛',col:'#6fb6ff',bp:[2,4,6,8],goal:'Bank your gold: the fuller the treasury, the faster they strike.',d:t=>`Kingdom heroes attack ${pc(TV.kingAs[t])}% faster for every 10 gold you hold (up to 50 gold).${t>=1?' Interest can go 1 gold higher.':''}${t>=2?' Every won fight pays 1 gold for every two Kingdom heroes.':''}${t>=3?' The whole court shares the treasury: every hero gets the bonus.':''}`},
+  wildwood:{n:'Wildwood',ic:'♣',col:'#7ddc6a',bp:[2,4,6,8],goal:'Plant them and leave them: heroes that never move grow deep roots.',d:t=>`Wildwood hits slow monsters ${pc(TV.wwSlow[t])}% for 1.5s. After every fight a Wildwood hero that stayed on its hex grows a root ring: +${pc(TV.wwDmg[t])}% damage and +${pc(TV.wwHp[t])}% health each, up to ${TV.wwMax[t]} rings. Moving it tears them up.${t>=3?' Every 5th hit roots for 1s.':''}`},
+  shadow:{n:'Shadow',ic:'☾',col:'#b48cff',bp:[2,4,6,8],goal:'Finish what others start: let the Shadows execute the wounded and raise them as shades.',d:t=>`Shadow heroes deal +${pc(TV.shBonus[t])}% damage to monsters below half health and execute anything but a boss below ${pc(TV.shExec[t])}% health. Every execution lets them strike again at once.${t>=1?` Executed monsters${t>=3?', elites too,':''} rise as shades that turn back and fight their own kind for ${TV.shShade[t]}s (${TV.shCap[t]} at a time).`:''}`},
+  guardian:{n:'Guardian',ic:'⛨',col:'#ffcf6a',bp:[2,4,6],goal:'Hold the line: pin monsters in place so the rest of your heroes can work.',d:t=>`Guardians hold the line: a monster that walks up to one must stop and fight it for ${TV.gdHold[t]}s (bosses a third as long). Each Guardian holds ${TV.gdCap[t]} at a time. Every 3rd Guardian hit stuns for ${TV.gdStun[t]}s.${t>=2?' Guardians take 35% less damage.':''}`},
+  marksman:{n:'Marksman',ic:'➶',col:'#ff9a5a',bp:[2,4,6],goal:'Stand far back: the longer the shot, the harder it lands.',d:t=>`Marksmen gain +${TV.mkRng[t]} range, and their shots hit ${pc(TV.mkHex[t])}% harder for every hex they fly, but 30% softer at monsters within a hex.${t>=2?' Every 4th shot splits into three.':''}`},
+  sorcerer:{n:'Sorcerer',ic:'✦',col:'#5fe1ff',bp:[2,4,6,8,10],goal:'Cast, cast again: mana for everyone, and spells that grow until they echo.',d:t=>`All heroes gain ${[2,5,10,18,30][t]} mana per second. Sorcerer spells hit ${[30,70,140,260,500][t]}% harder.${t>=3?` Sorcerer spells echo ${t>=4?'every time':'half the time'}: they cast again a moment later.`:''}`},
+  assassin:{n:'Assassin',ic:'✕',col:'#ff6a8a',bp:[2,4,6],goal:'Hunt the big ones: elites and bosses fall, and every trophy makes the next hunt easier.',d:t=>`Assassins go for the strongest monster in reach, crit ${pc(TV.asCrit[t])}% of the time for ${TV.asCm[t]}× damage and deal ${pc(TV.asBig[t])}% more to elites and bosses. Every elite or boss an Assassin finishes is a trophy: +2% Assassin damage for the rest of the run, up to ${TROPHY_MAX} trophies${typeof R!=='undefined'&&R&&R.cnt&&R.cnt.troph?` (${R.cnt.troph} so far)`:''}.`},
+  beast:{n:'Beast',ic:'ᛒ',col:'#e0a050',bp:[2,4,6,8],goal:'Hunt as a pack: Beasts get stronger for every Beast beside them.',d:t=>`Beasts deal +${[10,20,35,70][t]}% damage, plus +${[15,30,45,80][t]}% for every Beast on a touching hex.${t>=1?` Beast hits heal them ${[0,2,4,7][t]}% health.`:''}`},
+  bruiser:{n:'Bruiser',ic:'ᚢ',col:'#ff8a5a',bp:[2,3,4,6],goal:'Turn health into damage: every knockback slams with the Bruiser\'s own bulk.',d:t=>`Bruiser hits knock monsters back ${['a quarter of a hex','half a hex','three quarters of a hex','a whole hex'][t]} (bosses a third as far), and Bruisers have +${pc(TV.brHp[t])}% health. Every Bruiser knockback slams for ${pc(TV.brSlam[t])}% of the Bruiser's health.${t>=3?' Their knockbacks also stun for 0.5s.':''}`},
+  vanguard:{n:'Vanguard',ic:'⚔',col:'#ffb070',bp:[2,4,6],auto:1,goal:'Into the thick of it: close fighters speed up the more monsters crowd them.',d:t=>`Every hero that fights up close (strikes, swipes, shoves and auras) attacks ${pc(TV.vgAs[t])}% faster for each monster within 1.5 hexes (up to 5) and takes ${pc(TV.vgDr[t])}% less damage.${t>=2?' Their attacks also burst around the monster they hit for 30%.':''}`},
+  artillery:{n:'Artillery',ic:'➹',col:'#9cc4ff',bp:[2,4,6],auto:1,goal:'Bombard the crowd: long-range attacks splash, so bunch the monsters up.',d:t=>`Every hero that hits from 2.75 hexes or more gains ${TV.arRng[t]} range, and its attacks splash ${pc(TV.arSplash[t])}% of their damage onto monsters within 0.6 hex of the target.`},
+  plague:{n:'Plaguebringer',ic:'☣',col:'#a6e04a',bp:[2,3,4,6],goal:'Let it spread: poison stacks build on every hit and jump from the dead.',d:t=>['Plaguebringer hits add a poison stack. Each stack eats 12% of the hero\'s damage every second for 4s (up to 12 stacks).','Poison stacks deal double damage, and when a poisoned monster dies half its stacks jump to monsters nearby.','Poison stacks deal triple damage, and half of a dying monster\'s stacks jump on.','Poison stacks deal four times the damage and pile up to 30; dying monsters pass on all their stacks.'][t]},
 };
 const TRAIT_ORDER=['kingdom','wildwood','shadow','plague','beast','guardian','marksman','sorcerer','assassin','bruiser','vanguard','artillery'];
 // range in tiles, as = attacks per second, mana = cast threshold. Projectile kinds: melee, arrow, bolt, orb, fire, holy, claw.
@@ -96,7 +104,7 @@ const MON={
   ghost:{n:'Skull Wraith',beh:'phase',hp:.8,sp:1.1,ar:0,mr:.3,w:2,sz:.85,fly:1,atk:{k:'bolt',r:2,cd:2,m:.7}},
   armabee:{n:'Armabee',beh:'rush',hp:.85,sp:1.35,ar:.35,mr:0,w:2,sz:.8,fly:1},
   goleling:{n:'Goleling',hp:4.5,sp:.65,ar:.5,mr:.2,w:5,sz:1.2,fly:1,big:1,atk:{k:'slam',r:1.4,cd:3,m:2}},
-  devourer:{n:'The Rune Devourer',hp:70,sp:.17,ar:.35,mr:.35,w:999,sz:2.7,boss:1,final:1,atk:{k:'slam',r:2.3,cd:5,m:1}},
+  devourer:{n:'The Rune Devourer',hp:30,sp:.17,ar:.35,mr:.35,w:999,sz:2.7,boss:1,final:1,atk:{k:'slam',r:2.3,cd:5,m:1}},
   dragon:{n:'The Ember Dragon',hp:33,sp:.5,ar:.3,mr:.4,w:25,sz:2,boss:1,sig:{k:'firestorm',n:'Firestorm',d:'every 9s fire rains on three of your heroes for a quarter of their health'},fly:1,summon:'ghost',atk:{k:'breath',r:2.6,cd:3.5,m:1.6}},
   pinkblob:{n:'Pink Jelly',hp:.8,sp:1.2,ar:0,mr:.1,w:1,sz:.8,split:2},
   mushnub:{n:'Mushnub',hp:1,sp:.8,ar:.1,mr:.2,w:2,sz:.85,heal:1},
@@ -217,6 +225,34 @@ RELICS.push(
   {id:'conduit',t:3,n:'Runic Conduit',d:'Shots that cross two or more runes deal 50% more.'},
 );
 const RELIC={};RELICS.forEach(r=>RELIC[r.id]=r);
+// ---------- unique artifacts: forged from rift shards, they bend a rule so a build becomes possible ----------
+// Only rifts (portals in the sky you build your island toward) give shards, so the strongest build-makers cost danger.
+// You can carry three; a fourth means shattering one. tag says which build it is for.
+const UNIQUES={
+  headhunter:{n:'Headhunter\'s Girdle',ic:'skull',tag:'Elite hunters',d:'A hero that finishes an elite steals its twist for the rest of the fight: vampiric heals it, swift and splitting speed it up, shielded, plated, warding and unstoppable toughen it, thorned and molten sharpen it, undying mends it, veiled and hexing make it crit.'},
+  maul:{n:'Stormcaller\'s Maul',ic:'hammer',tag:'Fast attackers',d:'Every 4th attack also casts the hero\'s spell at half power. Attacks no longer give mana.'},
+  mountain:{n:'Heart of the Mountain',ic:'heart',tag:'Health stackers',d:'Heroes have 80% more health, but items give them nothing.'},
+  banner:{n:'The Blank Banner',ic:'flag',tag:'No synergies',d:'Heroes with no active trait deal 60% more damage and have 50% more health.'},
+  solitude:{n:'Crown of Solitude',ic:'crown',tag:'Spread out',d:'A hero with no other hero on a touching hex deals 40% more damage.'},
+  shatter:{n:'Shattered Heart',ic:'drop',tag:'Swarm clearing',d:'Monsters your heroes kill burst for 12% of their maximum health on monsters within a hex.'},
+  command:{n:'Chain of Command',ic:'swords',tag:'One big carry',d:'Your strongest hero (cost times stars) deals double damage. Every other hero deals 20% less.'},
+  coin:{n:'Gambler\'s Coin',ic:'dice',tag:'Chaos',d:'Before every fight each hero rolls its luck: from 40% less to 60% more damage for that fight.'},
+  fang:{n:'Rift-Eater\'s Fang',ic:'eye',tag:'Rift chasers',d:'Heroes deal 10% more damage for every rift tier open this act.'},
+  oath:{n:'Oath of the Bulwark',ic:'shield',tag:'Guardians',d:'Guardians hold twice as many monsters for twice as long, and monsters they hold take 25% more damage.'},
+  feral:{n:'Feral Pact',ic:'paw',tag:'Wildwood and Beasts',d:'Wildwood and Beast heroes count as both traits.'},
+  twilight:{n:'Twilight Accord',ic:'moon',tag:'Shadows and Assassins',d:'Shadow and Assassin heroes count as both traits.'},
+  blight:{n:'Blighted Grimoire',ic:'bio',tag:'Sorcerers and Plague',d:'Sorcerer and Plaguebringer heroes count as both traits.'},
+  court:{n:'Iron Court',ic:'scales',tag:'Kingdom and Guardians',d:'Kingdom and Guardian heroes count as both traits.'},
+  frost:{n:'Everfrost Shard',ic:'gem',tag:'Crit builds',d:'Critical hits freeze the monster for 0.5s (bosses 0.15s).'},
+  censer:{n:'Censer of Endless Rot',ic:'flask',tag:'Plague',d:'Poison never wears off and stacks twice as high, but each stack does half damage.'},
+};
+const UKEYS=Object.keys(UNIQUES);
+const UCOL='#e0803a';// the colour of uniques everywhere
+// trait pairs the crossover uniques join
+const UCROSS={feral:['wildwood','beast'],twilight:['shadow','assassin'],blight:['sorcerer','plague'],court:['kingdom','guardian']};
+const UNIQ_MAX=3;
+// shards needed for the first artifact, then each one after costs a little more
+const forgeCost=()=>4+3*((R&&R.uniqN)||0);
 // ---------- attuned runes: a plain rune only multiplies; an attuned one also changes every shot that crosses it ----------
 const RKIND={
   ember:{n:'Ember Rune',col:'#ff9a4a',rgb:'255,140,60',d:'shots through it set their target burning for 3% of its health a second for 4s (bosses 1%).'},
@@ -271,7 +307,13 @@ const ACH=[
   {id:'act2',n:'Kingslayer',d:'Defeat the Mushroom King',g:60},
   {id:'win',n:'Rune Warden',d:'Defeat the final boss of Act III and win a run',g:150},
   {id:'star3',n:'Legendary',d:'Get a ★3 hero',g:30},
-  {id:'finds',n:'Sky Salvager',d:'Claim 10 sky finds in one run',g:30},
+  {id:'finds',n:'Rift Opener',d:'Open 6 rifts in one run',g:30},
+  {id:'heat6',n:'Rift Walker',d:'Have rifts worth 6 heat open at once',g:50},
+  {id:'uniq3',n:'Reliquary',d:'Carry three unique artifacts at once',g:50},
+  {id:'troph10',n:'Trophy Wall',d:'Win 10 Assassin trophies in one run',g:40},
+  {id:'roots',n:'Old Growth',d:'Grow a Wildwood hero\'s root rings to the full',g:30},
+  {id:'exe100',n:'Headsman',d:'Execute 100 monsters with Shadow heroes in one run',g:40},
+  {id:'shade50',n:'Army of the Night',d:'Raise 50 shades in one run',g:50},
   {id:'isle',n:'Skybuilder',d:'Raise 30 hexes of land in one run',g:30},
   {id:'star4',n:'Ascended',d:'Merge three ★3 heroes into a ★4',g:60},
   {id:'trait6',n:'Full Banner',d:'Activate a trait at its top breakpoint',g:40},
@@ -416,7 +458,7 @@ const DEITIES={
   sylvara:{n:'Sylvara',t:'the Green Mother',ic:'leaf',col:'#7ddc6a',say:'Root and fang and the long patience of trees.',bless:['wildwood','beast'],ban:['sorcerer','plague'],syn:{n:'Wild Growth',d:'Wildwood and Beast heroes regrow 2% of their health every second.'},pw:{k:'stampede',n:'Stampede',ic:'paw',d:'Walking monsters are thrown back 2 hexes and stunned for 2 seconds.'}},
   vexis:{n:'Vexis',t:'the Rot King',ic:'bio',col:'#a6e04a',say:'Everything that lives is only waiting for him.',bless:['plague','sorcerer'],ban:['kingdom','beast'],syn:{n:'Rot Arcana',d:'Poisoned monsters take 20% more damage from spells.'},pw:{k:'plague',n:'Pestilence',ic:'bio',d:'Every monster on the field takes 6 poison stacks.'}},
   aurion:{n:'Aurion',t:'the Starweaver',ic:'star',col:'#5fe1ff',say:'He wrote the runes into the sky before there were eyes to read them.',bless:['sorcerer','marksman'],ban:['bruiser','wildwood'],syn:{n:'Star Chart',d:'Sorcerers start every fight with a third of their mana, and Marksmen gain 0.5 range.'},pw:{k:'starfall',n:'Starfall',ic:'star',d:'Every hero\'s mana fills at once.'}},
-  korrun:{n:'Korrun',t:'the Iron Titan',ic:'shield',col:'#c0c8d4',say:'The mountain that learned to stand guard.',bless:['bruiser','guardian'],ban:['sorcerer','marksman'],syn:{n:'Iron Line',d:'Knockbacks also stun for 0.3s, and Guardians and Bruisers have 15% more health.'},pw:{k:'iron',n:'Iron Hide',ic:'shield',d:'Heroes take 60% less damage for 4 seconds.'}},
+  korrun:{n:'Korrun',t:'the Iron Titan',ic:'shield',col:'#c0c8d4',say:'The mountain that learned to stand guard.',bless:['bruiser','guardian'],ban:['sorcerer','marksman'],syn:{n:'Iron Line',d:'Guardians hold twice as many monsters, flying ones too, and Guardians and Bruisers can hit flying monsters. Knockbacks stun for 0.3s, and both have 15% more health.'},pw:{k:'iron',n:'Iron Hide',ic:'shield',d:'Heroes take 60% less damage for 4 seconds.'}},
   hessa:{n:'Hessa',t:'the Huntress',ic:'bow',col:'#ff9a5a',say:'She never misses twice, because she never needs to.',bless:['marksman','beast'],ban:['assassin','plague'],syn:{n:'Pack Hunt',d:'Beasts attack 10% faster, and Marksmen crit 15% more often.'},pw:{k:'hunt',n:'The Hunt',ic:'paw',d:'Every Marksman and Beast attacks 60% faster for 5 seconds.'}},
   grakka:{n:'Grakka',t:'the Warmonger',ic:'swords',col:'#ff6a5a',say:'A god of drums and broken shields, and he is always hungry.',bless:['assassin','bruiser'],ban:['marksman','wildwood'],syn:{n:'Warpath',d:'Assassins and Bruisers attack 25% faster, and heal 5% of their health with every kill.'},pw:{k:'lust',n:'Bloodlust',ic:'fist',d:'Heroes heal 30% and deal 50% more damage for 6 seconds.'}},
 };

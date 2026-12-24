@@ -13,7 +13,7 @@ function portrait(k,size){const c=mk(size*4,size*4);if(!c)return c;c._k=k;c._s=s
 function portTick(dt){if(!DOM||!PORTS.size)return;portT+=dt;portAcc+=dt;if(portAcc<.1)return;portAcc=0;
   // a new frame has to be scaled once before it is cached: spend at most ~3ms a tick, so a fresh shop never hitches
   const t0=performance.now();for(const c of PORTS){if(!c.isConnected){PORTS.delete(c);continue}if(!c.offsetParent)continue;const n=heroCells(c._k)[0]||1,i=Math.floor(portT*9+c._ph)%n;if(i!==c._f)portDraw(c,c._k,c._s,i);if(performance.now()-t0>3)break}}
-function onSheet(name){if(DOM&&name.startsWith('h_')){renderShop();if(!$('ovStart').hidden){clearTimeout(onSheet.t);onSheet.t=setTimeout(()=>{renderCol();renderWardens()},200)}}if(/^props|^keep/.test(name))bgDirty=1}
+function onSheet(name){if(DOM&&name.startsWith('h_')){renderShop();if(!$('ovStart').hidden){clearTimeout(onSheet.t);onSheet.t=setTimeout(()=>{if(!$('tCol').hidden)renderCol();renderWardens()},200)}}if(/^props|^keep/.test(name))bgDirty=1}
 // Expand: raise land at the island's edge between fights
 function uiExpand(){const b=$('exB');if(!b||!R.field||!R.field.land)return;const can=R.phase==='plan'&&!R.final,cost=expandCost();b.hidden=!can;if(!can){UI.expand=false;return}
   b.innerHTML=`${icon('raise')}<span>${UI.expand?'Pick a hex':'Expand'}</span><small>${cost}g</small>`;b.classList.toggle('on',!!UI.expand);b.classList.toggle('poor',R.gold<cost)}
@@ -26,6 +26,7 @@ function uiRefresh(){if(!DOM||!R)return;calcTraits();
   const st=$('streakT');st.hidden=Math.abs(R.streak)<2;st.textContent=R.streak>0?`🔥 ${R.streak} win streak`:`❄ ${-R.streak} loss streak`;
   $('xpB').disabled=R.gold<4||R.lvl>=10;$('rollB').disabled=R.gold<rerollCost();$('rollC').textContent=rerollCost()?rerollCost()+' gold':'free';
   const fb=$('fightB');if(R.phase==='wave'){fb.classList.add('speed');fb.innerHTML=`<b>×${R.speed}</b><small>speed</small>`}else{fb.classList.remove('speed');fb.innerHTML=needMap()?`<b>MAP</b><small>choose a room</small>`:`<b>FIGHT!</b><small>${R.final?'The Devourer':bossWave(R.wave)?'Boss':R.node&&NODES[R.node]&&R.node!=='battle'?NODES[R.node].n:'Space'}</small>`}
+  {const rt=$('riftT');if(rt){const heat=riftHeat(),show=(R.shards||0)>0||heat>0||(R.uniq||[]).length>0||(R.field.sky||[]).some(q=>!q.got);rt.hidden=!show;if(show){rt.innerHTML=`${icon('gem')}<b>${R.shards||0}</b><small>/${forgeCost()}</small>${heat?`<i class="heat">${icon('flame')}${heat}</i>`:''}`;rt.title=`Rift shards: ${R.shards||0} of ${forgeCost()} for the next unique artifact.${heat?` Heat ${heat}: the rifts you opened this act.`:' Raise land onto a rift in the sky to open it.'}`}}}
   $('relN').textContent=R.relics.length;if($('relN2'))$('relN2').textContent=R.relics.length||'';const mb=$('mapB');mb.hidden=!R.map;mb.classList.toggle('on',needMap());
   renderShop();renderTraits();uiDmg();uiWave();uiZoom()}
 let SHOPSIG='';
@@ -39,10 +40,12 @@ function renderShop(force){if(!DOM||!R)return;const owned={};for(const h of allH
   // the shop changed under a selected card: drop the selection
   const key=R.shop.join();if(SHOPSEL>=0&&(!R.shop[SHOPSEL]||key!==renderShop.key)){SHOPSEL=-1;if(!$('info').hidden)$('info').hidden=true}box.classList.toggle('fresh',key!==renderShop.key&&!R.shop.some(k=>!k));renderShop.key=key;markShopSel()}
 let TRSIG='';
-function renderTraits(){if(!DOM)return;const sig=JSON.stringify(SYN);if(sig===TRSIG)return;TRSIG=sig;const box=$('traits');box.innerHTML='';
+// a live readout on the chips of traits that build a resource: the treasury bonus, trophies, the deepest roots
+function traitLive(t){if(tier(t)<0)return'';if(t==='kingdom')return '+'+Math.round(TV.kingAs[tier(t)]*treasury()*100)+'%';if(t==='assassin')return (R.cnt.troph||0)+' '+icon('skull');if(t==='wildwood'){const n=Math.max(0,...R.board.map(rings));return n?n+' '+icon('leaf'):''}return''}
+function renderTraits(){if(!DOM)return;const sig=JSON.stringify(SYN)+'|'+['kingdom','assassin','wildwood'].map(traitLive).join();if(sig===TRSIG)return;TRSIG=sig;const box=$('traits');box.innerHTML='';
   const list=TRAIT_ORDER.filter(t=>SYN[t]&&SYN[t].n>0).sort((a,b)=>(SYN[b].tier-SYN[a].tier)||(SYN[b].n-SYN[a].n));
   for(const t of list){const T_=TRAITS[t],s=SYN[t],d=document.createElement('div');d.className='tr8 '+(s.tier>=0?'on':'off');const next=T_.bp.find(b=>b>s.n);
-    d.innerHTML=`<span class="ic" style="${s.tier>=0?`background:${T_.col}`:''}">${T_.ic}</span><span class="nm">${T_.n}</span><span class="bp">${T_.bp.map((b,i)=>i<=s.tier?`<b>${b}</b>`:b).join(' › ')} <i>(${s.n})</i></span><span class="cnt">${s.n}</span>`;
+    d.innerHTML=`<span class="ic" style="${s.tier>=0?`background:${T_.col}`:''}">${T_.ic}</span><span class="nm">${T_.n}${traitLive(t)?` <em class="live">${traitLive(t)}</em>`:''}</span><span class="bp">${T_.bp.map((b,i)=>i<=s.tier?`<b>${b}</b>`:b).join(' › ')} <i>(${s.n})</i></span><span class="cnt">${s.n}</span>`;
     d.title=T_.d(Math.max(0,s.tier));d.addEventListener('click',()=>openTrait(t));box.appendChild(d)}}
 function uiItem(id){if(!DOM||!id)return;const el=$('info'),I=ITEMS[id];let rec='';
   if(isComp(id))rec='<p class="sub" style="text-align:left;margin:6px 0 2px">Combines with:</p><div class="recipes">'+COMPS.map(c=>{const f=RECIPE[[id,c].sort().join('+')],F=ITEMS[f];return`<div><b style="color:${ITEMS[c].col}">${ITEMS[c].ic}</b> → <b>${F.n}</b><small>${F.d}</small></div>`}).join('')+'</div>';
@@ -97,13 +100,13 @@ function showEnd(win){if(!DOM)return;$('endT').textContent=R.trueWin?'True Victo
   $('endlessB').hidden=!win;$('copyB').hidden=!(META.hist&&META.hist.length);$('ovEnd').dataset.win=win?'1':'0';$('ovEnd').hidden=false;sfx(win?'level':'lose',.7)}
 function hideEnd(){if(DOM)$('ovEnd').hidden=true}
 let PAUSED=false;
-function togglePause(on){if(!DOM||!R||R.phase==='over')return;PAUSED=on??!PAUSED;$('ovPause').hidden=!PAUSED;if(PAUSED){$('pauseS').textContent=`Wave ${R.wave} · ${R.stats.kills} monsters slain`;$('pauseRelics').innerHTML=R.relics.map(id=>{const r=RELIC[id];return`<span style="--c:${['','#cfd8e0','#ffcf6a','#e6a8ff'][r.t]}" title="${r.d}">${r.n}</span>`}).join('')||'<span style="--c:#555">No relics yet</span>'}}
+function togglePause(on){if(!DOM||!R||R.phase==='over')return;PAUSED=on??!PAUSED;$('ovPause').hidden=!PAUSED;if(PAUSED){$('pauseS').textContent=`Wave ${R.wave} · ${R.stats.kills} monsters slain`;$('pauseRelics').innerHTML=(R.uniq||[]).map(u=>`<span style="--c:${UCOL}" title="${UNIQUES[u].d}">${UNIQUES[u].n}</span>`).join('')+(R.relics.map(id=>{const r=RELIC[id];return`<span style="--c:${['','#cfd8e0','#ffcf6a','#e6a8ff','#ff8a6a'][r.t]}" title="${r.d}">${r.n}</span>`}).join('')||'<span style="--c:#555">No relics yet</span>')}}
 // ---------- start screen ----------
 // what the latest stage has added, shown once on the menu
 function stageNews(){const s=stage(),seen=META.stageSeen??-1;const news=['','New on the road: <b>events</b>, the <b>Merchant</b>, <b>potions</b> and the <b>Oracle</b>\'s blessing.','New: <b>keep guardians</b>. Your keep fights too; see the Keep tab.'];
   const el=$('newT');const t=[];for(let i=Math.max(1,seen+1);i<=Math.min(2,s);i++)if(news[i])t.push(news[i]);el.innerHTML=t.join('<br>');el.hidden=!t.length||seen<0&&(META.runs||0)===0;if(s>seen){META.stageSeen=s;saveMeta()}
   document.querySelector('.tabs button[data-tab="tKeep"]').hidden=s<2}
-function showStart(){if(!DOM)return;$('ovStart').hidden=false;stageNews();$('contB').hidden=!hasSavedRun();$('bestT').textContent=META.best?`Best: wave ${META.best}${META.wins?` · ${META.wins} win${META.wins>1?'s':''}`:''}`:'';renderAsc();renderWardens();renderChall();renderRes();renderKeep();renderRec();renderCol();renderSettings();MUSMODE='menu'}
+function showStart(){if(!DOM)return;$('ovStart').hidden=false;stageNews();$('contB').hidden=!hasSavedRun();$('bestT').textContent=META.best?`Best: wave ${META.best}${META.wins?` · ${META.wins} win${META.wins>1?'s':''}`:''}`:'';renderAsc();renderWardens();renderChall();renderRes();renderKeep();renderRec();if(!$('tCol').hidden)renderCol();renderSettings();MUSMODE='menu'}
 // ascension picker and the daily challenge on the Play tab
 let ASCSEL=null;
 function renderAsc(){if(!DOM)return;const mx=META.asc||0;if(ASCSEL==null)ASCSEL=mx;ASCSEL=clamp(ASCSEL,0,mx);const box=$('ascBox');box.hidden=mx<1;
@@ -127,7 +130,7 @@ function renderRes(){if(!DOM)return;$('gemsT').textContent=META.gems;if($('gemsT
     b.addEventListener('click',()=>{if(b.disabled)return;META.gems-=cost;META.res[r.id]=l+1;saveMeta();sfx('pick',.6);renderRes();renderKeep()});box.appendChild(b)}}
 // ---------- the Keep tab: guardians to unlock, station and train ----------
 function renderKeep(){if(!DOM)return;const box=$('guardList');if(!box)return;box.innerHTML='';$('gemsT3').textContent=META.gems;META.geq=META.geq||['archers'];const slots=gSlots();
-  $('slotT').textContent=`Guardians are gifted at random: ${slots} at the start of a run, one more after every act boss and from sky altars. Each comes at the level you trained it to, so train them all.${slots<2?' Research Second Banner for a second one at the start.':''}`;
+  $('slotT').textContent=`Guardians are gifted at random: ${slots} at the start of a run, one more after every act boss and one on entering the Rift. Each comes at the level you trained it to, so train them all.${slots<2?' Research Second Banner for a second one at the start.':''}`;
   for(const k of GKEYS){const G=GUARDS[k],l=gLevel(k),on=META.geq.includes(k),d=document.createElement('div');d.className='gcard'+(l?'':' lk');d.style.setProperty('--c',G.col);
     const prog=!l&&!G.un.gems?gProgress(k):'';
     d.innerHTML=`<div class="gh"><span class="gic">${G.ic}</span><div><b>${G.n}</b><small>${l?'Level '+l+' / 5':'Locked'}${G.tr.length?' · '+G.tr.map(t=>TRAITS[t].ic+' '+TRAITS[t].n).join(' '):''}</small></div></div><p>${G.d(Math.max(1,l))}</p>${l?'':`<p class="req">Unlock: ${G.un.d}${prog?` (${prog})`:''}</p>`}<div class="gb"></div>`;
@@ -176,16 +179,18 @@ function bindUI(){if(!DOM)return;bindPanels();bindTut();bindMap();bindRooms();bi
   $('xpB').addEventListener('click',()=>{if(buyXP())uiRefresh()});$('rollB').addEventListener('click',()=>{if(reroll())uiRefresh()});
   $('fightB').addEventListener('click',()=>{if(R.phase==='plan')fight();else if(R.phase==='wave')cycleSpeed()});
   $('pauseB').addEventListener('click',()=>togglePause());$('resumeB').addEventListener('click',()=>togglePause(false));
-  $('quitB').addEventListener('click',()=>{togglePause(false);runOver(false)});
+  // abandoning ends the run for good, so it takes a second tap within three seconds
+  $('quitB').addEventListener('click',()=>{const b=$('quitB');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to abandon';b.classList.add('warn');clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.sure;b.textContent='Abandon run';b.classList.remove('warn')},3000);return}
+    clearTimeout(b._t);delete b.dataset.sure;b.textContent='Abandon run';b.classList.remove('warn');togglePause(false);runOver(false)});
   $('playB').addEventListener('click',()=>startGame({asc:ASCSEL||0,ch:CHSEL}));bindCouncil();
   $('exB').addEventListener('click',()=>{if(R.phase!=='plan')return;if(UI.expand){UI.expand=false;uiRefresh();return}if(R.gold<expandCost()){toast(`Raising land costs ${expandCost()} gold.`);return}
-    UI.expand=true;sfx('click');toast(`Tap a glowing hex at the edge of the island to raise three hexes of land for ${expandCost()} gold. Land that reaches a find in the sky claims it, and land you raise makes the next act's island bigger.`);uiRefresh()});
+    UI.expand=true;sfx('click');toast(`Tap a glowing hex at the edge of the island to raise three hexes of land for ${expandCost()} gold. Raising land onto a rift opens it (tap the rift twice): more monsters, better rewards. Land you raise also makes the next act's island bigger.`);uiRefresh()});
   $('pwB').addEventListener('click',()=>{const W=DY();if(!W)return;if(R.phase==='wave'&&R.b&&!R.b.pw)usePower();else toast(R.phase==='wave'?`${W.pw.n} is spent for this fight`:`${W.n}, ${W.t}. Blesses ${W.bless.map(t=>TRAITS[t].n).join(' and ')}, forbids ${W.ban.map(t=>TRAITS[t].n).join(' and ')}. ${W.syn.n}: ${W.syn.d} ${W.pw.n} (once per fight): ${W.pw.d}`)});
   $('copyB').addEventListener('click',()=>copyText(runText(META.hist[0])));$('copyHistB').addEventListener('click',()=>copyText((META.hist||[]).slice(0,10).map(runText).join('\n\n')));
   $('contB').addEventListener('click',()=>{if(loadRun()){$('ovStart').hidden=true;MUSMODE='game';bgDirty=1;uiRefresh();if(R.phase==='pick')showPick();else if(R.phase==='room')showRoom();else if(R.phase==='reward')showSpoils();else if(needMap())showMap()}});
   $('againB').addEventListener('click',()=>startGame(R&&R.daily?{daily:dayKey()}:{asc:R?R.asc:0,ch:R?R.ch:null}));
   $('menuB').addEventListener('click',()=>{hideEnd();showStart()});$('endlessB').addEventListener('click',()=>{goEndless();MUSMODE='game'});
-  document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#ovStart .tab').forEach(t=>t.hidden=t.id!==b.dataset.tab);ensureAudio()}));
+  document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#ovStart .tab').forEach(t=>t.hidden=t.id!==b.dataset.tab);if(b.dataset.tab==='tCol')renderCol();ensureAudio()}));
   document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(b&&!b.disabled){ensureAudio();sfx('click',.3)}},true);
   window.addEventListener('resize',()=>{measure();resize()});
   // the shop and top bar change height as cards and pills fill in: lay the field out again when they do

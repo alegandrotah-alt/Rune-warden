@@ -10,16 +10,19 @@ function heroUnder(px,py){let best=null,by=-1e9;for(const h of R.board){const [x
   if(best)return best;const c=cellAt(px,py);return c?heroAt(c.c,c.r)||null:null}
 function overShop(px,py){const el=$('shop');if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect();return py>=r.top-6&&px>=r.left&&px<=r.right}
 function pdown(e){if(!R||R.phase==='over'||R.phase==='pick')return;ensureAudio();const px=e.clientX,py=e.clientY;
-  if(UI.expand){const cl=cellAt(px,py);if(cl&&isleEdge(cl.c,cl.r)){if(expandAt(cl.c,cl.r)){if(R.gold<expandCost())UI.expand=false;uiRefresh();saveRun()}}else{UI.expand=false;uiRefresh()}return}
+  if(UI.expand){const cl=cellAt(px,py);if(cl&&isleEdge(cl.c,cl.r)){
+      // opening a rift lasts the whole act, so the first tap on one explains it and a second tap opens it
+      const rf=skyAt(cl.c,cl.r),key=cl.c+','+cl.r;if(rf&&UI.riftOk!==key){UI.riftOk=key;toast(riftText(rf)+' Tap it again to open it.');sfx('click',.4);return}UI.riftOk=null;
+      if(expandAt(cl.c,cl.r)){if(R.gold<expandCost())UI.expand=false;uiRefresh();saveRun()}}else{UI.expand=false;UI.riftOk=null;uiRefresh()}return}
   const ii=itemAt(px,py);if(ii>=0){DRAG={item:ii,x:px,y:py,sx:px,sy:py};return}
   for(let i=0;i<R.stones.length;i++){const p=stoneSlot(i);if(Math.hypot(px-p.x,py-p.y)<p.s*.8){DRAG={stone:i,x:px,y:py,sx:px,sy:py};const k=stK(R.stones[i]);if(k)toast(`${RKIND[k].n}: ${RKIND[k].d}`);return}}
   const bi=benchAt(px,py);if(bi>=0&&R.bench[bi]){DRAG={h:R.bench[bi],from:'bench',bi,x:px,y:py,sx:px,sy:py};startValid();return}
   const h=heroUnder(px,py);if(h){DRAG={h,from:'board',x:px,y:py,sx:px,sy:py,locked:R.phase!=='plan'};startValid();return}
   {const K=keepPos(),[KX,KY]=scr(K.x,K.y);if(Math.abs(px-KX)<ss(T*.9)&&py<KY+ss(T*.6)&&py>KY-ss(T*2.4)){SEL=null;uiKeep();return}}
   if(R.b){const w=toWorld(px,py+ss(T*.3));let best=null,bd=T*.7;for(const m of R.b.mons){if(m.hp<=0)continue;const d=Math.hypot(m.x-w.x,(m.y-w.y))-(m.boss?T*.4:0);if(d<bd){bd=d;best=m}}if(best){SEL=null;uiMon(best);return}}
-  {const cl=cellAt(px,py),sf=cl&&skyAt(cl.c,cl.r);if(sf){toast(`${SKYF[sf.k].n}: ${SKYF[sf.k].d(sf)}`);return}if(cl&&isLey(cl.c,cl.r)&&!heroAt(cl.c,cl.r))toast('Ley hex: the hero standing here deals 40% more damage and its spells hit 25% harder.');if(cl){const t=terAt(cl.c,cl.r),g=(R.field.gates||[]).find(q=>q.k!=='west'&&q.c===cl.c&&q.r===cl.r);
+  {const cl=cellAt(px,py),sf=cl&&skyAt(cl.c,cl.r);if(sf){toast(riftText(sf));return}if(cl&&isLey(cl.c,cl.r)&&!heroAt(cl.c,cl.r))toast('Ley hex: the hero standing here deals 40% more damage and its spells hit 25% harder.');if(cl){const t=terAt(cl.c,cl.r),g=(R.field.gates||[]).find(q=>q.k!=='west'&&q.c===cl.c&&q.r===cl.r);
     const ru=runeAt(cl.c,cl.r);if(ru&&!g)toast(ru.k?`${RKIND[ru.k].n} ×${runeMul(ru)}: ${RKIND[ru.k].d}`:`Rune ×${runeMul(ru)}: anything fired through it is multiplied.`);
-    else if(g)toast((g.k==='breach'?'A breach in the field':'The '+g.k+' gate')+': monsters come through here when it glows. It always keeps a road to the keep.');
+    else if(g)toast(g.k==='rift'?`${RIFTK[g.kind].n} (tier ${ROMAN[g.tier]}), open: it sends its own pack every fight until the act ends. Every fight won without a leak gives ${g.tier} rift shard${g.tier>1?'s':''} and ${RIFTK[g.kind].d(g.tier)}.`:(g.k==='breach'?'A breach in the field':'The '+g.k+' gate')+': monsters come through here when it glows. It always keeps a road to the keep.');
     else if(t)toast(TERN[t]+': '+['','shooters here get +1 range, melee heroes +20% damage.','monsters here are 35% slower.','monsters here bleed 1.4% of their health a second.','nothing can stand or walk here; shots fly over it.'][t])}}
   SEL=null;uiInfo(null);const now=performance.now();if(now-(pdown.lastTap||0)<320){if(ZM.z>1){ZM.z=1}else{const p=[px,py];zoomAt(p[0],p[1],Math.max(1.3,(ROT?SET.zoom:SET.zoomL)||1.3))}keepZoom();applyZoom();uiZoom()}pdown.lastTap=now;if(ZM.z>1)PAN={x:px,y:py}}
 function startValid(){VALID=null;if(R.phase!=='plan')return;VALID=new Uint8Array(COLS*ROWS);const was=DRAG.from==='board'?DRAG.h:null;if(was){R.board.splice(R.board.indexOf(was),1);rebuildBlk()}

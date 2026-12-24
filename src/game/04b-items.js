@@ -1,7 +1,8 @@
 // ---------- items: components drop from elites and bosses; two on one hero combine into a finished item ----------
 const NOIT={dmg:0,as:0,sp:0,mana:0,crit:0,hp:0,rng:0,regen:0};
-function itemStats(h){const it=h&&h.it;if(!it||!it.length)return NOIT;const key=it.join();if(h._ik===key)return h._is;const o=Object.assign({},NOIT);for(const id of it){const st=ITEMS[id].st;for(const k in st)o[k]+=st[k]}h._ik=key;h._is=o;return o}
-const hasIt=(h,id)=>!!(h&&h.it&&h.it.includes(id));
+// the Heart of the Mountain turns items off (they stay on the hero)
+function itemStats(h){const it=h&&h.it;if(!it||!it.length||hasU('mountain'))return NOIT;const key=it.join();if(h._ik===key)return h._is;const o=Object.assign({},NOIT);for(const id of it){const st=ITEMS[id].st;for(const k in st)o[k]+=st[k]}h._ik=key;h._is=o;return o}
+const hasIt=(h,id)=>!!(h&&h.it&&h.it.includes(id))&&!hasU('mountain');
 const isComp=id=>!ITEMS[id].c;
 const ITEM_MAX=10;const FLY=[];
 function stashItem(id){if(R.items.length<ITEM_MAX){R.items.push(id);return true}R.gold+=2;toast(`Item bench full: ${ITEMS[id].n} sold for 2 gold`);return false}

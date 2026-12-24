@@ -198,19 +198,25 @@ function drawLey(){const L=R.field.ley;if(!L||!L.length)return;ctx.save();const 
 function drawSky(){const S=ss(T);if(R.field.ley&&!LQ())for(const q of R.field.ley){const [X,Y]=scr(hx(q.c,q.r),hy(q.r));ctx.save();ctx.globalCompositeOperation='lighter';
     for(let i=0;i<6;i++){const t=(TIME*.45+i/6)%1,a=i*1.7+TIME*.6,x=X+Math.cos(a)*S*.32,y=Y-t*S*1.3;ctx.fillStyle=`rgba(150,255,235,${(1-t)*.7})`;ctx.beginPath();ctx.arc(x,y,Math.max(1.2,S*.035*(1-t*.5)),0,6.283);ctx.fill()}ctx.restore()}
   const L=R.field.sky;if(!L||!L.length)return;const A=actD(R.act);
-  for(const s of L){if(s.got)continue;const D=SKYF[s.k],h=hh(s.c,s.r,5),bob=Math.sin(TIME*1.5+h%7)*S*.06,[X,Y0]=scr(hx(s.c,s.r),hy(s.r)),Y=Y0+bob,w=S*.42;ctx.save();
+  // unopened rifts: a torn swirl over a little rock, with the reward's medallion and its tier (I to III) underneath
+  for(const s of L){if(s.got||!RIFTK[s.kind])continue;const K=RIFTK[s.kind],h=hh(s.c,s.r,5),bob=Math.sin(TIME*1.5+h%7)*S*.06,[X,Y0]=scr(hx(s.c,s.r),hy(s.r)),Y=Y0+bob,w=S*.42;ctx.save();
     ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(X,Y0+S*.75,w*.8,w*.2,0,0,6.283);ctx.fill();
-    const ug=ctx.createLinearGradient(0,Y,0,Y+w*1.7);ug.addColorStop(0,mixHex('#7a6c5c',A.edge,.3));ug.addColorStop(1,'rgba(40,32,28,0)');ctx.fillStyle=ug;ctx.beginPath();ctx.moveTo(X-w,Y);ctx.lineTo(X+w,Y);ctx.lineTo(X+w*.35,Y+w*.9);ctx.lineTo(X,Y+w*1.7);ctx.lineTo(X-w*.4,Y+w*.85);ctx.closePath();ctx.fill();
-    ctx.fillStyle=shade(A.ground[0],-.08);ctx.beginPath();ctx.ellipse(X,Y,w,w*.36,0,0,6.283);ctx.fill();ctx.fillStyle='rgba(255,255,255,.1)';ctx.beginPath();ctx.ellipse(X-w*.2,Y-w*.08,w*.55,w*.16,0,0,6.283);ctx.fill();
-    const my=Y-S*.38,mr=S*.24,gl=glow(hexRGB(D.col));if(gl){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55+.25*Math.sin(TIME*3+h);ctx.drawImage(gl,X-mr*2.4,my-mr*2.4,mr*4.8,mr*4.8);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
-    if(s.k==='anchor'){ctx.strokeStyle=D.col;ctx.lineWidth=Math.max(1.5,S*.05);for(let k=0;k<3;k++){const a0=TIME*2+k*2.094;ctx.beginPath();ctx.arc(X,my,mr*1.25,a0,a0+1.3);ctx.stroke()}}
-    ctx.fillStyle='rgba(16,12,20,.88)';ctx.beginPath();ctx.arc(X,my,mr,0,6.283);ctx.fill();ctx.strokeStyle=D.col;ctx.lineWidth=Math.max(1.5,S*.04);ctx.stroke();drawIcon(D.ic,X,my,mr*1.25,D.col);
-    if(s.k==='cache'){ctx.font=`800 ${Math.max(9,S*.2)}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(s.v+'g',X,my+mr*1.45);ctx.fillStyle='#ffd76a';ctx.fillText(s.v+'g',X,my+mr*1.45)}
+    const ug=ctx.createLinearGradient(0,Y,0,Y+w*1.7);ug.addColorStop(0,mixHex('#5c4c6c',A.edge,.3));ug.addColorStop(1,'rgba(30,24,40,0)');ctx.fillStyle=ug;ctx.beginPath();ctx.moveTo(X-w,Y);ctx.lineTo(X+w,Y);ctx.lineTo(X+w*.35,Y+w*.9);ctx.lineTo(X,Y+w*1.7);ctx.lineTo(X-w*.4,Y+w*.85);ctx.closePath();ctx.fill();
+    ctx.fillStyle=shade(A.ground[0],-.18);ctx.beginPath();ctx.ellipse(X,Y,w,w*.36,0,0,6.283);ctx.fill();
+    const my=Y-S*.42,mr=S*.22,sp=TIME*(1.4+.4*s.tier);
+    // the swirl: violet arcs, more and faster for higher tiers, around a glow in the reward's colour
+    const gl=glow(hexRGB(K.col));if(gl){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.45+.2*Math.sin(TIME*3+h);ctx.drawImage(gl,X-mr*2.6,my-mr*2.6,mr*5.2,mr*5.2);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+    ctx.lineWidth=Math.max(1.5,S*.045);for(let k=0;k<2+s.tier;k++){const a0=sp*(k%2?-1:1)+k*2.1,rr=mr*(1.25+.18*k);ctx.strokeStyle=k%2?K.col:'#c890ff';ctx.globalAlpha=.85-.12*k;ctx.beginPath();ctx.arc(X,my,rr,a0,a0+1.2+.2*s.tier);ctx.stroke()}ctx.globalAlpha=1;
+    ctx.fillStyle='rgba(16,10,24,.9)';ctx.beginPath();ctx.arc(X,my,mr,0,6.283);ctx.fill();ctx.strokeStyle=K.col;ctx.lineWidth=Math.max(1.5,S*.04);ctx.stroke();drawIcon(K.ic,X,my,mr*1.2,K.col);
+    // tier: one to three pips, and the numeral so it does not rely on colour
+    const ty=my+mr*1.75;ctx.font=`800 ${Math.max(9,S*.19)}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const lb=ROMAN[s.tier];ctx.strokeText(lb,X,ty);ctx.fillStyle='#f0e0ff';ctx.fillText(lb,X,ty);
+    for(let k=0;k<s.tier;k++){const px=X+(k-(s.tier-1)/2)*S*.12,py=ty+S*.16;ctx.fillStyle='#c890ff';ctx.beginPath();ctx.moveTo(px,py-S*.04);ctx.lineTo(px+S*.035,py);ctx.lineTo(px,py+S*.04);ctx.lineTo(px-S*.035,py);ctx.closePath();ctx.fill()}
     ctx.restore()}}
 // while choosing where to raise land: the sky hexes next to the island glow, with a + in each
 function drawExpand(){if(!UI.expand||R.phase!=='plan'||!R.field.land)return;ctx.save();const p=.5+.5*Math.sin(TIME*4);
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(!isleEdge(c,r))continue;hexPath(ctx,c,r,.9);ctx.fillStyle=`rgba(255,215,120,${.12+.1*p})`;ctx.fill();ctx.setLineDash([ss(6),ss(5)]);ctx.strokeStyle='rgba(255,225,150,.85)';ctx.lineWidth=Math.max(1.5,ss(2.5));ctx.stroke();ctx.setLineDash([]);
-    upr();const [x,y]=scr(hx(c,r),hy(r)),s=ss(T*.16);ctx.strokeStyle='#fff3c8';ctx.lineWidth=Math.max(2,ss(3.5));ctx.beginPath();ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.moveTo(x,y-s);ctx.lineTo(x,y+s);ctx.stroke();gnd()}
+  // a rift at the edge glows violet instead (its medallion is drawn on top): raising land there opens it
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(!isleEdge(c,r))continue;const rf=skyAt(c,r),sel=rf&&UI.riftOk===c+','+r;hexPath(ctx,c,r,.9);ctx.fillStyle=rf?`rgba(200,140,255,${(sel?.28:.12)+.1*p})`:`rgba(255,215,120,${.12+.1*p})`;ctx.fill();ctx.setLineDash([ss(6),ss(5)]);ctx.strokeStyle=rf?'rgba(210,160,255,.95)':'rgba(255,225,150,.85)';ctx.lineWidth=Math.max(1.5,ss(sel?3.5:2.5));ctx.stroke();ctx.setLineDash([]);
+    if(rf)continue;upr();const [x,y]=scr(hx(c,r),hy(r)),s=ss(T*.16);ctx.strokeStyle='#fff3c8';ctx.lineWidth=Math.max(2,ss(3.5));ctx.beginPath();ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.moveTo(x,y-s);ctx.lineTo(x,y+s);ctx.stroke();gnd()}
   ctx.restore()}
 function drawRoute(){const F=R.field,act=activeGates(),wave=R.phase==='wave';ctx.save();ctx.lineWidth=Math.max(2,ss(5));ctx.setLineDash([ss(10),ss(12)]);ctx.lineDashOffset=-TIME*ss(40);ctx.lineCap='round';ctx.lineJoin='round';
   for(const g of F.gates||[{k:'west',id:0}]){if(!act.has(g.id))continue;const rt=g.id===0?F.route:(F.routes||[])[g.id];if(!rt||rt.length<2)continue;
@@ -327,9 +333,11 @@ function drawMon(m){
   if(m.slowT>0&&m.slowP<1){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.35;const gl=glow('120,200,255');if(gl)ctx.drawImage(gl,x-size*.35,y-size*.7-fly,size*.7,size*.7);ctx.restore()}
   const [nc,na]=monCells(m.k);if(m.atkA>0)m.atkA-=FRAME_DT;const swing=na&&m.atkA>0,fz=swing?MAF:1,fi=swing?nc+clamp(((1-m.atkA/.36)*na)|0,0,na-1):((m.wob*1.1*nc/6)|0)%nc,f=frame('m_'+m.k,160,(m.stunT>0||m.rootT>0)&&!swing?0:fi,size*fz*DPR),bob=m.stunT>0||m.rootT>0||m.fly?1:1+.025*Math.sin(m.wob*2.2);if(m.lunge>0)m.lunge-=FRAME_DT;const lg=m.lunge>0?Math.sin(m.lunge/.25*Math.PI)*size*.12*fc(m):0;
   if(m.phased)ctx.globalAlpha=.3;else if(m.veil&&!(m.revT>0))ctx.globalAlpha=.4+.08*Math.sin(TIME*3+m.id);if(MON[m.k].final){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5+.2*Math.sin(TIME*3);const gl=glow('150,60,255');if(gl)ctx.drawImage(gl,x-size*.7,y-size*1.05,size*1.4,size*1.2);ctx.restore()}
-  if(m.charmT>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.6;const gl=glow('255,80,160');if(gl)ctx.drawImage(gl,x-size*.4,y-size*.8,size*.8,size*.8);ctx.restore()}
+  if(m.charmT>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.6;const gl=glow(m.shade?'160,100,255':'255,80,160');if(gl)ctx.drawImage(gl,x-size*.4,y-size*.8,size*.8,size*.8);ctx.restore();if(m.shade)ctx.globalAlpha=.62}
+  if(m.held&&R.phase==='wave'){ctx.save();ctx.strokeStyle=`rgba(255,207,106,${.55+.3*Math.sin(TIME*7+m.id)})`;ctx.lineWidth=Math.max(1.5,ss(2.5));ctx.beginPath();ctx.ellipse(x,y,size*.27,size*.27*VY,0,0,6.283);ctx.stroke();ctx.restore()}
   if(f){const fs=size*fz,fx0=-fs/2,fy0=-fs*(.5+.36/fz);ctx.save();ctx.translate(x+lg,y-fly);ctx.scale((fc(m)<0?-1:1)*pk/bob,pk*bob);ctx.drawImage(f,fx0,fy0,fs,fs);if(m.hitT>0&&!LQ()){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=m.hitT*3;ctx.drawImage(f,fx0,fy0,fs,fs)}ctx.restore()}
   else{ctx.fillStyle='#c8c0b0';ctx.beginPath();ctx.arc(x,y-size*.3-fly,size*.22,0,6.283);ctx.fill()}ctx.globalAlpha=1;
+  if(m.held&&R.phase==='wave'){const bs=Math.max(6,size*.08),by=y-size*1.02-fly;ctx.fillStyle='rgba(30,22,10,.85)';ctx.beginPath();ctx.arc(x,by,bs,0,6.283);ctx.fill();drawIcon('shield',x,by,bs*1.45,'#ffcf6a')}
   if(m.sleepT>0){ctx.fillStyle='#cfe6ff';ctx.font=`900 ${Math.max(10,size*.16)}px sans-serif`;ctx.textAlign='center';for(let i=0;i<3;i++){const ph=(TIME*.8+i/3)%1;ctx.globalAlpha=1-ph;ctx.fillText('z',x+size*.15+ph*size*.2,y-size*(.75+ph*.35)-fly)}ctx.globalAlpha=1}
   if(m.dreadT>0){ctx.strokeStyle='rgba(180,80,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,size*.26,size*.08,0,0,6.283);ctx.stroke()}
   if(m.rootT>0){ctx.strokeStyle='#6ad04a';ctx.lineWidth=Math.max(1.5,ss(2.5));for(let i=0;i<4;i++){const a=i*1.57+TIME;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*size*.2,y);ctx.quadraticCurveTo(x+Math.cos(a)*size*.25,y-size*.25,x+Math.cos(a+.6)*size*.12,y-size*.4);ctx.stroke()}}
@@ -401,6 +409,8 @@ function render(dt){
       if(d[0]==='props2'&&d[1]===11){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5+.2*Math.sin(TIME*7+o.c);const gl=glow('255,140,40');if(gl)ctx.drawImage(gl,x-s*.35,y-s*.75,s*.7,s*.6);ctx.restore()}}
     else if(it.h){const h=it.h,[x,y0]=scr(hx(h.c,h.r),hy(h.r)),lift=drawPlatform(h),yb=y0-lift;if(h.tauntT>0&&R.phase==='wave'){ctx.strokeStyle=`rgba(255,90,58,${.4+.3*Math.sin(TIME*8)})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,yb,ss(T*.42),ss(T*.42)*VY,0,0,6.283);ctx.stroke()}
       drawHeroAt(h,x,yb+ss(T*.12),ss(T*1.62*(HEROES[h.k].sz||1)),0,R.phase==='wave');drawHeroItems(h,x,yb+ss(T*.36),ss(T*1.45));
+      {const rg=rings(h);if(rg&&!h.ko){const bs=Math.max(7,ss(T*.13)),bx=x-ss(T*.34),by=yb+ss(T*.2);ctx.save();ctx.fillStyle='rgba(16,30,12,.88)';ctx.beginPath();ctx.arc(bx,by,bs,0,6.283);ctx.fill();ctx.strokeStyle='#7ddc6a';ctx.lineWidth=1.5;ctx.stroke();drawIcon('leaf',bx,by-bs*.05,bs*1.1,'#9dff8a');
+        ctx.font=`900 ${Math.max(8,bs*.95)}px "Barlow Condensed",sans-serif`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(rg,bx+bs*.85,by+bs*.35);ctx.fillStyle='#c8ffb0';ctx.fillText(rg,bx+bs*.85,by+bs*.35);ctx.restore()}}
       if(R.phase==='wave'&&!h.ko){const D=HEROES[h.k],y=yb-ss(T*1.3),bw=ss(T*.62),bh=Math.max(3,ss(4.5));
         if(h.hpMax){const p=clamp(h.hp/h.hpMax,0,1);hpBar(h,x,y-bh-2,bw,bh,p,h.hurtT>0?'#ffffff':p>.5?'#5fd16a':p>.25?'#ffc04a':'#ff4a4a')}
         const mp=clamp(h.mana/D.mana,0,1),mh=Math.max(2,bh*.6);ctx.fillStyle='rgba(8,6,4,.82)';rr(x-bw/2-1.5,y+.5,bw+3,mh+3,mh);ctx.fill();if(mp>0){ctx.fillStyle=mp>=1?'#bfe8ff':'#4ab8ff';rr(x-bw/2,y+2,Math.max(mh,bw*mp),mh,mh/2);ctx.fill()}}}

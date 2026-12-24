@@ -27,16 +27,17 @@ function pathAuto(){const L=allHeroes().filter(h=>h.star>=2&&h.path==null);for(c
 function styleStats(h,s){const st=styleOf(h.k),P=h.path,rc=reachOf(h.k);
   if((st==='shot'||st==='strike')&&P===0)s.as*=1.4;if((st==='shot'||st==='strike')&&P===1){s.dmg*=1.6;s.as*=.85}
   if(st==='lob')s.as*=.8;if(st==='pierce'&&P===0)s.rng+=1;
-  if(rc==='vanguard'&&tier('vanguard')>=0)s.dmg*=1+[.1,.2,.35][tier('vanguard')];
-  if(rc==='artillery'&&tier('artillery')>=0){s.dmg*=1+[.08,.16,.3][tier('artillery')];s.rng+=[.25,.5,1][tier('artillery')]}
+  // Vanguard: faster for every monster crowding the hero (counted once a tick in battleTick); Artillery: more reach (its splash is in styleAttack)
+  if(rc==='vanguard'&&tier('vanguard')>=0&&R.b)s.as*=1+TV.vgAs[tier('vanguard')]*Math.min(5,h.crowd||0);
+  if(rc==='artillery'&&tier('artillery')>=0)s.rng+=TV.arRng[tier('artillery')];
   if(st==='aura')s.rng=Math.min(s.rng,AURAR)+(P===0?.75:0)}
 const slowM=(m,p,t)=>{if(frenzy())return;m.slowT=Math.max(m.slowT,t);m.slowP=Math.min(m.slowP,p)};
 // the basic attack, by style; strike() is the hero's plain hit or shot
 function styleAttack(h,s,p,best,dmg,crit,strike){const st=styleOf(h.k),P=h.path,B=R.b,rr=s.rng*T+T*.3,D=HEROES[h.k],melee=D.proj==='melee'||D.proj==='claw';
   const near=(x,y,r)=>B.mons.filter(m=>m.hp>0&&targetable(m)&&canHit(h,m)&&Math.hypot(m.x-x,m.y-y)<r);
-  const vg=tier('vanguard')>=2&&reachOf(h.k)==='vanguard',ar=tier('artillery')>=2&&reachOf(h.k)==='artillery';
-  // Vanguard 6 and Artillery 6: every attack also bursts around the monster it hits
-  const burst=(m)=>{if(!vg&&!ar)return;for(const o of near(m.x,m.y,T*(vg?.7:.6)))if(o!==m)hit(o,dmg*(vg?.3:.25),h,{})};
+  const vg=tier('vanguard')>=2&&reachOf(h.k)==='vanguard',at=reachOf(h.k)==='artillery'?tier('artillery'):-1;
+  // Vanguard 6: every attack bursts around the monster it hits; Artillery splashes from its first tier
+  const burst=(m)=>{if(!vg&&at<0)return;for(const o of near(m.x,m.y,T*(vg?.7:.6)))if(o!==m)hit(o,dmg*(vg?.3:TV.arSplash[at]),h,{})};
   const ang=Math.atan2(best.y-p.y,best.x-p.x),inArc=(m,w)=>{let d=Math.atan2(m.y-p.y,m.x-p.x)-ang;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;return Math.abs(d)<=w};
   if(st==='strike'||st==='shot'){strike(best);if(P===1&&best.hp>0)knock(best,.2);burst(best)}
   else if(st==='swipe'){for(const m of near(p.x,p.y,rr)){if(m!==best&&P!==0&&!inArc(m,1.05))continue;hit(m,dmg*(m===best?1:P===0?.65:.5),h,{crit:crit&&m===best});if(P===1&&m.hp>0)poison(m,h,2,s)}
@@ -50,11 +51,11 @@ function styleAttack(h,s,p,best,dmg,crit,strike){const st=styleOf(h.k),P=h.path,
     if(P===0){mk(tx,ty,T*.65,.85);for(let i=0;i<2;i++){const a=ang+(i?1:-1)*1.6;mk(tx+Math.cos(a)*T*.55,ty+Math.sin(a)*T*.55,T*.55,.6)}}else mk(tx,ty,T*(P===1?1.15:.8),1)}
   else if(st==='chain'){strike(best);let cur=best,done=new Set([best]),k=P===1?1:.6;for(let i=0;i<(P===0?5:2);i++){const nx=near(cur.x,cur.y,T*1.7).filter(m=>!done.has(m)).sort((a,b)=>Math.hypot(a.x-cur.x,a.y-cur.y)-Math.hypot(b.x-cur.x,b.y-cur.y))[0];if(!nx)break;
       hit(nx,dmg*k,h,{chainHit:1});fx({k:'bolt',x:cur.x,y:cur.y,x1:nx.x,y1:nx.y,dur:.2,col:'#9ad8ff'});done.add(nx);cur=nx}burst(best)}
-  else if(st==='beam'){const bt=B.bt||(B.bt=new Map());if(bt.get(h)!==best){bt.set(h,best);h.heat=0}else h.heat=Math.min(P===0?2.5:1.5,(h.heat||0)+(P===0?.3:.15));hit(best,dmg*(1+h.heat),h,{crit});
+  else if(st==='beam'){const bt=B.bt||(B.bt=new Map());if(bt.get(h)!==best){bt.set(h,best);h.heat=0}else h.heat=Math.min(P===0?2.5:1.5,(h.heat||0)+(P===0?.3:.15));hit(best,dmg*(1+h.heat)*lshot(h,Math.hypot(best.x-p.x,best.y-p.y)),h,{crit});
     fx({k:'line',x:p.x,y:p.y,x1:best.x,y1:best.y,dur:.16,col:h.heat>1?'#ffffff':h.heat>.5?'#ffd27a':'#ff9a5a'});
     if(P===1){const o=near(p.x,p.y,rr).filter(m=>m!==best).sort((a,b)=>progress(a)-progress(b))[0];if(o){hit(o,dmg*.7,h,{});fx({k:'line',x:p.x,y:p.y,x1:o.x,y1:o.y,dur:.16,col:'#c8a8ff'})}}burst(best)}
   else if(st==='pierce'){const ux=Math.cos(ang),uy=Math.sin(ang),L=rr+T*.5,max=P===0?99:3;const on=near(p.x,p.y,L+T).map(m=>{const t=(m.x-p.x)*ux+(m.y-p.y)*uy,d=Math.abs((m.y-p.y)*ux-(m.x-p.x)*uy);return{m,t,d}}).filter(o=>o.t>0&&o.t<L&&o.d<T*.38).sort((a,b)=>a.t-b.t).slice(0,max);
-    if(!on.some(o=>o.m===best))on.unshift({m:best,t:0});for(const o of on){hit(o.m,dmg,h,{crit:crit&&o.m===best});if(P===1&&o.m.hp>0)poison(o.m,h,2,s)}
+    if(!on.some(o=>o.m===best))on.unshift({m:best,t:0});for(const o of on){hit(o.m,dmg*lshot(h,o.t||Math.hypot(o.m.x-p.x,o.m.y-p.y)),h,{crit:crit&&o.m===best});if(P===1&&o.m.hp>0)poison(o.m,h,2,s)}
     fx({k:'line',x:p.x,y:p.y,x1:p.x+ux*L,y1:p.y+uy*L,dur:.18,col:D.proj==='ice'?'#bfe8ff':'#fff2c8'});burst(best)}
   if(melee||st==='aura')sfx('hit',.18,1.1+Math.random()*.3)}
 
@@ -65,7 +66,8 @@ function styleAttack(h,s,p,best,dmg,crit,strike){const st=styleOf(h.k),P=h.path,
 const GROUND={strike:1,swipe:1,push:1,lob:1},PIERCERS={shot:1,pierce:1,chain:1},REVEAL={aura:1,chain:1};
 for(const k of ['golem','orcskull','goleling','spiky','brute','maw','colossus'])if(MON[k])MON[k].plate=1;
 for(const k of ['srogue','tribal','frog','frostorc','dino','shade'])if(MON[k])MON[k].veil=1;
-const canHit=(h,m)=>!(m.fly&&GROUND[styleOf(h.k)]);
+// Korrun's Iron Line: his Guardians and Bruisers reach flying monsters too
+const canHit=(h,m)=>!(m.fly&&GROUND[styleOf(h.k)]&&!(isD('korrun')&&(heroTr(h,'guardian')||heroTr(h,'bruiser'))));
 const canSee=(h,m,d)=>!(m.veil&&!(m.revT>0)&&d>T*2);
 // what a basic attack loses or gains against the monster's properties
 function propMul(m,src,opt){if(!src||!HEROES[src.k])return 1;const st=styleOf(src.k);if(!opt.spell&&m.plate&&PIERCERS[st])return .3;return 1}
