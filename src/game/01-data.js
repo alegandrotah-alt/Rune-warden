@@ -255,13 +255,13 @@ const UNIQ_MAX=3;
 const forgeCost=()=>4+3*((R&&R.uniqN)||0);
 // ---------- attuned runes: a plain rune only multiplies; an attuned one also changes every shot that crosses it ----------
 const RKIND={
-  ember:{n:'Ember Rune',col:'#ff9a4a',rgb:'255,140,60',d:'shots through it set their target burning for 3% of its health a second for 4s (bosses 1%).'},
-  frost:{n:'Frost Rune',col:'#a8e4ff',rgb:'120,210,255',d:'shots through it chill their target: 40% slower for 2.5s.'},
-  twin:{n:'Twin Rune',col:'#ffe08a',rgb:'255,215,106',d:'shots through it fork, and the copy flies on to a second monster.'},
-  midas:{n:'Midas Rune',col:'#ffcf2e',rgb:'255,200,40',d:'monsters killed by shots through it drop 1 more gold a third of the time.'},
-  keen:{n:'Keen Rune',col:'#ff8aa8',rgb:'255,106,138',d:'shots through it always crit.'},
-  void:{n:'Void Rune',col:'#d0a0ff',rgb:'192,122,255',d:'shots through it ignore armour and magic resist.'},
-  well:{n:'Wellspring Rune',col:'#8ab8ff',rgb:'95,150,255',d:'the shooter gains 12 mana whenever its shot crosses.'},
+  ember:{icn:'flame',n:'Ember Rune',col:'#ff9a4a',rgb:'255,140,60',d:'shots through it set their target burning for 3% of its health a second for 4s (bosses 1%).'},
+  frost:{icn:'frost',n:'Frost Rune',col:'#a8e4ff',rgb:'120,210,255',d:'shots through it chill their target: 40% slower for 2.5s.'},
+  twin:{icn:'fork',n:'Twin Rune',col:'#ffe08a',rgb:'255,215,106',d:'shots through it fork, and the copy flies on to a second monster.'},
+  midas:{icn:'coin',n:'Midas Rune',col:'#ffcf2e',rgb:'255,200,40',d:'monsters killed by shots through it drop 1 more gold a third of the time.'},
+  keen:{icn:'eye',n:'Keen Rune',col:'#ff8aa8',rgb:'255,106,138',d:'shots through it always crit.'},
+  void:{icn:'moon',n:'Void Rune',col:'#d0a0ff',rgb:'192,122,255',d:'shots through it ignore armour and magic resist.'},
+  well:{icn:'drop',n:'Wellspring Rune',col:'#8ab8ff',rgb:'95,150,255',d:'the shooter gains 12 mana whenever its shot crosses.'},
 };
 const RKEYS=Object.keys(RKIND);
 // ---------- marked heroes: now and then the shop offers a hero with a mark. A merged hero keeps one mark. ----------

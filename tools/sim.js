@@ -184,7 +184,7 @@ function botRecruit(G) { const R = G.R, S = R.spoils, H = G.HEROES; const own = 
 // the Constellation: spend points down a fixed, safe path (no keystones); pacts: one mild pact when the keep is healthy
 const STAR_PATH = ['might1', 'might2', 'mightN', 'swift1', 'swift2', 'swiftN', 'fortune1', 'fortune2', 'fortuneN', 'runes1', 'runes2', 'runesN', 'x0', 'bulwark1', 'bulwark2'];
 function botCouncil(G, opt) { const R = G.R; if (opt && opt.nostars) return; let guard = 0; while (R.tp > 0 && guard++ < 20) { const id = STAR_PATH.find((s) => G.starOpen(s)); if (!id || !G.starTake(id)) break; }
-  if (opt && opt.nopacts) return; const off = G.pactOffer(); if (R.phase === 'plan' && off.length && !R.pact.length && R.hp > R.hpMax * 0.7) { const mild = off.find((id) => ['rush', 'hush', 'swarm', 'weary'].includes(id)); if (mild && Math.random() < 0.5) G.pactToggle(mild); } }
+  if (opt && opt.nopacts) return; const off = G.pactOffer(); if (R.phase === 'plan' && off.length && !R.pact.length && R.hp > R.hpMax * 0.7) { const mild = off.find((id) => ['rush', 'hush', 'swarm', 'weary'].includes(id)); if (mild && RAND() < 0.5) G.pactToggle(mild); } }
 // the deity's power, once per fight: when the field is busy, the keep is threatened or heroes are down
 function botPower(G) { const R = G.R, B = R.b; if (process.env.NOPOWER || !B || B.pw || B.t < 3 || !G.DEITIES[R.deity]) return; const k = G.DEITIES[R.deity].pw.k, n = B.mons.filter((m) => m.hp > 0).length, leak = B.mons.some((m) => m.hp > 0 && m.x > (G.COLS - 4) * G.T);
   if (k === 'rise' ? B.ko >= 2 || (B.ko >= 1 && B.t > 45) : k === 'stampede' || k === 'iron' ? leak || n >= 12 : n >= 8 || leak || B.t > 30) G.usePower(); }

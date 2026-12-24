@@ -111,6 +111,19 @@ function serve() {
   const power = await pp.evaluate(() => ({ used: !!(window.__RW.R.b && window.__RW.R.b.pw), cls: document.getElementById('pwB').className }));
   const riftOk = rift.floors === 5 && rift.act === 3 && rift.rift && rift.elite && art > 40 && power.used && /used/.test(power.cls); await port.close();
   const portOk = portrait.rot === 1 && portrait.fits && portrait.benchClear && turned === 0 && back === 1;
+  // 7. the Android back button, through a stand-in for Capacitor's App plugin: panels close first, a run pauses, only the menu leaves
+  const andr = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await andr.addInitScript(() => { window.__cb = {}; window.Capacitor = { Plugins: { App: { addListener: (ev, cb) => { window.__cb[ev] = cb; return { remove() {} }; }, exitApp: () => { window.__exited = (window.__exited || 0) + 1; } } } }; });
+  const ap = await andr.newPage(); ap.on('pageerror', (e) => errors.push('back button: ' + e.message));
+  await ap.goto(url); await ap.waitForTimeout(1200);
+  const press = () => ap.evaluate(() => { window.__cb.backButton({ canGoBack: false }); const v = (id) => !document.getElementById(id).hidden; return { pause: v('ovPause'), trait: v('traitP'), start: v('ovStart'), exited: window.__exited || 0, phase: window.__RW.R.phase }; });
+  const backSteps = [];
+  backSteps.push((await press()).exited === 0); backSteps.push((await press()).exited === 1);
+  await ap.click('#playB'); await ap.waitForTimeout(600);
+  await ap.evaluate(() => { const G = window.__RW; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); G.tutEnd(); const R = G.R; R.room = null; R.phase = 'plan'; G.uiRefresh(); G.openTrait('guardian'); });
+  let bs = await press(); backSteps.push(!bs.trait && !bs.pause);
+  bs = await press(); backSteps.push(bs.pause); bs = await press(); backSteps.push(!bs.pause && bs.exited === 1);
+  const backOk = backSteps.every(Boolean); await andr.close();
   await browser.close(); srv.close();
   const d = ft.slice(1).map((t, i) => t - ft[i]).sort((a, b) => a - b);
   const avg = d.reduce((a, b) => a + b, 0) / Math.max(1, d.length), p95 = d[Math.floor(d.length * .95)] || 0;
@@ -118,9 +131,10 @@ function serve() {
     `- Busy late wave (${busy.mons} monsters, ${busy.projs} projectiles, ${busy.ko} heroes knocked out), CPU slowed 4×, landscape phone at 2× density: **${(1000 / avg).toFixed(0)} FPS** average, ${p95.toFixed(0)} ms 95th-percentile frame\n` +
     `- Save, reload and continue restored the same run on the same screen: ${resumeOk ? 'yes' : '**no** ' + JSON.stringify(resumed)}\n- Smallest phone (568×320) fits without spilling off screen: ${fit ? 'yes' : '**no**'}\n- Portrait phone (375×667): spawn on top and keep below, fits, bench clear of the shop, turning sideways and back switches layouts: ${portOk ? 'yes' : '**no** ' + JSON.stringify({ portrait, turned, back })}\n` +
     `- Tapping a hero's head shows its items and what they do: ${heroItems ? 'yes' : '**no**'}\n- Constellation: a star bought through the screen changes hero damage, and a pact can be signed: ${councilOk ? 'yes' : '**no** ' + JSON.stringify(council)}\n- Act IV: the Rift has its own 5-floor map and monsters, a room shows its picture, and the deity's power fires once: ${riftOk ? 'yes' : '**no** ' + JSON.stringify({ rift, art, power })}\n- Sword + bow on one hero made: ${extra.item === 'runearrow' ? 'Rune Arrows' : '**' + (extra.item || 'nothing') + '**'}; act map opened: ${extra.mapOk ? 'yes' : '**no**'} (${extra.chosen}); merchant room bought an item, closed, and left no stale map behind: ${extra.evOk ? 'yes' : '**no**'}\n` +
+    `- Android back button: closes a panel first, pauses a run, and only leaves from the menu on a second press: ${backOk ? 'yes' : '**no** ' + JSON.stringify(backSteps)}\n` +
     `  (CI has no GPU, so real phones run far faster; compare this number between builds)\n- Screenshots are attached to the run as **browser-check-screens**.\n`;
   if (errors.length) md += '\n```\n' + errors.slice(0, 10).join('\n') + '\n```\n';
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
-  process.exit(errors.length || !drag || !placed || !tut || extra.item !== 'runearrow' || !extra.mapOk || !extra.evOk || !resumeOk || !fit || !portOk || !shopInfo || !heroItems || !riftOk || !councilOk ? 1 : 0);
+  process.exit(errors.length || !drag || !placed || !tut || extra.item !== 'runearrow' || !extra.mapOk || !extra.evOk || !resumeOk || !fit || !portOk || !shopInfo || !heroItems || !riftOk || !councilOk || !backOk ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

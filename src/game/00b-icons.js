@@ -1,6 +1,8 @@
 // ---------- drawn icons: the same line art in the page (SVG) and on the canvas (Path2D) ----------
 // Each icon is a list of 24x24 path strings: plain = stroked line, 'F:' = filled, 'K:' = filled dark (holes, eyes).
 const ICON={
+  frost:['M12 2.5v19','M3.8 7.25l16.4 9.5','M3.8 16.75l16.4-9.5','M9.5 4l2.5 2.5L14.5 4','M9.5 20l2.5-2.5 2.5 2.5'],
+  fork:['M12 21.5v-8','M12 13.5L5.5 4.5','M12 13.5l6.5-9','F:M3.5 2.5h5l-2.5 4.5z','F:M15.5 2.5h5L18 7z'],
   sword:['M5 19L18.5 5.5l1.5-1.5','M7.5 12.5l4 4','M5 19l-2 2','F:M18 4h2v2l-1.5 1.5-2-2z'],
   swords:['M4 4l11 11','M20 4L9 15','M13 17l4-4','M7 13l4 4','M15 15l4 4','M9 15l-4 4'],
   bow:['M6 3c7 2 13 8 15 15','M6 3l15 15','M3 21l11-11','M3 21v-4','M3 21h4'],

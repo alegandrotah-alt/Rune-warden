@@ -95,18 +95,41 @@ function showPick(){if(!DOM)return;const box=$('pickList');box.innerHTML='';cons
     b.innerHTML=`<span class="gem">${r.em?TRAITS[r.em].ic:RIC[id]||r.n[0]}</span><b>${r.n}</b><span>${r.d}</span>`;b.addEventListener('click',()=>{$('ovPick').hidden=true;takeRelic(id)});box.appendChild(b)}
   $('ovPick').hidden=false}
 function showEnd(win){if(!DOM)return;$('endT').textContent=R.trueWin?'True Victory!':win?'Victory!':'The keep has fallen';
-  $('endS').textContent=(R.trueWin?'The Rune Devourer is unmade. Bards will sing of this for a thousand years.':R.final?'The Devourer could not be stopped, but the realm was already saved.':R.rift&&R.won?'The Rift swallowed the keep, but the realm above was already saved.':win?`${MON[actD(2).boss].n} is slain. The realm is safe, for now.`:`You held out until floor ${R.wave}.`)+(R.ascUp?` Ascension ${META.asc} unlocked!`:'')+(R.daily?` Daily best: wave ${META.daily.best}${R.dailyNew?' (new best!)':''}.`:'');
+  $('endS').textContent=(R.trueWin?'The Rune Devourer is unmade. Bards will sing of this for a thousand years.':R.final?'The Devourer could not be stopped, but the realm was already saved.':R.rift&&R.won?'The Rift swallowed the keep, but the realm above was already saved.':win?`${MON[actD(2).boss].n} is slain. The realm is safe, for now.`:`You held out until floor ${R.wave}.`+(R.lastLeak&&MON[R.lastLeak]?` Last through the gate: ${MON[R.lastLeak].n}.`:''))+(R.ascUp?` Ascension ${META.asc} unlocked!`:'')+(R.daily?` Daily best: wave ${META.daily.best}${R.dailyNew?' (new best!)':''}.`:'');
   $('endStats').innerHTML=[['Waves',R.wave-1],['Monsters slain',fmt(R.stats.kills)],['Damage dealt',fmt(R.stats.dmg)],['Longest road',R.stats.maxMaze+' tiles'],['Portal gold',Math.floor(R.portalGold)],['Gems earned','+'+R.endGems]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('');
   $('endlessB').hidden=!win;$('copyB').hidden=!(META.hist&&META.hist.length);$('ovEnd').dataset.win=win?'1':'0';$('ovEnd').hidden=false;sfx(win?'level':'lose',.7)}
 function hideEnd(){if(DOM)$('ovEnd').hidden=true}
 let PAUSED=false;
-function togglePause(on){if(!DOM||!R||R.phase==='over')return;PAUSED=on??!PAUSED;$('ovPause').hidden=!PAUSED;if(PAUSED){$('pauseS').textContent=`Wave ${R.wave} · ${R.stats.kills} monsters slain`;$('pauseRelics').innerHTML=(R.uniq||[]).map(u=>`<span style="--c:${UCOL}" title="${UNIQUES[u].d}">${UNIQUES[u].n}</span>`).join('')+(R.relics.map(id=>{const r=RELIC[id];return`<span style="--c:${['','#cfd8e0','#ffcf6a','#e6a8ff','#ff8a6a'][r.t]}" title="${r.d}">${r.n}</span>`}).join('')||'<span style="--c:#555">No relics yet</span>')}}
+function togglePause(on){if(!DOM||!R||R.phase==='over')return;PAUSED=on??!PAUSED;$('ovPause').hidden=!PAUSED;$('pauseSet').hidden=true;if(PAUSED){$('pauseS').textContent=`Wave ${R.wave} · ${R.stats.kills} monsters slain`;$('pauseRelics').innerHTML=(R.uniq||[]).map(u=>`<span style="--c:${UCOL}" title="${UNIQUES[u].d}">${UNIQUES[u].n}</span>`).join('')+(R.relics.map(id=>{const r=RELIC[id];return`<span style="--c:${['','#cfd8e0','#ffcf6a','#e6a8ff','#ff8a6a'][r.t]}" title="${r.d}">${r.n}</span>`}).join('')||'<span style="--c:#555">No relics yet</span>')}}
+// Android back button: close the top panel first, then pause; only the main menu leaves the app, on a second press within two seconds
+let BACKT=0;
+function backPress(){if(!DOM)return true;const vis=id=>{const e=$(id);return!!e&&!e.hidden},tap=id=>{const e=$(id);if(e&&!e.hidden){e.click();return true}return false};
+  if(vis('ovTip')){tap('tipOk');return true}
+  if(vis('coach')){tap('coachOk');return true}
+  if(vis('traitP')){$('traitP').hidden=true;return true}
+  if(vis('info')){uiInfo(null);return true}
+  if(SET.dmgOpen&&vis('dmgP')){SET.dmgOpen=false;saveSet();DMGSIG='';uiDmg();return true}
+  if(vis('ovEnd')){PAUSED=false;$('ovPause').hidden=true;tap('menuB');return true}
+  if(vis('pauseSet')){$('pauseSet').hidden=true;return true}
+  if(vis('ovPause')){togglePause(false);return true}
+  if(vis('ovCn')&&tap('cnX'))return true;
+  if(vis('ovMap')&&tap('mapClose'))return true;
+  if(vis('ovStart')){const on=document.querySelector('.tabs button.on');if(on&&on.dataset.tab!=='tPlay'){document.querySelector('.tabs button[data-tab="tPlay"]').click();return true}
+    if(Date.now()-BACKT<2000)return false;BACKT=Date.now();toast('Press back again to leave');return true}
+  if(R&&R.phase!=='over')togglePause(true);return true}
+// the Android shell (Capacitor) reaches the game through window.Capacitor.Plugins.App; on the web there is none
+function bindApp(){const C=typeof window!=='undefined'&&window.Capacitor,A=C&&C.Plugins&&C.Plugins.App;if(!A||!A.addListener)return;
+  try{A.addListener('backButton',()=>{if(!backPress())A.exitApp()});A.addListener('pause',()=>appAway(true));A.addListener('resume',()=>appAway(false))}catch(e){}}
 // ---------- start screen ----------
 // what the latest stage has added, shown once on the menu
+// what changed in a release, shown once on the menu to players who played an earlier build (oldest first; add one per release)
+const NEWS=[{b:42,t:'<b>New in build 42:</b> every trait now plays its own way (tap a trait to read its goal). The sky holds <b>rifts</b>: raise land onto one for more monsters and bigger rewards, and forge its shards into <b>unique artifacts</b>.'},
+  {b:43,t:'<b>Also new:</b> Settings on the pause screen, the Android back button closes panels and pauses, a fight pauses itself when you leave the game, and each rune kind has its own symbol.'}];
+function relNews(){const last=NEWS.reduce((a,n)=>Math.max(a,n.b),0),seen=META.newsSeen||0,fresh=(META.runs||0)>0?NEWS.filter(n=>n.b>seen).sort((a,b)=>a.b-b.b).map(n=>n.t):[];if(last>seen){META.newsSeen=last;saveMeta()}return fresh}
 function stageNews(){const s=stage(),seen=META.stageSeen??-1;const news=['','New on the road: <b>events</b>, the <b>Merchant</b>, <b>potions</b> and the <b>Oracle</b>\'s blessing.','New: <b>keep guardians</b>. Your keep fights too; see the Keep tab.'];
-  const el=$('newT');const t=[];for(let i=Math.max(1,seen+1);i<=Math.min(2,s);i++)if(news[i])t.push(news[i]);el.innerHTML=t.join('<br>');el.hidden=!t.length||seen<0&&(META.runs||0)===0;if(s>seen){META.stageSeen=s;saveMeta()}
+  const el=$('newT');const t=[];for(let i=Math.max(1,seen+1);i<=Math.min(2,s);i++)if(news[i])t.push(news[i]);if(seen<0&&(META.runs||0)===0)t.length=0;t.push(...relNews());el.innerHTML=t.join('<br>');el.hidden=!t.length;if(s>seen){META.stageSeen=s;saveMeta()}
   document.querySelector('.tabs button[data-tab="tKeep"]').hidden=s<2}
-function showStart(){if(!DOM)return;$('ovStart').hidden=false;stageNews();$('contB').hidden=!hasSavedRun();$('bestT').textContent=META.best?`Best: wave ${META.best}${META.wins?` · ${META.wins} win${META.wins>1?'s':''}`:''}`:'';renderAsc();renderWardens();renderChall();renderRes();renderKeep();renderRec();if(!$('tCol').hidden)renderCol();renderSettings();MUSMODE='menu'}
+function showStart(){if(!DOM)return;$('ovStart').hidden=false;stageNews();$('contB').hidden=!hasSavedRun();$('bestT').textContent=META.best?`Best: wave ${META.best}${META.wins?` · ${META.wins} win${META.wins>1?'s':''}`:''}`:'';renderAsc();renderWardens();renderChall();renderRes();renderKeep();renderRec();if(!$('tCol').hidden)renderCol();renderSettings('setList');MUSMODE='menu'}
 // ascension picker and the daily challenge on the Play tab
 let ASCSEL=null;
 function renderAsc(){if(!DOM)return;const mx=META.asc||0;if(ASCSEL==null)ASCSEL=mx;ASCSEL=clamp(ASCSEL,0,mx);const box=$('ascBox');box.hidden=mx<1;
@@ -166,11 +189,14 @@ function renderRec(){if(!DOM)return;$('recStats').innerHTML=[['Runs',META.runs],
       hb.innerHTML=`<div class="hbars">${bars}</div><p class="sub" style="margin:4px 0">Floor reached in your last ${Hs.length} runs (gold: won, purple: true victory).${worst?' Most often broke through: '+worst+'.':''}</p>`+
         Hs.slice(0,8).map(h=>`<div class="hrow"><b>${h.tw?'True victory':h.win?'Victory':'Floor '+h.f}</b><small>${new Date(h.t).toLocaleDateString()}${DEITIES[h.dy]?' · '+DEITIES[h.dy].n:''}${h.asc?' · A'+h.asc:''}${h.day?' · daily':''}${h.secs?' · '+((h.secs/60)|0)+' min':''} · lv ${h.lvl} · ${h.rel} relics · ${fmt(h.kills)} kills</small><small>${h.top.map(x=>HEROES[x.slice(0,-1)]?HEROES[x.slice(0,-1)].n+' '+'★'.repeat(+x.slice(-1)):x).join(', ')}${h.by&&MON[h.by]?' · ended by '+MON[h.by].n:''}</small></div>`).join('')}}
   const box=$('achList');box.innerHTML='';for(const a of ACH){const got=!!META.ach[a.id],d=document.createElement('div');d.className='ach'+(got?' got':'')+(a.hidden?' hid':'');d.innerHTML=`<b>${a.hidden&&!got?'??? Secret':a.n}</b><small>${a.hidden&&!got?a.hidden:a.d}</small><small>${got?'Earned':'+'+a.g+' gems'}</small>`;box.appendChild(d)}}
-function renderSettings(){if(!DOM)return;const box=$('setList');box.innerHTML='';const row=(label,ctl)=>{const d=document.createElement('div');d.className='set';d.innerHTML=`<b>${label}</b>`;d.appendChild(ctl);box.appendChild(d)};
+// Settings render into the menu's tab, or into the pause card during a run (without the new-run options)
+let SETBOX='setList';
+function renderSettings(to){if(!DOM)return;if(to)SETBOX=to;const box=$(SETBOX);if(!box)return;const inRun=SETBOX!=='setList';box.innerHTML='';const row=(label,ctl)=>{const d=document.createElement('div');d.className='set';d.innerHTML=`<b>${label}</b>`;d.appendChild(ctl);box.appendChild(d)};
   const slider=k=>{const i=document.createElement('input');i.type='range';i.min=0;i.max=1;i.step=.05;i.value=SET[k];i.addEventListener('input',()=>{SET[k]=+i.value;saveSet()});return i};
   const seg=(k,opts)=>{const d=document.createElement('div');d.className='seg';for(const [v,l] of opts){const b=document.createElement('button');b.type='button';b.textContent=l;b.className=SET[k]===v?'on':'';b.addEventListener('click',()=>{SET[k]=v;saveSet();renderSettings();if(k==='quality')resize()});d.appendChild(b)}return d};
-  row('Music',slider('music'));row('Sound effects',slider('sfx'));row('Screen shake',seg('shake',[[1,'On'],[.4,'Low'],[0,'Off']]));row('Damage numbers',seg('nums',[[1,'On'],[0,'Off']]));row('Graphics',seg('quality',[['auto','Auto'],['high','High'],['low','Low']]));row('Show frame rate',seg('fps',[[true,'On'],[false,'Off']]));row('All systems from the start',seg('allSys',[[true,'On'],[false,'Off']]));
-  {const b=document.createElement('button');b.type='button';b.textContent='Show again';b.className='seg';b.style.cssText='border:1px solid rgba(255,207,106,.3);background:rgba(0,0,0,.25);border-radius:8px;padding:4px 10px';b.addEventListener('click',()=>{META.tips={};saveMeta();toast('Hint cards will show again')});row('Hint cards',b)}{const b=document.createElement('button');b.type='button';b.textContent=META.tut?'Replay':'On';b.className='seg';b.style.cssText='border:1px solid rgba(255,207,106,.3);background:rgba(0,0,0,.25);border-radius:8px;padding:4px 10px';b.addEventListener('click',()=>{META.tut=0;saveMeta();toast('The tutorial will play on your next new run');renderSettings()});row('Tutorial',b)}}
+  row('Music',slider('music'));row('Sound effects',slider('sfx'));row('Screen shake',seg('shake',[[1,'On'],[.4,'Low'],[0,'Off']]));row('Damage numbers',seg('nums',[[1,'On'],[0,'Off']]));row('Graphics',seg('quality',[['auto','Auto'],['high','High'],['low','Low']]));row('Show frame rate',seg('fps',[[true,'On'],[false,'Off']]));if(!inRun)row('All systems from the start',seg('allSys',[[true,'On'],[false,'Off']]));
+  {const b=document.createElement('button');b.type='button';b.textContent='Show again';b.className='seg';b.style.cssText='border:1px solid rgba(255,207,106,.3);background:rgba(0,0,0,.25);border-radius:8px;padding:4px 10px';b.addEventListener('click',()=>{META.tips={};saveMeta();toast('Hint cards will show again')});row('Hint cards',b)}{const b=document.createElement('button');b.type='button';b.textContent=META.tut?'Replay':'On';b.className='seg';b.style.cssText='border:1px solid rgba(255,207,106,.3);background:rgba(0,0,0,.25);border-radius:8px;padding:4px 10px';b.addEventListener('click',()=>{META.tut=0;saveMeta();toast('The tutorial will play on your next new run');renderSettings()});if(!inRun)row('Tutorial',b)}
+  if(inRun)return;const v=document.createElement('p');v.className='ver';v.textContent=BUILD_NO?`Rune Warden · build ${BUILD_NO}`:'Rune Warden · development build';box.appendChild(v)}
 function startGame(o){o=Object.assign({},o);clearRun();const tut=!META.tut&&!o.daily;o.oracle=!tut&&stage()>=1;newRun(o);R.live=1;saveRun();$('ovStart').hidden=true;hideEnd();MUSMODE='game';bgDirty=1;uiRefresh();
   if(tut)tutStart();else if(o.daily)toast(`Daily challenge ${R.daily}: ascension 2, and you start with ${RELIC[R.dailyRelic].n}`);if(R.phase==='room')showRoom();else if(needMap()&&!TUT)showMap()}
 function bindUI(){if(!DOM)return;bindPanels();bindTut();bindMap();bindRooms();bindTips();
@@ -178,7 +204,7 @@ function bindUI(){if(!DOM)return;bindPanels();bindTut();bindMap();bindRooms();bi
   $('dailyB').addEventListener('click',()=>startGame({daily:dayKey()}));
   $('xpB').addEventListener('click',()=>{if(buyXP())uiRefresh()});$('rollB').addEventListener('click',()=>{if(reroll())uiRefresh()});
   $('fightB').addEventListener('click',()=>{if(R.phase==='plan')fight();else if(R.phase==='wave')cycleSpeed()});
-  $('pauseB').addEventListener('click',()=>togglePause());$('resumeB').addEventListener('click',()=>togglePause(false));
+  $('pauseB').addEventListener('click',()=>togglePause());$('resumeB').addEventListener('click',()=>togglePause(false));$('pSetB').addEventListener('click',()=>{const p=$('pauseSet');p.hidden=!p.hidden;if(!p.hidden)renderSettings('pauseSet')});
   // abandoning ends the run for good, so it takes a second tap within three seconds
   $('quitB').addEventListener('click',()=>{const b=$('quitB');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to abandon';b.classList.add('warn');clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.sure;b.textContent='Abandon run';b.classList.remove('warn')},3000);return}
     clearTimeout(b._t);delete b.dataset.sure;b.textContent='Abandon run';b.classList.remove('warn');togglePause(false);runOver(false)});

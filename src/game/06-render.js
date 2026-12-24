@@ -207,7 +207,7 @@ function drawSky(){const S=ss(T);if(R.field.ley&&!LQ())for(const q of R.field.le
     // the swirl: violet arcs, more and faster for higher tiers, around a glow in the reward's colour
     const gl=glow(hexRGB(K.col));if(gl){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.45+.2*Math.sin(TIME*3+h);ctx.drawImage(gl,X-mr*2.6,my-mr*2.6,mr*5.2,mr*5.2);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
     ctx.lineWidth=Math.max(1.5,S*.045);for(let k=0;k<2+s.tier;k++){const a0=sp*(k%2?-1:1)+k*2.1,rr=mr*(1.25+.18*k);ctx.strokeStyle=k%2?K.col:'#c890ff';ctx.globalAlpha=.85-.12*k;ctx.beginPath();ctx.arc(X,my,rr,a0,a0+1.2+.2*s.tier);ctx.stroke()}ctx.globalAlpha=1;
-    ctx.fillStyle='rgba(16,10,24,.9)';ctx.beginPath();ctx.arc(X,my,mr,0,6.283);ctx.fill();ctx.strokeStyle=K.col;ctx.lineWidth=Math.max(1.5,S*.04);ctx.stroke();drawIcon(K.ic,X,my,mr*1.2,K.col);
+    ctx.fillStyle='rgba(16,10,24,.9)';ctx.beginPath();ctx.arc(X,my,mr,0,6.283);ctx.fill();ctx.strokeStyle=K.col;ctx.lineWidth=Math.max(1.5,S*.04);ctx.stroke();drawIcon(K.icn,X,my,mr*1.2,K.col);
     // tier: one to three pips, and the numeral so it does not rely on colour
     const ty=my+mr*1.75;ctx.font=`800 ${Math.max(9,S*.19)}px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const lb=ROMAN[s.tier];ctx.strokeText(lb,X,ty);ctx.fillStyle='#f0e0ff';ctx.fillText(lb,X,ty);
     for(let k=0;k<s.tier;k++){const px=X+(k-(s.tier-1)/2)*S*.12,py=ty+S*.16;ctx.fillStyle='#c890ff';ctx.beginPath();ctx.moveTo(px,py-S*.04);ctx.lineTo(px+S*.035,py);ctx.lineTo(px,py+S*.04);ctx.lineTo(px-S*.035,py);ctx.closePath();ctx.fill()}
@@ -253,7 +253,8 @@ function drawRunes(){
     if(K){ctx.strokeStyle=K.col;ctx.lineWidth=Math.max(1,ss(1.5));ctx.setLineDash([ss(5),ss(4)]);ctx.beginPath();ctx.ellipse(x,y,s*.47,s*.47*VY,TIME*.6,0,6.283);ctx.stroke();ctx.setLineDash([])}
     ctx.strokeStyle=f?'#ffffff':K?K.col:'#9cc4ff';ctx.lineWidth=Math.max(1.5,ss(2.5));ctx.beginPath();ctx.ellipse(x,y,s*.38,s*.38*VY,0,0,6.283);ctx.stroke();
     ctx.save();ctx.translate(x,y);ctx.scale(1,VY);ctx.rotate(TIME*.6+q.ph);ctx.strokeStyle='rgba(190,215,255,.85)';ctx.lineWidth=Math.max(1,ss(1.6));for(let i=0;i<6;i++){ctx.rotate(1.047);ctx.beginPath();ctx.moveTo(s*.2,0);ctx.lineTo(s*.32,0);ctx.stroke()}ctx.restore();
-    ctx.save();upr();const [X,Y]=scr(hx(q.c,q.r),hy(q.r));ctx.font=`900 ${Math.max(12,ss(19))}px Cinzel,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#0a1430';ctx.strokeText('×'+v,X,Y);ctx.fillStyle=f?'#ffffff':'#d8e6ff';ctx.fillText('×'+v,X,Y);ctx.restore()}}
+    ctx.save();upr();const [X,Y]=scr(hx(q.c,q.r),hy(q.r));ctx.font=`900 ${Math.max(12,ss(19))}px Cinzel,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#0a1430';ctx.strokeText('×'+v,X,Y);ctx.fillStyle=f?'#ffffff':'#d8e6ff';ctx.fillText('×'+v,X,Y);
+    if(K&&K.icn){const r=Math.max(7,ss(9)),gy=Y-Math.max(14,ss(20));ctx.fillStyle='rgba(10,12,30,.85)';ctx.beginPath();ctx.arc(X,gy,r,0,6.283);ctx.fill();ctx.strokeStyle=K.col;ctx.lineWidth=1.2;ctx.stroke();drawIcon(K.icn,X,gy,r*1.35,K.col)}ctx.restore()}}
 function drawPortals(){
   for(const q of R.field.portals){const x=sx(hx(q.c,q.r)),y=sy(hy(q.r)),s=ss(T),f=q.flash>0?q.flash/.4:0;if(q.flash>0)q.flash-=FRAME_DT;
     ctx.save();ctx.translate(x,y);ctx.scale(1,VY);for(let i=0;i<3;i++){ctx.rotate(TIME*(1.4+i*.4));ctx.strokeStyle=`rgba(${190-i*30},${110+i*20},255,${.75-i*.15})`;ctx.lineWidth=Math.max(1.5,ss(3-i*.6));ctx.beginPath();ctx.arc(0,0,s*(.38-i*.08),0,4.4);ctx.stroke()}
@@ -442,7 +443,8 @@ function drawBench(){
   drawItems();
   // rune stones waiting to be placed
   drawRuneRack();R.stones.forEach((st,i)=>{if(i>3)return;if(DRAG&&DRAG.stone===i)return;const v=stV(st),K=RKIND[stK(st)],p=stoneSlot(i);ctx.save();ctx.globalCompositeOperation='lighter';const gl=glow(K?K.rgb:'120,170,255');if(gl)ctx.drawImage(gl,p.x-p.s,p.y-p.s,p.s*2,p.s*2);ctx.restore();ctx.fillStyle=K?shade(K.col,-.6):'#2a3a6a';ctx.strokeStyle=K?K.col:'#9cc4ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,p.s*.55,0,6.283);ctx.fill();ctx.stroke();
-    ctx.font=`900 ${p.s*.6}px Cinzel,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e6eeff';ctx.fillText('×'+v,p.x,p.y+1)})}
+    ctx.font=`900 ${p.s*.6}px Cinzel,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e6eeff';ctx.fillText('×'+v,p.x,p.y+1);
+    if(K&&K.icn){const r=p.s*.26,gx=p.x+p.s*.42,gy=p.y-p.s*.42;ctx.fillStyle='rgba(10,12,30,.9)';ctx.beginPath();ctx.arc(gx,gy,r,0,6.283);ctx.fill();ctx.strokeStyle=K.col;ctx.lineWidth=1.2;ctx.stroke();drawIcon(K.icn,gx,gy,r*1.4,K.col)}})}
 // stones sit centred in the rack: one in the middle, two side by side, three or four in a square
 function stoneSlot(i){const B=bottomLayout(),n=Math.min(4,R.stones.length),col=i%2,row=((i/2)|0)%2,cx=B.Rr-B.runeW/2,cy=B.iy-B.s*.06,d=B.s*.56;
   if(n<=1)return{x:cx,y:cy,s:B.s*.95};if(n===2)return{x:cx+(col?d:-d),y:cy,s:B.s*.95};if(n===3&&i===2)return{x:cx,y:cy+d,s:B.s*.95};return{x:cx+(col?d:-d),y:cy+(row?d:-d),s:B.s*.95}}

@@ -1,5 +1,6 @@
 (()=>{
 // ---------- core: helpers, canvas, settings, saved progress, sprite sheets ----------
+/*@@BUILD@@*/
 const $=id=>typeof document!=='undefined'&&document.getElementById?document.getElementById(id):null;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=a=>a[(Math.random()*a.length)|0],lerp=(a,b,t)=>a+(b-a)*t;
 const fmt=n=>{n=Math.round(n);const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(1)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e4?(n/1e3).toFixed(1)+'K':String(n)};
