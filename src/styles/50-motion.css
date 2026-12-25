@@ -1,0 +1,4 @@
+/* ---- calm mode: people who ask their phone for less motion get the same screens, standing still ---- */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01s!important}.btn.fight::after,.hc.pair::after,.hc.leg::after,.pwb.ready::after,.mn.can::before{opacity:.7}}
+/* a slow phone (low quality): no endless glows behind the board */
+body.lowq .hc.leg::after{animation:none;opacity:.6}body.lowq #cv~*{backdrop-filter:none}

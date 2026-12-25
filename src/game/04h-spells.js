@@ -37,7 +37,7 @@ function lance(C,each){const {h,s,p,tg}=C,a=Math.atan2(tg.y-p.y,tg.x-p.x),L=s.rn
 // a fallen monster walks again and fights its own kind for t seconds (Shadow's shades, the Necromancer, the Black Knight)
 function riseShade(g,src,t,o){const B=R.b;o=o||{};if(!B||MON[g.k].final||(B.shades||0)>=10)return null;
   const c=spawnMon(g.k,0,g.x,g.y);c.max=g.max*(o.hp||.4);c.hp=c.max;c.charmT=t;c.charmBy=src;c.shade=1;c.child=1;c.portals=-1;c.bounty=0;c.c=g.c;c.r=g.r;if(g.sz)c.sz=g.sz;if(o.plg)c.plg=o.plg;
-  B.shades=(B.shades||0)+1;R.stats.shades=(R.stats.shades||0)+1;if(R.stats.shades>=50)award('shade50');if(!LQ())fx({k:'ring',x:g.x,y:g.y,r:T*.6,col:'#b48cff',dur:.5});if(TXT.length<16)floatText(g.x,g.y-T*1.1,'RISEN','#c9a8ff',.9);return c}
+  B.shades=(B.shades||0)+1;R.stats.shades=(R.stats.shades||0)+1;if(R.stats.shades>=50)award('shade50');if(!LQ())fx({k:'ring',x:g.x,y:g.y,r:T*.6,col:'#b48cff',dur:.5});if(TXT.length<16)floatText(g.x,g.y-T*1.1,'Risen','#c9a8ff',.9);return c}
 const zone=(C,k,x,y,r,t,o)=>{const z=Object.assign({k,x,y,r:r*T,t,t0:t,tick:0,src:C.h,s:C.s,dmg:C.pw,o:C.o},o||{});R.b.zones.push(z);if(R.b.zones.length>30)R.b.zones.shift();return z};
 const SPELL={
   // ---- cost 1
@@ -103,7 +103,7 @@ const SPELL={
     const c=foes(p.x,p.y,s.rng*T+T*.4).filter(m=>!m.boss).sort((a,b)=>b.hp-a.hp)[0];if(c){c.charmT=6;c.charmBy=h;fx({k:'ring',x:c.x,y:c.y,r:T*.6,col:'#ff4a8a',dur:.6});floatText(c.x,c.y-T,'Charmed!','#ff8ab0',1)}spFx(C,'hex',p.x,p.y,1.6);shake(2)},
   wyrm(C){const {h,p,tg}=C,a=Math.atan2(tg.y-p.y,tg.x-p.x),r=2.6*T;for(const m of R.b.mons){if(m.hp<=0||m.charmT>0)continue;const dx=m.x-p.x,dy=m.y-p.y;if(Math.hypot(dx,dy)>r)continue;let da=Math.atan2(dy,dx)-a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)<.65){zap(C,m);burn(C,m,.4)}}fx({k:'cone',x:p.x,y:p.y,a,r,dur:.5,col:'#ff7a2a'});shake(3);
     if((h.hoard||0)>=60){const y=tg.y;for(const m of R.b.mons)if(m.hp>0&&!(m.charmT>0)&&Math.abs(m.y-y)<T*.55)zap(C,m,.6);fx({k:'beam',x:0,y,x1:FW,y1:y,dur:.5,col:'#ff7a2a'})}},
-  fenrir(C){const {h}=C,m=prey(C);if(!m)return;if(!m.boss&&m.hp<m.max*.2){floatText(m.x,m.y-T,'DEVOURED','#ff6a6a',1);dealRaw(m,m.hp*50,h,1)}else zap(C,m,1,{crit:1});fx({k:'slash',x:m.x,y:m.y,dur:.3,col:'#ff4a6a',face:h.face,big:1});shake(3);healHero(h,h.hpMax*.25)},
+  fenrir(C){const {h}=C,m=prey(C);if(!m)return;if(!m.boss&&m.hp<m.max*.2){floatText(m.x,m.y-T,'Devoured','#ff6a6a',1);dealRaw(m,m.hp*50,h,1)}else zap(C,m,1,{crit:1});fx({k:'slash',x:m.x,y:m.y,dur:.3,col:'#ff4a6a',face:h.face,big:1});shake(3);healHero(h,h.hpMax*.25)},
   archmage(C){const c=thick(C,2);for(const m of foes(c.x,c.y,T*2)){zap(C,m);if(m.hp>0){spStun(m,.5);burn(C,m,.5)}}for(let i=0;i<5;i++)fx({k:'meteor',x:c.x+Math.cos(i*1.26)*T*1.1*(i?1:0),y:c.y+Math.sin(i*1.26)*T*.9*(i?1:0),dur:.5+i*.06});spFx(C,'fire',c.x,c.y,2);shake(5)},
   rotking(C){const {h,p}=C;for(const m of foes(p.x,p.y,T*1.8)){zap(C,m);if(m.hp>0){knock(m,1);slam(h,m);poison(m,h,6,C.s)}}spFx(C,'poison',p.x,p.y,1.8);shake(5)},
 };

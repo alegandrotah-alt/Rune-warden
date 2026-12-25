@@ -13,7 +13,7 @@ function giftGuard(quiet){if(!R.guards)R.guards=[];const own=new Set(R.guards.ma
   const fresh=open.filter(k=>!own.has(k));let g;
   if(fresh.length){const k=rndS(fresh);g={k,l:gLevel(k),t:1.5};R.guards.push(g);if(k==='banner'){R.hpMax+=10*g.l;R.hp+=10*g.l}}
   else{g=rndS(R.guards);if(g.l>=5)return null;g.l++;if(g.k==='banner'){R.hpMax+=10;R.hp+=10}}
-  if(!quiet&&typeof banner==='function'){banner((fresh.length?'A GUARDIAN JOINS: ':'GUARDIAN RISES: ')+GUARDS[g.k].n.toUpperCase(),GUARDS[g.k].col);sfx('level',.6)}
+  if(!quiet&&typeof banner==='function'){banner(GUARDS[g.k].n+(fresh.length?' joins the walls':' grows stronger'),GUARDS[g.k].col);sfx('level',.6)}
   if(typeof calcTraits==='function')calcTraits();return g}
 const hasGuard=k=>!!(R&&R.guards&&R.guards.some(g=>g.k===k));
 const guardLv=k=>{const g=R&&R.guards&&R.guards.find(q=>q.k===k);return g?g.l:0};
@@ -33,7 +33,7 @@ function keepTick(dt){const B=R.b,K=keepPos(),sp=1+.1*rank('drill');
       if(best){fx({k:'slash',x:best.x,y:best.y,dur:.35,col:'#c9a8ff',face:-1,big:1});if(!best.boss&&best.hp<best.max*(.1+.02*g.l))dealRaw(best,best.hp+1,null,0,{big:1});else hit(best,dmg*1.5,null,{dt:'m',big:1})}else g.t=.5}
     else if(g.k==='dragon'){let best=null,bd=1e9;for(const m of B.mons){if(!targetable(m))continue;const d=K.x-m.x;if(d<bd){bd=d;best=m}}
       if(best){const y=best.y;for(const m of B.mons)if(m.hp>0&&Math.abs(m.y-y)<T*.55){hit(m,dmg*5,null,{dt:'m',big:1});m.dots.push({dps:dmg*.6,t:3,src:null})}fx({k:'beam',x:FW+T*.3,y,x1:0,y1:y,dur:.6,col:'#ff7a2a'});shake(4);sfx('sp_breath',.4,.9)}else g.t=.5}
-    else if(g.k==='chrono'){if(B.mons.some(m=>m.hp>0)){B.ts=2+.3*g.l;fx({k:'ring',x:FW/2,y:FH/2,r:FW*.6,col:'#5fe1ff',dur:.9});sfx('sp_ice',.5,.6);banner('TIME STOPS','#5fe1ff')}else g.t=1}}
+    else if(g.k==='chrono'){if(B.mons.some(m=>m.hp>0)){B.ts=2+.3*g.l;fx({k:'ring',x:FW/2,y:FH/2,r:FW*.6,col:'#5fe1ff',dur:.9});sfx('sp_ice',.5,.6);banner('Time stops','#5fe1ff')}else g.t=1}}
   // the sentinel holds the gate while it stands
   if(B.sent&&B.sent.hp>0)for(const m of B.mons){if(m.hp<=0||m.fly||m.x<FW-T*.15)continue;m.x=FW-T*.15;m.satk=(m.satk||0)-dt;if(m.satk<=0){m.satk=1.2;B.sent.hp-=m.boss?mDmg(m)*3:Math.max(mDmg(m),m.max*.02);if(B.sent.hp<=0){B.sent.hp=0;fx({k:'die',x:FW,y:K.y,dur:.6,col:'#b8c2cc',r:T});sfx('crunch',.6);toast('The Stone Sentinel crumbles')}}}}
 // the priestess gets a fallen hero back up, once per wave
@@ -47,10 +47,10 @@ function drawGuards(kx,ky,ks){if(!R.guards)return;const n=R.guards.length,B=R.b;
     if(g.k==='banner'){ctx.strokeStyle='#d8c8a8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx+fs*.25,fy);ctx.lineTo(fx+fs*.25,fy-fs*1.1);ctx.stroke();ctx.fillStyle='#4a8ae8';ctx.beginPath();ctx.moveTo(fx+fs*.25,fy-fs*1.1);ctx.lineTo(fx+fs*.25+fs*.4,fy-fs*.95+Math.sin(TIME*4)*fs*.05);ctx.lineTo(fx+fs*.25,fy-fs*.8);ctx.fill()}});
   R.guards.forEach((g,i)=>{const G=GUARDS[g.k],r=Math.max(9,ks*.1),x=kx+ks*.33,y=ky-ks*.62+i*r*2.7;if(g.fire>0)g.fire-=FRAME_DT;
     ctx.save();if(g.fire>0){ctx.globalCompositeOperation='lighter';const gl=glow('255,230,150');if(gl)ctx.drawImage(gl,x-r*2.2,y-r*2.2,r*4.4,r*4.4);ctx.globalCompositeOperation='source-over'}
-    ctx.fillStyle='#1c140e';ctx.strokeStyle=G.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();ctx.stroke();
-    if(G.cd&&B){const p=1-clamp(g.t/(G.cd*(1-.05*(g.l-1))),0,1);ctx.strokeStyle=hexA(G.col,.9);ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+3,-1.571,-1.571+p*6.283);ctx.stroke()}
+    hexI(x,y,r*1.15);ctx.fillStyle=hsg(11,.92);ctx.fill();ctx.strokeStyle=G.col;ctx.lineWidth=2;ctx.stroke();
+    if(G.cd&&B){const p=1-clamp(g.t/(G.cd*(1-.05*(g.l-1))),0,1);ctx.strokeStyle=hexA(G.col,.9);ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.arc(x,y,r*1.15+3.5,-1.571,-1.571+p*6.283);ctx.stroke()}
     drawIcon(G.icn,x,y,r*1.35,G.col);ctx.textAlign='center';ctx.textBaseline='middle';
-    const br=Math.max(6,r*.45),bx=x+r*.78,by=y+r*.78;ctx.fillStyle='#1c140e';ctx.strokeStyle=G.col;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(bx,by,br,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font=`800 ${Math.max(8,br*1.3)}px "Barlow Condensed",sans-serif`;ctx.fillText(g.l,bx,by+.5);ctx.restore()});
+    const br=Math.max(6,r*.45),bx=x+r*.78,by=y+r*.78;ctx.fillStyle=G.col;ctx.beginPath();ctx.arc(bx,by,br,0,6.283);ctx.fill();ctx.fillStyle=hsg(10);ctx.font=FN(Math.max(9,br*1.5),800,1);ctx.fillText(g.l,bx,by+.5);ctx.restore()});
   if(B&&B.sent&&B.sent.hp>0){const f=frame('m_golem',160,0,ss(T*1.2)*DPR),[x,y]=(p=>[p[0],p[1]+ss(T*.35)])(scr(FW-T*.05,keepPos().y)),s=ss(T*1.2);if(f){ctx.save();ctx.translate(x,y);ctx.scale(-1,1);ctx.drawImage(f,-s/2,-s*.86,s,s);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.25;ctx.drawImage(f,-s/2,-s*.86,s,s);ctx.restore()}
-    const bw=ss(T*.8),p=B.sent.hp/B.sent.max;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-bw/2,y-s*.95,bw,ss(5));ctx.fillStyle='#b8c2cc';ctx.fillRect(x-bw/2,y-s*.95,bw*p,ss(5))}}
+    hpBar(B.sent,x,y-s*.95,ss(T*.8),Math.max(4,ss(5)),B.sent.hp/B.sent.max,'#c8d2de')}}
 function drawTimeStop(){const B=R.b;if(!B||!(B.ts>0))return;ctx.save();ctx.globalAlpha=Math.min(.28,B.ts*.3);ctx.fillStyle='#4ab8ff';ctx.fillRect(0,0,W,H);ctx.globalAlpha=Math.min(1,B.ts);ctx.strokeStyle='#bff0ff';ctx.lineWidth=3;const cx=W/2,cy=(fieldBox().t+fieldBox().b)/2,r=ss(T*1.2);ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);ctx.stroke();ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(TIME*.2)*r*.8,cy+Math.sin(TIME*.2)*r*.8);ctx.moveTo(cx,cy);ctx.lineTo(cx,cy-r*.55);ctx.stroke();ctx.restore()}

@@ -59,8 +59,6 @@ function serve() {
   // tapping a hero's head (not its hex) opens its panel, which lists what its equipped items do
   const head = await page.evaluate(() => { const G = window.__RW, R = G.R; G.tutEnd(); R.b = null; R.phase = 'plan'; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); document.getElementById('info').hidden = true;
     const h = R.board[0]; h.it = []; R.items.length = 0; G.dropItem('sword'); G.dropItem('bow'); G.equipFrom(0, h); G.equipFrom(0, h); G.uiRefresh(); const p = G.tileXY(h.c, h.r); return { x: p.x, y: p.y - 0.75 * G.tileSize() }; });
-  // hint cards wait for the tutorial to end: close any that pop up now so the tap reaches the field
-  for (let i = 0; i < 8; i++) { await page.waitForTimeout(250); if (await page.evaluate(() => !document.getElementById('ovTip').hidden)) await page.click('#tipOk'); else break; }
   await page.waitForTimeout(200); await page.mouse.click(head.x, head.y); await page.waitForTimeout(250);
   const heroItems = await page.evaluate(() => !document.getElementById('info').hidden && /Rune Arrows/.test(document.getElementById('info').textContent));
   const extra = await page.evaluate(() => { const G = window.__RW, R = G.R; R.b = null; R.phase = 'plan'; R.room = null; R.queue = null; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; });
@@ -81,15 +79,15 @@ function serve() {
   // 5. the smallest landscape phone: nothing spills off screen
   const small = await browser.newContext({ viewport: { width: 568, height: 320 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const sp = await small.newPage(); sp.on('pageerror', (e) => errors.push('small phone: ' + e.message));
   await sp.goto(url); await sp.waitForTimeout(1200); await sp.click('#playB'); await sp.waitForTimeout(600);
-  const fit = await sp.evaluate(() => { const W = innerWidth, H = innerHeight; return document.documentElement.scrollWidth <= W + 1 && ![...document.querySelectorAll('#top button,#top .pill,#shop button')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.bottom > H + 1); }); });
+  const fit = await sp.evaluate(() => { const W = innerWidth, H = innerHeight; return document.documentElement.scrollWidth <= W + 1 && ![...document.querySelectorAll('#top button,#top .st,#shop button')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.bottom > H + 1); }); });
   await sp.screenshot({ path: path.join(OUT, '6-small-phone.png') });
   // the top bar at its fullest (win streak, two potions, a god's power, Expand, shards, three-digit gold) keeps every button on screen, and the strip above the field opens the next wave
   const bar = [];
   for (const [w, h] of [[568, 320], [667, 375], [844, 390], [915, 412], [1024, 768], [360, 640], [390, 844]]) {
     await sp.setViewportSize({ width: w, height: h }); await sp.waitForTimeout(350);
     const r = await sp.evaluate(() => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); R.room = null; R.phase = 'plan'; R.deity = 'grakka'; R.gold = 146; R.shards = 12; R.lvl = 9; R.potions = ['fire', 'heal']; R.streak = 12; G.uiRefresh(); document.getElementById('mapB').hidden = false; G.fitTop(true);
-      const W = innerWidth, x = (e) => { const a = e.getBoundingClientRect(); return { l: a.left, r: a.right, t: a.top, b: a.bottom, w: a.width }; }, els = [...document.querySelectorAll('#top button,#top .pill')].filter((e) => x(e).w); const off = els.filter((e) => x(e).r > W + 1 || x(e).l < -1).map((e) => e.id || e.className);
-      const over = els.some((a, i) => els.some((b, j) => { if (j <= i) return false; const p = x(a), q = x(b); return Math.min(p.r, q.r) - Math.max(p.l, q.l) > 3 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 3; })); const need = ['hpT', 'pauseB', 'goldT'].filter((id) => !x(document.getElementById(id)).w);
+      const W = innerWidth, x = (e) => { const a = e.getBoundingClientRect(); return { l: a.left, r: a.right, t: a.top, b: a.bottom, w: a.width }; }, els = [...document.querySelectorAll('#top button,#top .st')].filter((e) => x(e).w); const off = els.filter((e) => x(e).r > W + 1 || x(e).l < -1).map((e) => e.id || e.className);
+      const over = els.some((a, i) => els.some((b, j) => { if (j <= i) return false; const p = x(a), q = x(b); return Math.min(p.r, q.r) - Math.max(p.l, q.l) > 3 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 3; })); const need = ['hpT', 'pauseB', 'goldT', 'lvlT', 'riftT'].filter((id) => !x(document.getElementById(id)).w);
       return off.length || over || need.length ? { off, over, need } : null; });
     if (r) bar.push(`${w}x${h} ${JSON.stringify(r)}`);
   }
@@ -101,7 +99,7 @@ function serve() {
   await pp.evaluate(() => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); if (G.needMap()) { const o = G.mapOptions()[0]; G.chooseNode(o.f, o.l); } for (const k of ['archer', 'squire']) G.addHero(k, 1, true); for (const h of R.bench.filter(Boolean)) { for (let c = 4; c < 12; c++) { if (G.placeHero(h, c, 3)) break; } } G.uiRefresh(); G.startWave(); });
   await pp.waitForTimeout(2500);
   const portrait = await pp.evaluate(() => { const v = window.__RW.dbgView(), W = innerWidth, H = innerHeight, sh = document.getElementById('shop').getBoundingClientRect(), b = window.__RW.benchSlot(0);
-    return { rot: v.ROT, fits: document.documentElement.scrollWidth <= W + 1 && ![...document.querySelectorAll('#top button,#top .pill,#shop button')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.bottom > H + 1); }), benchClear: b.y + b.w * .3 < sh.top }; });
+    return { rot: v.ROT, fits: document.documentElement.scrollWidth <= W + 1 && ![...document.querySelectorAll('#top button,#top .st,#shop button')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.bottom > H + 1); }), benchClear: b.y + b.w * .3 < sh.top }; });
   await pp.screenshot({ path: path.join(OUT, '7-portrait.png') });
   await pp.setViewportSize({ width: 667, height: 375 }); await pp.waitForTimeout(500); const turned = await pp.evaluate(() => window.__RW.dbgView().ROT);
   await pp.setViewportSize({ width: 375, height: 667 }); await pp.waitForTimeout(500); const back = await pp.evaluate(() => window.__RW.dbgView().ROT);
@@ -113,7 +111,7 @@ function serve() {
   await pp.click('#cnX'); await pp.evaluate(() => { const R = window.__RW.R; R.pact = []; R.pacts = null; R.pactW = -1; });
   const councilOk = council.star && council.tp === 1 && council.dmg > 1.03 && (council.pacts === 0 || council.signed === 1);
   // act IV, room pictures and the deity's power
-  const rift = await pp.evaluate(() => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); R.b = null; R.room = null; R.phase = 'plan'; R.wave = 31; R.won = 1; R.deity = 'sylvara'; G.startRift();
+  const rift = await pp.evaluate(() => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); R.b = null; R.room = null; R.phase = 'plan'; G.tutEnd(); R.wave = 31; R.won = 1; R.deity = 'sylvara'; G.startRift();
     const q = G.waveListOf(31), ok = ['voidling', 'riftimp', 'shade', 'gazer', 'maw']; return { floors: R.map && R.map.nodes.length, act: R.act, mons: q.length, rift: q.every((e) => ok.includes(e.k)), elite: q.some((e) => e.elite) }; });
   await pp.evaluate(() => { document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); window.__RW.setRoom({ t: 'event', id: 'tower', fl: 0, gold: 0, comp: 0, rel: 0 }); }); await pp.waitForTimeout(1500);
   const art = await pp.evaluate(() => { const c = document.getElementById('roomArt'); if (!c || c.hidden || !c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4 * 37) seen.add(d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3); return seen.size; });
@@ -148,6 +146,28 @@ function serve() {
   const bond = await ap.evaluate(() => { const G = window.__RW, R = G.R; const b = G.BONDS[0], a = R.board.find((h) => h.k === b.a), z = R.board.find((h) => h.k === b.b); if (!R.b || !a || !z) return 'not on the field'; for (let i = 0; i < 90 && !R.b.mons.some((m) => m.x > 0); i++) G.battleTick(1 / 30); const n = R.stats.bonds || 0; G.bondFire(b, a, z); return (R.stats.bonds || 0) === n + 1 && !!G.META.bonds[b.id] ? '' : 'did not fire'; });
   await ap.waitForTimeout(300); await ap.screenshot({ path: path.join(OUT, '11-joint-attack.png') });
   const omOk = cards === 3 && om.omen === 'giants' && om.reveal && om.closed && !omFail.length && !bond; await andr.close();
+  // 9. one thing at a time: screens take turns, the omen's reveal closes once however often it is tapped, ways out stay in sight,
+  // every lit room on the map can be tapped, and messages lie on nobody's words
+  const one = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const op = await one.newPage(); op.on('pageerror', (e) => errors.push('screens: ' + e.message));
+  await op.goto(url + '&notips'); await op.waitForTimeout(1200); const turns = [];
+  const seenNow = () => op.evaluate(() => { window.__RW.turn(); return [...document.querySelectorAll('.overlay,#omFx')].filter((e) => !e.hidden && !e.dataset.shut && getComputedStyle(e).visibility === 'visible' && +getComputedStyle(e).opacity > .3).map((e) => e.id); });
+  await op.evaluate(() => { const G = window.__RW; G.META.tut = 1; G.META.runs = 6; G.newRun({}); const R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); R.live = 1; R.room = null; R.omen = 'tide'; R.phase = 'reward'; R.queue = []; R.spoils = { node: 'elite', won: 1, lines: [['gold', '+6 gold']], heroes: ['squire', 'archer', 'tinker'] }; G.showSpoils(); R.picks = ['eagle', 'kingmaker', 'egg']; G.showPick(); G.omenReveal('giants', 'fate'); });
+  await op.waitForTimeout(700); let vis = await seenNow(); if (vis.join() !== 'omFx') turns.push('at once: ' + vis.join('+'));
+  for (let i = 0; i < 5; i++) { await op.mouse.click(180, 590); await op.waitForTimeout(40); } await op.waitForTimeout(700); vis = await seenNow(); if (vis.includes('omFx') || vis.length > 1) turns.push('after five taps: ' + vis.join('+'));
+  await op.evaluate(() => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); R.phase = 'plan'; R.gold = 60; G.enterRoom('merchant'); });
+  for (const [w, h] of [[667, 375], [568, 320], [360, 640]]) { await op.setViewportSize({ width: w, height: h }); await op.waitForTimeout(600);
+    if (!(await op.evaluate(() => { const b = document.querySelector('#roomFoot button'), r = b && b.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && b.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)); }))) turns.push(`no way out of the merchant at ${w}x${h}`); }
+  for (const [w, h] of [[360, 640], [568, 320], [844, 390]]) { await op.setViewportSize({ width: w, height: h }); await op.waitForTimeout(400);
+    const bad = await op.evaluate(async () => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); R.room = null; const out = []; for (let s = 0; s < 4; s++) { R.phase = 'plan'; R.act = s % 3; R.wave = 1 + R.act * 10; G.genMap(); const M = R.map; M.pos = null; M.next = null;
+      for (let f = 0; f < 9; f++) { R.wave = 1 + R.act * 10 + f; const o = G.mapOptions(); if (!o.length) break; G.showMap(); if (!s && !f) await new Promise((r) => setTimeout(r, 700)); for (const e of document.querySelectorAll('.mn.can')) { const r = e.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); if (!t || !e.contains(t)) out.push(e.getAttribute('aria-label') + ' on floor ' + (f + 1)); }
+        const c = o[(f * 7 + s) % o.length]; M.pos = { f: c.f, l: c.l }; M.tr = M.tr || []; M.tr[c.f] = c.l; } } return out; });
+    if (bad.length) turns.push(`rooms out of reach at ${w}x${h}: ${bad.slice(0, 3).join(', ')}`); }
+  await op.setViewportSize({ width: 390, height: 844 }); await op.waitForTimeout(400); await op.evaluate(() => window.__RW.toast('Achievement: Crypt Breaker  +40 gems')); await op.waitForTimeout(500);
+  if (await op.evaluate(() => { const t = document.getElementById('toast'), a = t.getBoundingClientRect(); if (t.hidden) return true; return [...document.querySelectorAll('.overlay.on h2,.overlay.on p')].some((e) => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()].some((r) => r.width && Math.min(a.right, r.right) - Math.max(a.left, r.left) > 4 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 3); }); })) turns.push('a message lies on the words of the map');
+  await op.screenshot({ path: path.join(OUT, '12-map-message.png') });
+  await op.evaluate(() => { const G = window.__RW; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); G.turn(); G.toast('A message on the field'); G.cutIn({ a: 'wyrm', t1: 'Wyrmling', t2: 'A legend takes the field', col: '#ffcf2e' }); }); await op.waitForTimeout(350);
+  if (!(await op.evaluate(() => document.getElementById('toast').hidden))) turns.push('a message lies on a cut-in');
+  await one.close();
   await browser.close(); srv.close();
   const d = ft.slice(1).map((t, i) => t - ft[i]).sort((a, b) => a - b);
   const avg = d.reduce((a, b) => a + b, 0) / Math.max(1, d.length), p95 = d[Math.floor(d.length * .95)] || 0;
@@ -157,9 +177,10 @@ function serve() {
     `- Tapping a hero's head shows its items and what they do: ${heroItems ? 'yes' : '**no**'}\n- Constellation: a star bought through the screen changes hero damage, and a pact can be signed: ${councilOk ? 'yes' : '**no** ' + JSON.stringify(council)}\n- Act IV: the Rift has its own 5-floor map and monsters, a room shows its picture, and the deity's power fires once: ${riftOk ? 'yes' : '**no** ' + JSON.stringify({ rift, art, power })}\n- Sword + bow on one hero made: ${extra.item === 'runearrow' ? 'Rune Arrows' : '**' + (extra.item || 'nothing') + '**'}; act map opened: ${extra.mapOk ? 'yes' : '**no**'} (${extra.chosen}); merchant room bought an item, closed, and left no stale map behind: ${extra.evOk ? 'yes' : '**no**'}\n` +
     `- Android back button: closes a panel first, pauses a run, and only leaves from the menu on a second press: ${backOk ? 'yes' : '**no** ' + JSON.stringify(backSteps)}\n` +
     `- Omens: the choice shows three skies, one can be picked, its reveal closes with the back button, and a fight runs under all of them; a joint attack fires: ${omOk ? 'yes' : '**no** ' + JSON.stringify({ cards, om, omFail, bond })}\n` +
+    `- One thing at a time (screens take turns, the omen closes once, ways out in sight, every lit room can be tapped, messages cover no words): ${turns.length ? '**no** ' + turns.join('; ') : 'yes'}\n` +
     `  (CI has no GPU, so real phones run far faster; compare this number between builds)\n- Screenshots are attached to the run as **browser-check-screens**.\n`;
   if (errors.length) md += '\n```\n' + errors.slice(0, 10).join('\n') + '\n```\n';
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
-  process.exit(errors.length || !drag || !placed || !tut || extra.item !== 'runearrow' || !extra.mapOk || !extra.evOk || !resumeOk || !fit || bar.length || !nextW || !portOk || !shopInfo || !heroItems || !riftOk || !councilOk || !backOk || !omOk ? 1 : 0);
+  process.exit(errors.length || !drag || !placed || !tut || extra.item !== 'runearrow' || !extra.mapOk || !extra.evOk || !resumeOk || !fit || bar.length || !nextW || !portOk || !shopInfo || !heroItems || !riftOk || !councilOk || !backOk || !omOk || turns.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

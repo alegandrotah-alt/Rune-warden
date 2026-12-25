@@ -74,7 +74,7 @@ function pactToggle(id){if(R.phase!=='plan'||!pactOffer().includes(id))return fa
 function pactStart(q){const M=mods();if(M.monN>1){const body=q.filter(e=>!MON[e.k].boss&&!e.elite&&!e.thief&&!e.gr),n=Math.round(body.length*(M.monN-1));for(let i=0;i<n&&body.length;i++){const e=body[(rng()*body.length)|0];q.splice(1+((rng()*(q.length-1))|0),0,{k:e.k,g:e.g})}}
   for(let i=0;i<M.elites;i++){const c=q.filter(e=>!MON[e.k].boss&&!e.elite&&!e.thief&&!e.gr);if(c.length)c[(rng()*c.length)|0].elite=1}
   for(const id of R.pact||[])if(PACT[id].cost){R.hp=Math.max(1,R.hp-PACT[id].cost);floatText(FW+T*.2,FH/2-T,'-'+PACT[id].cost,'#ff6a5a',1.2)}
-  if((R.pact||[]).length){R.stats.pacts=(R.stats.pacts||0)+R.pact.length;banner((R.pact.length>1?'PACTS: ':'PACT: ')+R.pact.map(id=>PACT[id].n.toUpperCase()).join(' + '),'#ff8a6a')}}
+  if((R.pact||[]).length){R.stats.pacts=(R.stats.pacts||0)+R.pact.length;banner((R.pact.length>1?'Pacts: ':'Pact: ')+R.pact.map(id=>PACT[id].n).join(', '),'#ff8a6a')}}
 // when the fight ends with the keep standing: the rewards
 function pactPay(won){const P=R.pact||[];if(!P.length)return;const k=mods().pactMul;let i=0;
   for(const id of P){const r=PACT[id].rw;if(r.g)R.gold+=Math.round(r.g*k);if(r.xp)gainXP(Math.round(r.xp*k));if(r.item)dropItem(rndS(COMPS));if(r.pot)gainPotion();if(r.stone)R.stones.push(kindStone(2));if(r.relic){const x=randomRelic(1);if(x)gainRelic(x)}

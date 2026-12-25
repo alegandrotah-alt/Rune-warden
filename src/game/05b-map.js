@@ -29,31 +29,41 @@ function autoNode(){if(!R.map){R.node='battle';return}const o=mapOptions();if(o.
 function chooseNode(f,l,quiet){const M=R.map;if(!M||R.phase!=='plan'&&!quiet)return false;
   // only a room joined to where you stand, on the current floor, can be chosen
   if(!mapOptions().some(o=>o.f===f&&o.l===l))return false;const t=M.nodes[f][l].t;
-  if(!isFight(t)){if(DOM)$('ovMap').hidden=true;M.pos={f,l};M.next=null;R.node=t;M.seen.push(t);enterRoom(t);return}
+  if(!isFight(t)){if(DOM)$('ovMap').hidden=true;M.pos={f,l};trail(M,f,l);M.next=null;R.node=t;M.seen.push(t);enterRoom(t);return}
   M.next={f,l};R.node=t;R.nextQ=nodeQ(waveList(R.wave));if(!quiet)sfx('pick',.5);saveRun()}
 function mapEnter(){if(!R.map)return;if(!R.map.next){const o=mapOptions().filter(q=>isFight(q.t));if(o.length){const b=o.find(q=>q.t==='battle')||o[0];R.map.next={f:b.f,l:b.l};R.node=b.t;R.nextQ=nodeQ(R.nextQ&&R.nextQ.length?R.nextQ:waveList(R.wave))}}
-  if(R.map.next){R.map.pos=R.map.next;R.map.seen.push(R.node);R.map.next=null}}
+  if(R.map.next){R.map.pos=R.map.next;trail(R.map,R.map.pos.f,R.map.pos.l);R.map.seen.push(R.node);R.map.next=null}}
+// the way walked so far: the lane taken on every floor, drawn bright on the map
+function trail(M,f,l){M.tr=M.tr||[];M.tr[f]=l}
 // elites bring two champions; a disturbed dragon hoard brings more
 function nodeQ(q){q=q.slice();const add=(R.node==='elite'?2:0)+(R.hoard?2:0);
   for(let i=0,t=0;i<add&&t<60;t++){const e=q[(rng()*q.length)|0];if(!e.elite&&!e.thief&&!MON[e.k].boss){e.elite=1;i++}}
   return grudgeQ(q)}
-// ---------- the map screen: nodes on a parchment, roads drawn between them ----------
-function showMap(){if(!DOM||!R.map||!R.map.nodes)return;const M=R.map,FN=M.nodes.length,box=$('mapGrid');box.innerHTML='';const opts=R.phase==='plan'?mapOptions():[],cur=mapFloor();
-  const pick=opts.length>0&&R.phase==='plan';
-  {const o=OM();$('mapT').innerHTML=`Act ${['I','II','III','IV'][R.act]} · ${actD(R.act).n}`+(o?`<small class="omc" style="--c:${o.col}">${icon(o.ic)} ${o.n}: ${o.s}</small>`:'')}
-  {const G=!R.grDone&&M.nodes.some(row=>row.some(n=>n&&n.gr))?grudge():null,t=pick?(M.next?`Next: ${NODES[R.node].n}. ${NODES[R.node].d} Tap another room to change your mind.`:'Choose your next room. Only rooms joined to where you stand can be reached.'):'Your road through this act.';
-    $('mapS').textContent=t+(G?` ${grudgeName(G)} waits in the red room: slay it for gems, an item and gold, or go around.`:'')}
-  // sideways the road runs left to right; on an upright phone it runs top to bottom, so ten floors get the long side of the screen
-  const vert=ROT,X=(f,l)=>vert?(l+.5)/MAPL*100:(f+.5)/FN*100,Y=(f,l)=>vert?(f+.5)/FN*100:(l+.5)/MAPL*100;box.classList.toggle('vert',!!vert);let svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`;
-  for(let f=0;f<FN-1;f++)for(let l=0;l<MAPL;l++){const n=M.nodes[f][l];if(!n)continue;for(const b of n.nx){const dest=f===FN-2?2:b,live=M.pos&&M.pos.f===f&&M.pos.l===l||(!M.pos&&f===0&&cur===0);
-    svg+=`<line x1="${X(f,l)}" y1="${Y(f,l)}" x2="${X(f+1,dest)}" y2="${Y(f+1,dest)}" class="${f<cur?'old':''}${live?' live':''}"/>`}}
-  box.innerHTML=svg+'</svg>';
-  for(let f=0;f<FN;f++)for(let l=0;l<MAPL;l++){const n=M.nodes[f][l];if(!n)continue;const N=NODES[n.t],can=pick&&opts.some(o=>o.f===f&&o.l===l),here=M.pos&&M.pos.f===f&&M.pos.l===l,nx=M.next&&M.next.f===f&&M.next.l===l;
-    const b=document.createElement('button');b.type='button';b.className='mn'+(can?' can':'')+(here?' was':'')+(nx?' nx':'')+(f<cur&&!here?' past':'')+(n.t==='boss'?' boss':'');
-    b.style.setProperty('--c',N.col);b.style.left=X(f,l)+'%';b.style.top=Y(f,l)+'%';b.innerHTML=`<i>${N.ic}</i><small>${N.n}</small>`;b.title=N.d;b.disabled=!can;
-    // the room where last run's killer waits wears its portrait
-    if(n.gr&&grudge()&&!R.grDone){const G=grudge();b.classList.add('gr');b.title=`${grudgeName(G)} waits here: ${G.aff.map(a=>AFFIX[a].n).join(', ')}. Slay it for gems, a finished item and gold.`;b.innerHTML=`<i></i><small>${G.n}</small>`;const p=smallPortrait('m_',G.k,15);if(p)b.querySelector('i').appendChild(p)}
-    if(can)b.addEventListener('click',()=>{if(chooseNode(f,l)===false){showMap();return}$('ovMap').hidden=true;uiRefresh()});box.appendChild(b)}
-  $('mapLeg').innerHTML=Object.keys(NODES).map(k=>`<span style="--c:${NODES[k].col}"><i>${NODES[k].ic}</i>${NODES[k].n}</span>`).join('');
-  $('mapClose').hidden=needMap();$('ovMap').hidden=false}
+// ---------- the map screen: hexagon rooms on a winding road, the act's boss at the end of it ----------
+// Upright the road climbs from the bottom of the screen to the boss at the top; sideways it runs left to right, so the ten
+// floors always lie along the long side.
+function showMap(){if(!DOM||!R.map||!R.map.nodes)return;$('ovMap').classList.add('wide');$('ovMap').hidden=false;turn();const M=R.map,FN=M.nodes.length,box=$('mapGrid'),opts=R.phase==='plan'?mapOptions():[],cur=mapFloor(),pick=opts.length>0,B=actD(R.act).boss;
+  {const o=OM(),e=$('mapT');e.textContent=R.rift?'The Rift':`Act ${ACTR[R.act]}, ${actD(R.act).n}`;const G=!R.grDone&&M.nodes.some(row=>row.some(n=>n&&n.gr))?grudge():null;
+    $('mapS').innerHTML='<span id="mapN">'+(pick?M.next?`Next: <b>${NODES[R.node].n}</b>. ${NODES[R.node].d} Tap another lit room to change your mind.`:'Choose your next room.':'Your road through this act.')+(G?` <b>${grudgeName(G)}</b> waits in the red one.`:'')+'</span>'+(o?`<span class="omc" style="${lit(o.col)}">${icon(o.ic)}${o.n}: ${o.s}</span>`:'')}
+  $('mapLeg').innerHTML=Object.keys(NODES).filter(k=>k!=='boss').map(k=>`<span style="${lit(NODES[k].col)}">${hx_(NODES[k].ic)}${NODES[k].n}</span>`).join('');$('mapClose').hidden=needMap();
+  const vert=ROT,GW=box.clientWidth||360,GH=box.clientHeight||300,
+    // rooms stray a little from their lane, but never onto the room next to them
+    jit=Math.max(0,Math.min(vert?9:8,(vert?1-50*MAPL/GW:1-48*MAPL/GH)/MAPL*100)),J=(f,l,q)=>f===FN-1?0:((hh(f*7+l,q,31)%100)/100-.5),len=f=>(f===FN-1?FN+(vert?.42:-.1):f+.42)/(FN+(vert?1.42:1))*100,lane=l=>(l+.5)/MAPL*100,X=(f,l)=>vert?lane(l)+J(f,l,3)*jit:len(f)+J(f,l,5)*2.6,Y=(f,l)=>vert?100-len(f)+J(f,l,5)*2.2:lane(l)+J(f,l,3)*jit,HX=[];
+  const T_=M.tr||[],been=(f,l)=>T_[f]===l;let svg=`<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`;
+  for(let f=0;f<FN-1;f++)for(let l=0;l<MAPL;l++){const n=M.nodes[f][l];if(!n)continue;for(const b of n.nx){const d=f===FN-2?2:b,x1=X(f,l),y1=Y(f,l),x2=X(f+1,d),y2=Y(f+1,d),live=pick&&(M.pos?M.pos.f===f&&M.pos.l===l:false),gone=been(f,l)&&(been(f+1,d)||M.pos&&M.pos.f===f+1&&M.pos.l===d),k=.45;
+    svg+=`<path vector-effect="non-scaling-stroke" d="M${x1} ${y1}C${vert?`${x1} ${y1+(y2-y1)*k},${x2} ${y2-(y2-y1)*k}`:`${x1+(x2-x1)*k} ${y1},${x2-(x2-x1)*k} ${y2}`},${x2} ${y2}" class="${gone?'gone':live?'live':f<cur?'old':''}"/>`}}
+  box.classList.toggle('vert',!!vert);box.innerHTML=svg+'</svg>';
+  for(let f=0;f<FN;f++)for(let l=0;l<MAPL;l++){const n=M.nodes[f][l];if(!n)continue;const N=NODES[n.t],boss=n.t==='boss',can=pick&&opts.some(o=>o.f===f&&o.l===l),here=been(f,l)||M.pos&&M.pos.f===f&&M.pos.l===l,nx=M.next&&M.next.f===f&&M.next.l===l,gr=n.gr&&grudge()&&!R.grDone;
+    const b=document.createElement('button');b.type='button';b.className='mn'+(can?' can':'')+(here?' was':'')+(nx?' nx':'')+(f<cur&&!here?' past':'')+(boss?' boss':'')+(gr?' gr':'');litEl(b,gr?'#ff5a4a':N.col);b.style.left=X(f,l)+'%';b.style.top=Y(f,l)+'%';{const x=X(f,l)*GW/100,y=Y(f,l)*GH/100,q=boss?48:can?25:21;HX.push({b,x,y,q,r:[x-q,y-q*1.1,x+q,y+q*1.1]})}
+    // the boss shows its face; so does the monster that broke the keep last time, in the room where it waits
+    const nm=boss?MON[B].n:gr?grudge().n:N.n;b.innerHTML=(boss||gr?'':`<span class="hx${can||here?'':' off'}">${N.ic}</span>`)+(can||boss||gr?`<small>${nm}</small>`:'');b.setAttribute('aria-label',nm);if(boss||gr){const p=pic('m_'+(boss?B:grudge().k),boss?118:62);if(p)b.prepend(p)}
+    b.addEventListener('click',()=>{if(!can){mapSay(boss?`${MON[B].n} waits at the end of the act.${MON[B].sig?` ${MON[B].sig.n}: ${MON[B].sig.d}`:''}`:gr?`${grudgeName(grudge())} waits here (${grudge().aff.map(a=>AFFIX[a].n).join(', ')}). Slay it for gems, an item and gold, or go around.`:`${N.n}: ${N.d}`);return}if(chooseNode(f,l)===false){showMap();return}$('ovMap').hidden=true;uiRefresh()});box.appendChild(b)}
+  // a room's name goes to the side where it lies on no other room
+  {const put=[],over=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+    for(const h of HX){const t=h.b.querySelector('small');if(!t)continue;const w=t.offsetWidth,q=h.q,B_=h.b.classList.contains('boss'),S={up:[h.x-w/2,h.y-q*(B_?1:1.15)-15],dn:[h.x-w/2,h.y+q*(B_?.85:1.15)+1],rt:[h.x+q+4,h.y-7],lf:[h.x-q-4-w,h.y-7]};let best=null;
+      for(const k of B_?['dn','rt','lf','up']:vert?['up','dn','rt','lf']:['dn','up','rt','lf']){const mv=k==='up'||k==='dn'?clamp(S[k][0],-6,GW+6-w)-S[k][0]:0,r=[S[k][0]+mv,S[k][1],S[k][0]+mv+w,S[k][1]+14];let c=(r[0]<-8||r[2]>GW+8?w*50:0)+(r[1]<-4||r[3]>GH+8?w*30:0);for(const o of HX)if(o!==h)c+=over(r,o.r);for(const o of put)c+=over(r,o)*2;if(!best||c<best.c-8)best={c,k,r,mv}}
+      h.b.dataset.s=best.k;if(best.mv)t.style.marginLeft=best.mv+'px';put.push(best.r)}}
+  if(!$('toast').hidden)toastSpot()}
+// a room that is out of reach says what it is in the line above the map, not in a message on top of it
+function mapSay(t){const e=$('mapN');if(!e)return;e.textContent=t;e.className='';void e.offsetWidth;e.className='say';sfx('click',.3)}
 function bindMap(){if(!DOM)return;$('mapB').addEventListener('click',()=>{if(R&&R.map)showMap()});$('mapClose').addEventListener('click',()=>{$('ovMap').hidden=true})}

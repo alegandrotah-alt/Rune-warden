@@ -24,11 +24,11 @@ const HEATHP=.02,HEATDMG=.01;
 const TEMPER=6;
 const LORDHEAT=5,LORDKEYS=['necro','mushking','dragon','sporemother','colossus','skyking','herald'],LORDAFF=['vamp','swift','thorns','regen','ward','hex','jugg'];
 function lordStir(){if(R.lordAct===R.act||R.final||R.rift||riftHeat()<LORDHEAT)return;R.lordAct=R.act;R.lord={k:rndS(LORDKEYS.filter(k=>k!==actD(R.act).boss&&(k!=='herald'||R.act>=2))),w:R.wave+2};
-  if(typeof banner==='function')banner('A RIFT LORD STIRS','#c07aff');if(DOM)toast(`${MON[R.lord.k].n} has felt the open rifts and arrives in two floors.`);sfx('sp_dark',.7,.6)}
+  if(typeof banner==='function')banner('A Rift Lord stirs','#c07aff');if(DOM)toast(`${MON[R.lord.k].n} has felt the open rifts and arrives in two floors.`);sfx('sp_dark',.7,.6)}
 // put it in the coming wave once its floor has come (it does not share the field with an act boss)
 function lordQ(q,w){const L=R.lord;if(!L||!q||w<L.w||R.final||bossWave(w)||q.some(e=>e.lord))return q;const G=riftGates().sort((a,b)=>b.tier-a.tier)[0];q=q.slice();q.splice(Math.ceil(q.length*.55),0,{k:L.k,lord:1,g:G?G.id:0});return q}
 function lordMon(m){R.lord=null;m.lord=1;m.max*=.5;m.hp=m.max;m.rifted=1;m.w=Math.round(m.w*.6);m.bounty=0;m.aff=rndS(LORDAFF);if(m.aff==='swift')m.sp*=1.3;const I=R.b.intro;if(I&&I.k===m.k)I.lord=1}
-function lordDown(m){R.shards=(R.shards||0)+6;R.tp=(R.tp||0)+1;R.gold+=6;R.stats.lords=(R.stats.lords||0)+1;META.lords=(META.lords||0)+1;dropItem(rndS(COMPS),m.x,m.y);banner('THE RIFT LORD IS SLAIN','#e0b8ff');floatText(m.x,m.y-T*1.5,'+6 shards  +1 star point  +6 gold',UCOL,1.3);shake(16);sfx('boomBig',.8);award('lord1');if(META.lords>=5)award('lord5')}
+function lordDown(m){R.shards=(R.shards||0)+6;R.tp=(R.tp||0)+1;R.gold+=6;R.stats.lords=(R.stats.lords||0)+1;META.lords=(META.lords||0)+1;dropItem(rndS(COMPS),m.x,m.y);banner('The Rift Lord is slain','#e0b8ff');floatText(m.x,m.y-T*1.5,'+6 shards  +1 star point  +6 gold',UCOL,1.3);shake(16);sfx('boomBig',.8);award('lord1');if(META.lords>=5)award('lord5')}
 function riftText(s){const K=RIFTK[s.kind],t=s.tier;return `${K.n}, tier ${ROMAN[t]}: raise land onto it to open it. It becomes a gate for the rest of the act and sends about ${Math.round(RIFTPACK[t]*100)}% more monsters every fight. Every fight won without a leak gives ${t} rift shard${t>1?'s':''} (shards forge unique artifacts) and ${K.d(t)}. Heat +${t}: every monster gets ${Math.round(HEATHP*t*100)}% more health and hits ${Math.round(HEATDMG*t*100)}% harder.`}
 function genSky(F){F.sky=[];F.ley=[];if(!F.land)return;
   // how far each sky hex is from the island, walking through open sky
@@ -46,7 +46,7 @@ const isLey=(c,r)=>!!(R.field&&R.field.ley&&R.field.ley.some(q=>q.c===c&&q.r===r
 // land reaches a rift: it opens as a gate
 function skyClaim(s){const F=R.field;s.got=1;R.stats.rifts=(R.stats.rifts||0)+1;if(R.stats.rifts>=6)award('finds');
   F.gates.push({k:'rift',kind:s.kind,tier:s.tier,c:s.c,r:s.r,id:F.gates.length});rebuildBlk();fixRoads();R.nextQ=riftQ(R.nextQ);
-  if(typeof banner==='function')banner(`${RIFTK[s.kind].n.toUpperCase()} OPENS`,RIFTK[s.kind].col);if(typeof floatText==='function')floatText(hx(s.c,s.r),hy(s.r)-T*.6,`Tier ${ROMAN[s.tier]}: +${Math.round(RIFTPACK[s.tier]*100)}% monsters`,'#e0c8ff',1.4);
+  if(typeof banner==='function')banner(`${RIFTK[s.kind].n} opens`,RIFTK[s.kind].col);if(typeof floatText==='function')floatText(hx(s.c,s.r),hy(s.r)-T*.6,`Tier ${ROMAN[s.tier]}: +${Math.round(RIFTPACK[s.tier]*100)}% monsters`,'#e0c8ff',1.4);
   if(typeof sfx==='function')sfx('elite',.6);if(riftHeat()>=6)award('heat6');lordStir()}
 // every open rift sends its own pack on top of the wave (a champion rift adds elites); rift monsters carry about a third of a gold each
 function riftQ(q){const G=riftGates();if(!q||!G.length)return q;const base=q.filter(e=>!e.rg&&!(MON[e.k]&&MON[e.k].boss)).length,ro=actD(R.final?3:R.act).roster;

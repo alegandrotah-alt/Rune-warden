@@ -43,15 +43,22 @@ const ICON={
   wing:['M3.5 16.5c5.5 0 10-3.5 12.5-10.5','M3.5 16.5c5 1 10-.5 14-4.5','M3.5 16.5c4.5 2.2 9.5 2.2 14 0'],
   raise:['M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z','M12 8v8M8 12h8'],
   hammer:['M4 20l9-9','F:M11 4l6-1 4 4-1 6-3-3-3 3-4-4 3-3z'],
+  hero:['F:M12 2.6a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6z','F:M3 21.2c0-4.900 3.900-7.700 9-7.700s9 2.800 9 7.700z'],
+  castle:['F:M2.800 21V7.500h3.400v2.600h2.400V7.500H10V5l2-1.800L14 5v2.500h1.400v2.600h2.400V7.500h3.400V21h-6.400v-3.700a2.800 2.800 0 0 0-5.600 0V21z'],
+  book:['M12 6.600C9.800 4.900 6.800 4.300 3 4.600v13.900c3.800-.3 6.800.3 9 2 2.200-1.700 5.200-2.300 9-2V4.600c-3.800-.3-6.800.3-9 2z','M12 6.600v13.900'],
+  trophy:['F:M7 2.800h10v7.400a5 5 0 0 1-10 0z','M7 5H3.300c0 4.200 1.700 6.300 4.500 6.300','M17 5h3.700c0 4.200-1.700 6.300-4.500 6.300','M12 15.500v4','M7.800 21h8.400'],
+  sliders:['M3.500 7.200h8.300','M18.800 7.200h1.700','M3.500 16.800h1.700','M12.200 16.800h8.300','F:M15.300 4.200a3 3 0 1 0 0 6a3 3 0 1 0 0-6z','F:M8.700 13.800a3 3 0 1 0 0 6a3 3 0 1 0 0-6z'],
+  route:['M6 18.500c8 0 1.500-6.500 7-6.500 4.500 0 5-2.500 5-6','F:M6 15.700a2.800 2.800 0 1 0 0 5.600a2.800 2.800 0 1 0 0-5.600z','F:M18 2.700a2.800 2.800 0 1 0 0 5.600a2.800 2.800 0 1 0 0-5.600z'],
+  bulb:['F:M12 2.300a6.900 6.900 0 0 0-4.200 12.300c.7.600 1.100 1.300 1.100 2.100v.3h6.200v-.3c0-.8.400-1.500 1.100-2.100A6.900 6.900 0 0 0 12 2.300z','M9.300 20.900h5.400'],
 };
 // some drawings sit off the middle of their 24-unit box: shift them so every icon is centred (measured from each drawing's bounds)
 const ICOFF={star:[0,-.3],rod:[2,-1],moon:[1.1,0],heart:[0,.9],skull:[0,-1],question:[0,.9],scythe:[2.5,.5],bars:[.5,1],fist:[-.3,1.8]};
 function icon(name,cls){const P=ICON[name];if(!P)return'';const o=ICOFF[name]||[0,0];let s=`<svg class="icn${cls?' '+cls:''}" viewBox="${o[0]} ${o[1]} 24 24" aria-hidden="true">`;
-  for(const p of P){if(p.startsWith('F:'))s+=`<path d="${p.slice(2)}" fill="currentColor"/>`;else if(p.startsWith('K:'))s+=`<path d="${p.slice(2)}" fill="#1a0d04"/>`;else s+=`<path d="${p}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`}
+  for(const p of P){if(p.startsWith('F:'))s+=`<path d="${p.slice(2)}" fill="currentColor"/>`;else if(p.startsWith('K:'))s+=`<path class="k" d="${p.slice(2)}"/>`;else s+=`<path d="${p}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`}
   return s+'</svg>'}
 const P2D={};
 function drawIcon(name,x,y,size,col){const P=ICON[name];if(!P||typeof Path2D==='undefined'||!ctx)return false;const k=size/24,o=ICOFF[name]||[0,0];ctx.save();ctx.translate(x-size/2-o[0]*k,y-size/2-o[1]*k);ctx.scale(k,k);ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';
-  for(const p of P){const d=p.startsWith('F:')||p.startsWith('K:')?p.slice(2):p,path=P2D[d]||(P2D[d]=new Path2D(d));if(p.startsWith('F:')){ctx.fillStyle=col;ctx.fill(path)}else if(p.startsWith('K:')){ctx.fillStyle='#1a0d04';ctx.fill(path)}else{ctx.strokeStyle=col;ctx.stroke(path)}}
+  for(const p of P){const d=p.startsWith('F:')||p.startsWith('K:')?p.slice(2):p,path=P2D[d]||(P2D[d]=new Path2D(d));if(p.startsWith('F:')){ctx.fillStyle=col;ctx.fill(path)}else if(p.startsWith('K:')){ctx.fillStyle=hsg(9);ctx.fill(path)}else{ctx.strokeStyle=col;ctx.stroke(path)}}
   ctx.restore();return true}
 // data entries keep their old glyph in .glyph and get an SVG in .ic and an icon name in .icn
 function applyIcons(){const set=(o,n)=>{if(!o)return;o.glyph=o.glyph||o.ic;o.icn=n;o.ic=icon(n)};

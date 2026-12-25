@@ -21,7 +21,7 @@ function buy(i){const k=R.shop[i];if(!k)return false;const c=heroCost(k);if(R.go
   if(isO('twins')&&R.twF!==R.wave&&addHero(k,1,!(R.pool[k]>0))){R.twF=R.wave;floatText(FW/2,FH*.4,HEROES[k].n+' brings a twin','#9ad8ff',1.1)}
   return true}
 function buyXP(){if(R.gold<4||R.lvl>=10)return false;R.gold-=4;gainXP(4);sfx('click',.5);return true}
-function gainXP(n){R.xp+=n;while(R.lvl<10&&R.xp>=XPNEED[R.lvl]){R.xp-=XPNEED[R.lvl];R.lvl++;R.tp=(R.tp||0)+1;sfx('level',.6);floatText(FW/2,FH/2,'LEVEL '+R.lvl,'#ffd76a',1.4);if(R.lvl>=9)award('lvl9')}if(R.lvl>=10)R.xp=0}
+function gainXP(n){R.xp+=n;while(R.lvl<10&&R.xp>=XPNEED[R.lvl]){R.xp-=XPNEED[R.lvl];R.lvl++;R.tp=(R.tp||0)+1;sfx('level',.6);floatText(FW/2,FH/2,'Level '+R.lvl,'#ffd76a',1.4);if(R.lvl>=9)award('lvl9')}if(R.lvl>=10)R.xp=0}
 const noInterest=()=>has('ecto')||!!mods().noInt||isO('goldrush')||isO('debt');
 const interestCap=()=>(asc(8)?3:has('richer')?7:rank('interest')?5:4)+mods().intCap+(tier('kingdom')>=1?1:0);
 function income(won){

@@ -11,21 +11,21 @@ function endWave(){
   // Wildwood heroes that stayed put grow a root ring (moving one tears its rings up)
   {const wt=tier('wildwood');for(const h of R.board){if(!heroTr(h,'wildwood'))continue;if(h.rc!==h.c||h.rr!==h.r){h.ring=0;h.rc=h.c;h.rr=h.r}if(wt>=0&&(h.ring||0)<TV.wwMax[3]){h.ring=(h.ring||0)+1;if(h.ring===TV.wwMax[wt])award('roots')}}}
   for(const h of R.board){h.ko=0;h.ghost=0;h.chillT=0;h.tauntT=0}R.ink=0;R.hoard=0;R.calm=R.calm||0;
-  if(R.egg>0){R.egg--;if(R.egg===0){R.gold+=35;banner('THE GOLDEN EGG HATCHES  +35g','#ffcf2e');R.egg=-1}}
+  if(R.egg>0){R.egg--;if(R.egg===0){R.gold+=35;banner('The golden egg hatches: +35 gold','#ffcf2e');R.egg=-1}}
   if(STONE_AT[w])R.stones.push(2);if(has('flawless'))R.cnt.fl=won?(R.cnt.fl||0)+1:((R.cnt.fl||0)/2)|0;
   if(w>=5)award('w5');if(w>5&&R.board.length===1)award('h_lone');if(R.gold>=60)award('gold60');
-  R.b=null;R.freeRoll=rank('reroll')+mods().free;if(SET.dmgOpen===undefined){SET.dmgOpen=true;saveSet()}
-  floatText(FW/2,FH*.42,won?`FLOOR ${w} CLEARED`:`FLOOR ${w} SURVIVED`,won?'#9dff8a':'#ffb060',1.6);
+  R.b=null;R.freeRoll=rank('reroll')+mods().free;if(SET.dmgOpen===undefined){SET.dmgOpen=W>=900;saveSet()}
+  floatText(FW/2,FH*.42,won?`Floor ${w} cleared`:`Floor ${w} survived`,won?'#9dff8a':'#ffb060',1.6);
   floatText(FW/2,FH*.42+T*.7,`+${inc.base+inc.int+inc.st+inc.ex} gold`+(inc.int?`  (${inc.int} interest)`:'')+(inc.st?`  (${inc.st} streak)`:''),'#ffcf2e',1.1);
   if(rp)floatText(FW/2,FH*.42+T*1.35,`Rifts: +${rp.sh} shard${rp.sh>1?'s':''}`+(rp.gold?`  +${rp.gold} gold`:''),UCOL,1.1);else if(riftGates().length&&!won)floatText(FW/2,FH*.42+T*1.35,'A leak: the rifts pay nothing','#ff9a7a',1);
   sfx(won?'taken':'block',.6);
   // act boss down
   if(boss){R.tp=(R.tp||0)+1+riftStars();endOmen()}
-  if(herald){R.leakAct=0;R.calm=0;banner('THE HERALD FALLS SILENT','#d6a8ff')}
+  if(herald){R.leakAct=0;R.calm=0;banner('The Herald falls silent','#d6a8ff')}
   else if(boss){const a=w/10;if(R.leakAct===0)award('perfect');R.leakAct=0;R.calm=0;
     if(a===1){award('act1');if(R.rerolls===0)award('h_miser')}if(a===2)award('act2');
-    if(a===3){award('win');META.wins=(META.wins||0)+1;R.won=1;saveMeta();banner(MON[actD(2).boss].n.toUpperCase()+' FALLS','#ffd76a')}
-    else{R.act=a;const fix=Math.ceil((R.hpMax-R.hp)*.5);R.hp+=fix;if(fix>0)floatText(FW+T*.2,FH/2-T*1.2,'+'+fix,'#7dff9a',1.3);genField();if(guardLv('oracle')>=3)R.stones.push(2);if(!R.daily&&stage()>=2)giftGuard();banner(`ACT ${["I","II","III"][a]}: ${actD(a).n.toUpperCase()}`,'#ffd76a');bgDirty=1}}
+    if(a===3){award('win');META.wins=(META.wins||0)+1;R.won=1;saveMeta();banner(MON[actD(2).boss].n+' falls','#ffd76a')}
+    else{R.act=a;const fix=Math.ceil((R.hpMax-R.hp)*.5);R.hp+=fix;if(fix>0)floatText(FW+T*.2,FH/2-T*1.2,'+'+fix,'#7dff9a',1.3);genField();if(guardLv('oracle')>=3)R.stones.push(2);if(!R.daily&&stage()>=2)giftGuard();banner(`Act ${["I","II","III"][a]}, ${actD(a).n}`,'#ffd76a');bgDirty=1}}
   R.wave++;if(R.endless&&R.wave>=40)award('endless40');
   if(!boss)omenFloor();rollShop(true);R.node=null;if(boss)genMap();if(R.won&&!R.endless&&(!R.rift||herald))R.map=null;R.nextQ=waveList(R.wave);autoNode();
   R.queue=[];
@@ -39,7 +39,7 @@ function offerRelics(t,src){
   const n=(t===4?3:3+rank('choice'))-(asc(10)?1:0),out=[];while(out.length<n&&pool.length){out.push(pool.splice((rng()*pool.length)|0,1)[0].id)}
   if(!out.length){advance();return}R.picks=out;R.pickSrc=src||'';R.phase='pick';saveRun();showPick()}
 function takeRelic(id){
-  R.picks=[];sfx('level',.6);gainRelic(id);
+  R.picks=[];sfx('level',.6);gainRelic(id,1);
   calcTraits();uiRefresh();advance()}
 function applyRelic(id){
   if(id==='armory'){dropItem(rndS(COMPS));dropItem(rndS(COMPS))}if(id==='smith'){dropItem(randomFinished());dropItem(randomFinished())}

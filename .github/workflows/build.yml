@@ -72,9 +72,6 @@ jobs:
       - name: Build the game from src/
         run: node tools/build.js
 
-      - name: Bundle fonts for offline play
-        run: python3 tools/fetch_fonts.py
-
       - name: Load the signing key
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -161,9 +158,6 @@ jobs:
 
       - name: Build the game from src/
         run: node tools/build.js
-
-      - name: Bundle fonts for offline play
-        run: python3 tools/fetch_fonts.py
 
       - name: Stamp the offline cache with this build
         run: |

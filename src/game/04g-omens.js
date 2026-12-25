@@ -60,11 +60,11 @@ const omGap=()=>isO('locusts')?.55:isO('giants')?1.5:1;
 function omenMon(m,gate){if(!R.omen||m.boss)return;if(isO('goldrush')&&gate)m.bounty+=[.6,.45,.35,.35][R.act]||.35;
   if(isO('giants')&&!m.elite){m.sz=(MON[m.k].sz||1)*1.4;m.w=Math.ceil(m.w*1.5);m.sp*=.9;m.giant=1;if(gate)m.bounty+=.6}}
 // the thief of the Thief's Moon: quick, tough, and it never hurts the keep, only your purse
-function omenThief(m){m.thief=1;m.veil=0;m.max*=2.4;m.hp=m.max;m.sp=MON[m.k].sp*1.15;m.w=0;m.bounty=0;floatText(Math.max(T*.8,m.x),m.y-T,'A THIEF!','#ffd76a',1.3);sfx('coin',.6,1.5)}
+function omenThief(m){m.thief=1;m.veil=0;m.max*=2.4;m.hp=m.max;m.sp=MON[m.k].sp*1.15;m.w=0;m.bounty=0;floatText(Math.max(T*.8,m.x),m.y-T,'A thief!','#ffd76a',1.3);sfx('coin',.6,1.5)}
 function omenLeak(m){if(!m.thief)return false;const g=Math.min(5,R.gold);R.gold-=g;m.hp=0;m.dead=1;floatText(FW+T*.2,m.y,g?`The thief got away: -${g} gold`:'The thief got away','#ffb060',1.1);sfx('coin',.5,.6);return true}
 // a monster dies: under the Blood Moon it gets up once more; the thief drops its sack. Returns extra gold
 function omenKill(m){if(!R.omen)return 0;let g=0;
-  if(m.thief){g+=2;dropItem(rndS(COMPS),m.x,m.y);floatText(m.x,m.y-T*1.3,'TREASURE!','#ffd76a',1.4);R.stats.thieves=(R.stats.thieves||0)+1;if(!LQ())for(let i=0;i<4;i++)fx({k:'star',x:m.x+(i-1.5)*T*.3,y:m.y,dur:.5+i*.08})}
+  if(m.thief){g+=2;dropItem(rndS(COMPS),m.x,m.y);floatText(m.x,m.y-T*1.3,'Treasure!','#ffd76a',1.4);R.stats.thieves=(R.stats.thieves||0)+1;if(!LQ())for(let i=0;i<4;i++)fx({k:'star',x:m.x+(i-1.5)*T*.3,y:m.y,dur:.5+i*.08})}
   else if(isO('bloodmoon')&&!m.risen&&!m.boss&&!m.elite&&!m.child&&!m.shade&&m.x>-T*.2&&m.x<FW-T*.4){const c=spawnMon(m.k,0,m.x,m.y);c.max=m.max*.34;c.hp=c.max;c.risen=1;c.child=1;c.riseT=1;c.portals=-1;c.bounty=.16;c.c=m.c;c.r=m.r;c.sp=m.sp*1.15;if(m.sz)c.sz=m.sz;if(!LQ())fx({k:'ring',x:m.x,y:m.y,r:T*.6,col:'#ff4a4a',dur:.6})}
   return g}
 // every battle tick: falling stars, the withering wind
@@ -101,6 +101,3 @@ const heroCost=k=>isO('nightmarket')&&R.mktF!==R.wave?0:HEROES[k].c;
 // the draft: five heroes, and the ones you already lead come up more often
 function draftHeroes(n){const out=[],own=[...new Set(allHeroes().filter(h=>h.star<4).map(h=>h.k))].filter(k=>R.pool[k]>0);
   for(let i=0;i<n;i++){const o=own.filter(k=>!out.includes(k));if(o.length&&rng()<.5)out.push(rndS(o));else{const k=rollRecruits(4,1).find(q=>!out.includes(q));if(k)out.push(k)}}return out}
-// ---- the moment an omen shows itself: a banner across the dimmed sky ----
-let OMFX=null;
-function omenReveal(k){if(!DOM)return;OMFX={k,t:0,dur:2.8};flash(.35);shake(5)}

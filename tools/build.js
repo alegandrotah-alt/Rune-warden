@@ -31,8 +31,14 @@ function gameScript() {
   return js;
 }
 
+// the stylesheets in name order; the typeface is embedded so every phone, and a phone without a connection, shows the same letters
+function styles() {
+  return fs.readdirSync(path.join(ROOT, 'src/styles')).filter((f) => f.endsWith('.css')).sort().map((f) => read('src/styles/' + f)).join('\n')
+    .replace('/*@@FONT@@*/', `@font-face{font-family:Brico;src:url(data:font/woff2;base64,${b64('src/assets/fonts/bricolage.woff2')}) format('woff2');font-weight:400 800;font-stretch:75% 100%;font-display:block}`);
+}
+
 function buildFragment() {
-  return read('src/page/meta.html') + '<style>' + read('src/styles/game.css') + '</style>' +
+  return read('src/page/meta.html') + '<style>' + styles() + '</style>' +
     read('src/page/body.html') + '<script>' + gameScript() + '</script>\n';
 }
 

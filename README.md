@@ -16,9 +16,9 @@ A fantasy roguelite tower defense for phones held either way: sideways, monsters
 - 51 heroes and 10 traits that each play their own way: Kingdom banks gold for speed, Wildwood grows roots by standing still, Shadows execute and raise shades, Guardians hold monsters in place, Marksmen hit harder the further they shoot, Sorcerers echo spells, Assassins hunt elites for trophies, Beasts hunt in packs, Bruisers slam with their own health, Plaguebringers spread poison; breakpoints up to 8 (Sorcerer up to 10, where every spell echoes); three ★3 merge into an ascended ★4. Every hero has a limited number of copies in a shared pool. Monsters fight back and can knock heroes out; a boss that reaches the keep lays siege to it.
 - Monsters come through several gates: the west portal, gates on the top and bottom edges and breaches in the field, changing from wave to wave and shown before each fight (tap the strip above the field to read the next wave in full). Terrain: high ground, mud, thorns and water.
 - Six biomes: every act rolls one of two, each with its own monsters, terrain, props, horizon and boss. Every boss has a signature move on a timer (Curse, Spore Cloud, Firestorm, Bloom, Deep Freeze, Tailwind), shown on its intro card and in the Bestiary.
-- Items: six components; two on one hero forge one of 21 finished items. They wait in the ITEMS rack beside the bench.
+- Items: six components; two on one hero forge one of 21 finished items. They wait in the tray beside the bench.
 - A Slay the Spire style layer: branching act maps with battles, elites (with affixes), campfires (rest or train veterans), a merchant, treasure chests and 13 events; a free recruit after every fight; potions; boss relics with drawbacks; an oracle's blessing at the start.
-- Frontline (⚔) and backline (➶) roles: frontliners tank, slow, taunt, sleep and buff neighbours; backliners deal damage. Range lights up on the hexes while you drag. 5-cost Legends each have a unique power.
+- Frontline and backline roles: frontliners tank, slow, taunt, sleep and buff neighbours; backliners deal damage. Range lights up on the hexes while you drag. 5-cost Legends each have a unique power.
 - Monsters that hunt heroes, rush the keep or phase out; nine keep guardians unlocked through deeds or gems and trained to level 5, gifted at random during a run (start, every act, Guardian altars), with duplicates levelling up; an expanded research tree.
 - The Constellation: a web of stars bought with points from levels and bosses, with six keystones that trade a great power for a price (in the spirit of Path of Exile's passive tree).
 - Pacts: before any fight, sign up to two curses for the coming fight, each with a reward.
@@ -26,7 +26,7 @@ A fantasy roguelite tower defense for phones held either way: sideways, monsters
 - Six challenge runs with their own rules, unlocked by the first win.
 - Eight deities (Solenne, Morrow, Sylvara, Vexis, Aurion, Korrun, Hessa, Grakka): each run three offer a blessing (once per run, swap one of the three for another); the chosen god bans two traits from the shop, blesses two, adds a synergy and gives a power used once per fight, so every run steers you toward a different build. 51 heroes across ten traits keep the pool deep even with two traits banned.
 - Elite champions carry one of ten twists (two in the Rift and in endless); room screens are illustrated with scenes built from the game's sprites, and some events run over several steps.
-- A dark theme with animated pixel fire: every menu, room, reward and map screen burns along its edges in the colour of each choice, with drifting embers.
+- An interface lit by the sky you fight under: the omen over the act gives every screen, button and light its colour, with hexagons for everything you can count or choose and soft light drifting behind the words (embers at a campfire, stars for the gods, mist at an event). Screens take turns and never cover each other, and messages find an empty place to stand.
 - Monsters have attack and death animations; big blows freeze the fight for a blink, and bosses telegraph their signature move.
 - A run history with a copyable plain-text summary of every run (Records tab and end screen), and an optional frame-rate display.
 - Three acts, three bosses, then act IV: the Rift (five floors of void-born monsters and the Rift Herald) leading to an optional brutal final boss (the Rune Devourer: damage cap, regeneration, immune shells, an escalating heartbeat, rune eating and breaches), then endless mode. Ten ascension levels, a seeded daily challenge, hero unlocks and keep skins.
@@ -48,9 +48,10 @@ node tools/sim.js --runs 6     # headless balance bot (traits, interest, mazing,
                                # --challenge glass|zealot|council|pactbound|night|pauper plays a challenge run
                                # --nostars / --nopacts turn the bot's use of the Constellation or pacts off
 node tools/rules-check.js      # checks that every omen, bond, grudge and Rift Lord does what its text says (no browser)
-node tools/browser-check.js    # headless Chromium: errors and frame times (needs playwright)
+node tools/browser-check.js    # headless Chromium: errors, layout and frame times (needs playwright)
+node tools/tour.js 390 844     # plays a whole run by tapping, photographs every screen and reports clashes (needs playwright)
 ```
 Every push to `main` runs the checks, builds a signed APK (with the `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` secrets) and deploys the web version.
 
 ## Credits
-Heroes, skeletons, keep and nature models by Kay Lousberg (KayKit, CC0); monsters from Quaternius Ultimate Monsters and beasts from Quaternius Ultimate Animated Animals (CC0); the Frost Colossus and Orc Raider from KayKit Mystery Monthly (CC0); biome props from the Kenney Nature Kit (CC0); graveyard props, particles and sound effects by Kenney (CC0); spell sounds from Ninja Adventure by Pixel-boy and AAA (CC0). Music from Generic RPG Pack by Estúdio Vaca Roxa (CC0, see `www/music/CREDITS.txt`).
+Heroes, skeletons, keep and nature models by Kay Lousberg (KayKit, CC0); monsters from Quaternius Ultimate Monsters and beasts from Quaternius Ultimate Animated Animals (CC0); the Frost Colossus and Orc Raider from KayKit Mystery Monthly (CC0); biome props from the Kenney Nature Kit (CC0); graveyard props, particles and sound effects by Kenney (CC0); spell sounds from Ninja Adventure by Pixel-boy and AAA (CC0). Typeface: Bricolage Grotesque by Mathieu Triay (SIL Open Font License, see `src/assets/fonts/OFL.txt`). Music from Generic RPG Pack by Estúdio Vaca Roxa (CC0, see `www/music/CREDITS.txt`).

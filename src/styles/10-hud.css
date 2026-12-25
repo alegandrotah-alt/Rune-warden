@@ -1,0 +1,92 @@
+/* ---- the fight screen: what floats over the field ---- */
+#top{position:absolute;z-index:4;left:0;right:0;top:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:calc(6px + var(--st)) max(10px,var(--sr)) 0 max(10px,var(--sl));pointer-events:none}
+#top button{pointer-events:auto}
+#top::before{content:'';position:absolute;z-index:-1;left:0;right:0;top:0;height:calc(var(--topH) + 26px);background:linear-gradient(180deg,hsl(var(--g) calc(var(--s)*50%) 7%/.86),hsl(var(--g) calc(var(--s)*50%) 7%/.5) 62%,transparent)}
+.tl{display:flex;align-items:center;gap:8px;min-width:0}
+.ring{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;font-weight:800;font-size:18px}.ring svg{position:absolute;inset:0;transform:rotate(-90deg);fill:hsl(var(--g) calc(var(--s)*46%) 9%/.88);stroke:hsl(var(--h) calc(var(--s)*40%) 38%/.75);stroke-width:3.4}.ring #ringF{fill:none;stroke:var(--sky);stroke-linecap:round;stroke-dasharray:0 100;transition:stroke-dasharray .7s var(--ease)}.ring b{position:relative}
+.tlt{min-width:0;line-height:1.1;text-shadow:0 1px 8px var(--ink),0 0 3px var(--ink)}.tlt b{display:block;font-weight:800;font-size:16px;white-space:nowrap}
+#actT{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:650;color:var(--sky);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:pointer}#actT .nt{overflow:hidden;text-overflow:ellipsis}
+.tr{display:flex;gap:7px}
+.tc{justify-self:center;display:flex;align-items:center;gap:15px;height:36px;padding:0 15px;border-radius:18px;background:var(--glass);box-shadow:var(--rim),0 5px 14px hsl(var(--g) 60% 4%/.4);max-width:100%;pointer-events:auto}
+.st{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:15.5px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}.st small{font-size:12px;font-weight:650;color:var(--dim)}
+.st.gold{color:var(--gold);font-size:17px}.st.gold::before{content:'';width:14px;height:16px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(155deg,#fff4bd,#ffcb3f 46%,#e58f14)}
+.st.keep{color:var(--life)}.st.keep .hi{display:contents}.st.keep svg.icn{width:15px;height:15px}
+.st.rift{color:var(--heat);height:36px;margin:0 -4px;padding:0 4px}.st.rift .heat{display:inline-flex;align-items:center;gap:1px;color:#ff8a5a;font-size:13px}
+#streakT{color:#ffc06a;gap:3px}#streakT.cold{color:#9fd8ff}
+.xpbar{position:relative;display:block;width:44px;height:6px;border-radius:3px;background:hsl(var(--h) 40% 90%/.18);overflow:hidden}.xpbar>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--sky),#fff);transition:width .35s var(--ease)}
+.short{color:var(--gold)!important}
+.pz{width:13px;height:14px;border-left:4.5px solid;border-right:4.5px solid;border-radius:1px}
+#cnB.on::before,#mapB.on::before,.exb.on::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:2.5px solid var(--sky);animation:halo 1.7s ease-out infinite}
+#cnB.on{color:#fff}#cnB.pact{color:var(--heat)}#dmgB.on,#mapB.on{color:hsl(var(--g) 60% 12%);background:linear-gradient(180deg,#fff,var(--sky))}
+@keyframes halo{0%{transform:scale(1);opacity:.95}75%,100%{transform:scale(1.4);opacity:0}}
+.up1{animation:up1 .45s var(--ease)}.dn1{animation:dn1 .45s var(--ease)}@keyframes up1{35%{transform:scale(1.24);filter:brightness(1.5)}}@keyframes dn1{30%{transform:translateY(2px) scale(.9);filter:brightness(1.6) saturate(1.6)}}
+/* steps that drop the least important things until the bar fits (fitTop in 08-ui.js) */
+#top.t-xpt #xpT,#top.t-act .tlt,#top.t-bar .xpbar,#top.t-field #fieldT svg,#top.t-streak #streakT,#top.t-rift .rift small{display:none}
+#top.t-tight .tc{gap:9px;padding:0 10px}#top.t-tight .tr{gap:5px}#top.t-tiny .st{font-size:13.5px;gap:3px}#top.t-tiny .tc{gap:7px;padding:0 9px}#top.t-tiny .ib{width:34px;height:34px;font-size:16px}#top.t-tiny{column-gap:6px}
+
+/* traits: a hexagon per trait, lit when it works */
+#traits{position:absolute;z-index:5;left:max(10px,var(--sl));top:calc(var(--topB) + 8px);display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.tr8{display:flex;align-items:center;gap:6px;pointer-events:auto;min-height:32px;font-weight:800;font-size:15px;line-height:1.02;text-shadow:0 1px 7px var(--ink),0 0 2px var(--ink)}
+.tr8 .hx{--z:28px}.tr8.off{opacity:.78;font-weight:700}.tr8.on .hx{filter:none}.tr8 .tx{display:block}.tr8 .tx small{display:block;font-size:12px;font-weight:650;color:var(--dim);letter-spacing:.01em}.tr8 .tx small b{color:var(--sky);font-weight:800}.tr8 .live{color:var(--gold);font-size:12.5px;font-weight:750}
+/* the next wave, tap to read it in full */
+#waveP{position:absolute;z-index:5;left:50%;top:calc(var(--topB) + 6px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;height:32px;padding:0 13px;border-radius:16px;background:var(--glass);box-shadow:var(--rim),0 4px 12px hsl(var(--g) 60% 4%/.35);font-weight:750;font-size:14px;white-space:nowrap;cursor:pointer;max-width:calc(100% - 20px);overflow:hidden}
+#waveP>*{flex:none}#waveP .mc{display:flex;align-items:center;font-weight:800;gap:1px}#waveP .mc canvas{width:30px;height:30px;margin:-3px -1px -1px -4px}#waveP .wi{display:inline-flex;gap:5px;font-size:15px}#waveP .wt{font-weight:750}#waveP .rd{color:var(--dim);font-weight:650;font-size:13px}
+/* the island's tools */
+#tools{position:absolute;z-index:5;display:flex;gap:7px;left:max(10px,var(--sl));bottom:calc(var(--shopH) + 10px + var(--sb))}
+#tools .ib{width:36px;height:36px;font-size:17px}#tools .zb{font-weight:700;font-size:22px;line-height:1}
+.exb{width:auto!important;display:flex;gap:6px;padding:0 13px;border-radius:18px;font-weight:750;font-size:14px!important}.exb.on{color:hsl(var(--g) 60% 12%);background:linear-gradient(180deg,#fff,var(--sky))}.exb.on::before{border-radius:21px}.exb.poor{opacity:.55}
+/* a god's power and the potions, within reach of the thumb */
+#acts{position:absolute;z-index:4;display:flex;align-items:center;gap:8px;right:max(12px,var(--sr));bottom:calc(var(--shopH) + 8px + var(--sb))}
+.pwb{position:relative;display:grid;place-items:center;width:46px;height:52px;font-size:22px;color:var(--dim)}.pwb::before{content:'';position:absolute;inset:0;z-index:-1;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(180deg,hsl(var(--h) calc(var(--s)*50%) 36%),hsl(var(--g) calc(var(--s)*50%) 15%))}
+.pwb small{display:none}.pwb.ready{color:hsl(var(--g) 70% 10%)}.pwb.ready::before{background:linear-gradient(180deg,#fff,var(--sky))}.pwb.ready::after{content:'';position:absolute;inset:-14px;z-index:-2;border-radius:50%;background:radial-gradient(closest-side,var(--sky),transparent);animation:breathe 1.5s ease-in-out infinite}.pwb.used{opacity:.45}
+@keyframes breathe{0%,100%{opacity:.35;transform:scale(.86)}50%{opacity:.95;transform:scale(1.06)}}
+#pots{display:flex;gap:6px}.pot{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:19px;color:var(--sky);background:var(--glass);box-shadow:var(--rim)}.pot.empty{background:none;box-shadow:inset 0 0 0 1.5px hsl(var(--h) 60% 85%/.2)}.pot:not(.ready):not(.empty){opacity:.7}.pot.ready{box-shadow:var(--rim),0 0 14px -2px var(--sky)}
+
+/* panels over the field */
+#info,#traitP{left:8px;right:8px;bottom:calc(var(--shopH) + 8px);max-height:min(430px,calc(100% - var(--topH) - var(--shopH) - 26px))}
+#dmgP{right:8px;top:calc(var(--topH) + 4px);width:212px;max-height:calc(100% - var(--topH) - var(--shopH) - 120px);border-radius:22px;z-index:5}
+#dmgP.rel{left:8px;width:auto;max-height:calc(100% - var(--topH) - var(--shopH) - 20px);z-index:6}
+.ptabs{display:flex;gap:4px;padding:8px 8px 4px;flex:none}.ptabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;border-radius:14px;font-weight:700;font-size:13.5px;color:var(--dim)}.ptabs button.on{color:var(--txt);background:hsl(var(--h) 60% 90%/.14)}
+#dmgP .bd{padding:4px 12px 14px;gap:7px}.drow{display:grid;grid-template-columns:30px 1fr auto;gap:7px;align-items:center;font-size:13px;line-height:1.15}.drow canvas{width:38px;height:38px;margin:-6px -4px}.drow b{font-weight:750}.drow .bar{height:5px;border-radius:3px;margin-top:3px;background:hsl(var(--h) 40% 90%/.14);overflow:hidden}.drow .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--deep),var(--sky))}.drow>span{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}.drow small{font-size:11.5px;color:var(--dim);font-weight:600}
+.rl{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:start}.rl .hx{--z:34px}.rl b{font-size:15px}.rl small{display:block;color:var(--dim);font-size:13.5px;line-height:1.32}.rl .cnt{color:var(--sky);font-size:13px}
+#dmgP h3{font-size:17px;margin-top:6px}
+.tier{display:grid;grid-template-columns:30px 1fr;gap:9px;align-items:start;font-size:14px;line-height:1.34;color:var(--dim)}.tier .hx{--z:26px;font-weight:800;font-size:14px}.tier.on{color:var(--txt)}
+.goal{font-size:15.5px!important;font-weight:650;line-height:1.32!important}
+.hs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:12px 6px;padding-top:12px}.hs>div{position:relative;text-align:center;font-weight:700;font-size:12.5px;line-height:1.1;opacity:.62}.hs>div.own,.hs>div.field{opacity:1}.hs canvas{width:72px;height:72px;margin:-14px auto -6px;display:block}.hs small{display:block;font-size:11.5px;color:var(--dim);font-weight:600;margin-top:2px}.hs .field small{color:var(--sky)}
+/* one hint at a time, and it never blocks the board */
+#hint{position:absolute;z-index:6;left:10px;right:10px;top:calc(var(--topH) + 40px);max-width:430px;margin:0 auto;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:12px 12px 12px 14px;border-radius:22px;background:var(--sheet);box-shadow:var(--rim),0 14px 36px hsl(var(--g) 70% 3%/.6);animation:drop .5s var(--ease)}
+#hint .hx{--z:34px}#hint b{font-size:16px;font-weight:800;display:block;line-height:1.1}#hint p{font-size:13.5px;line-height:1.34;color:var(--dim);margin-top:3px}#hint button{min-height:40px;padding:0 14px;border-radius:14px;font-weight:750;font-size:14px;color:hsl(var(--g) 70% 11%);background:linear-gradient(180deg,#fff,hsl(var(--h) calc(var(--s)*95%) 87%))}
+@keyframes drop{from{opacity:0;transform:translateY(-14px) scale(.97)}}
+/* (its place is found by toastSpot()) */
+#toast{position:absolute;z-index:40;left:0;top:0;width:max-content;max-width:min(92vw,460px);padding:10px 17px;border-radius:19px;background:var(--sheet);box-shadow:var(--rim),0 10px 28px hsl(var(--g) 70% 3%/.6);font-weight:650;font-size:14.5px;line-height:1.3;text-align:center;pointer-events:none;animation:toast .35s var(--ease)}
+@keyframes toast{from{opacity:0;translate:0 10px}}
+#info,#traitP,#dmgP{transition:opacity .2s}body.cine #hint,body.cine #coach,body.cine #info,body.cine #traitP,body.cine #dmgP,body.cine #acts{opacity:0;pointer-events:none}#acts{transition:opacity .2s}
+body.scene #toast{padding:7px 14px;font-size:14px}@media (max-width:380px){#toast{padding:8px 13px;font-size:13.5px;font-stretch:88%}body.scene #toast{padding:7px 12px;font-size:13px}}
+/* a hero's or a trait's panel stands where the damage list is: the list steps aside while one is open */
+body:has(#info:not([hidden])) #dmgP,body:has(#traitP:not([hidden])) #dmgP{display:none}
+#coachRing{position:absolute;z-index:7;border-radius:22px;pointer-events:none;box-shadow:0 0 0 3px var(--sky),0 0 26px 2px var(--sky);animation:ring 1.3s ease-in-out infinite}@keyframes ring{50%{opacity:.4}}
+#coach{position:absolute;z-index:8;width:min(330px,calc(100vw - 20px));padding:14px 16px 12px;border-radius:22px;background:var(--sheet);box-shadow:var(--rim),0 16px 40px hsl(var(--g) 70% 3%/.65);font-size:14.5px;line-height:1.38}#coach b{color:var(--sky);font-weight:800}#coach .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}#coachSkip{color:var(--dim);font-size:13.5px;font-weight:650;min-height:40px}#coachOk{min-height:40px;padding:2px 20px;border-radius:14px;font-size:15px}
+#fpsT{position:fixed;z-index:50;left:6px;bottom:4px;font:700 11px Brico,sans-serif;color:var(--good);text-shadow:0 0 3px #000;pointer-events:none}#fpsT.meh{color:var(--gold)}#fpsT.bad{color:var(--bad)}
+
+/* upright: numbers on their own line, traits and tools share the next one */
+body.port #top{grid-template:"tl tr" auto "tc tc" auto/minmax(0,1fr) auto}
+body.port .tl{grid-area:tl}body.port .tr{grid-area:tr}body.port .tc{grid-area:tc;justify-self:stretch;justify-content:space-between;gap:8px}
+body.port #app:has(#exB:not([hidden])) #traits{right:160px}
+body.port #traits{flex-direction:row;top:calc(var(--topB) + 7px);right:96px;gap:10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;pointer-events:auto;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}body.port #traits::-webkit-scrollbar{display:none}
+body.port .tr8{gap:4px;flex:none}body.port .tr8 .hx{--z:27px}body.port .tr8 .tx{display:none}.tr8 .n{display:none}body.port .tr8 .n{display:inline}
+body.port #waveP{top:calc(var(--topB) + 45px)}
+body.port #tools{left:auto;right:max(8px,var(--sr));top:calc(var(--topB) + 6px);bottom:auto;gap:5px}body.port .exb span{display:none}body.port .exb{padding:0 10px}
+body.port #acts{left:var(--acX,50%);top:var(--acY,60%);right:auto;bottom:auto;transform:translate(-50%,-50%)}
+body.port #dmgP{top:calc(var(--topB) + 91px);max-height:calc(100% - var(--topB) - var(--shopH) - 180px)}
+
+/* sideways: the shop is a column on the right, everything else keeps clear of it */
+body.side #top{padding-top:calc(5px + var(--st));gap:8px}body.side .ring{width:36px;height:36px;font-size:16px}body.side .tlt b{font-size:14.5px}body.side #actT{font-size:12px}body.side .ib{width:36px;height:36px;font-size:17px}body.side .tc{height:33px}
+body.side #traits{top:calc(var(--topB) + 6px);bottom:54px;flex-wrap:wrap;gap:2px 8px;align-content:flex-start}body.side .tr8{gap:4px;min-height:29px;font-size:14px}body.side .tr8 .hx{--z:25px}body.side .tr8 .tx{display:none}body.side .tr8 .n{display:inline}
+body.side #waveP{left:calc((100% - var(--shopW))/2 + 14px);height:30px;max-width:calc(100% - var(--shopW) - 150px)}
+body.side #tools{bottom:calc(8px + var(--sb))}body.side #acts{right:calc(var(--shopW) + 12px);bottom:calc(7px + var(--sb))}
+body.side #info,body.side #traitP{left:auto;right:calc(var(--shopW) + 8px);top:calc(var(--topB) + 6px);bottom:calc(8px + var(--sb));width:min(340px,48vw);max-height:none}body.side #traitP{right:auto;left:max(70px,calc(var(--sl) + 62px))}
+@media (max-width:700px){body.side .sheet>.ph.pic{padding-left:100px;padding-right:48px}body.side .sheet>.ph.pic>canvas{width:102px;height:102px}body.side .sheet>.ph h3{font-size:19px;font-stretch:80%}}
+body.side #dmgP{right:calc(var(--shopW) + 8px);top:calc(var(--topB) + 42px);bottom:auto;max-height:calc(100% - var(--topB) - 102px)}body.side #dmgP.rel{left:auto;width:min(360px,50vw);top:calc(var(--topB) + 6px);max-height:calc(100% - var(--topB) - 14px)}
+body.side #hint{left:calc((100% - var(--shopW) - 420px)/2);right:auto;width:420px;max-width:calc(100% - var(--shopW) - 90px);top:calc(var(--topB) + 42px);margin:0}@media (max-width:700px){body.side #hint{left:74px}}
+/* a computer or a tablet: room for the names of the traits, panels keep to the right */
+@media (min-width:900px) and (min-height:481px){body:not(.port) #info,body:not(.port) #traitP,body:not(.port) #dmgP.rel{left:auto;right:16px;width:360px;top:calc(var(--topB) + 12px);bottom:auto;max-height:calc(100% - var(--topB) - var(--shopH) - 40px)}body:not(.port) #traitP{right:auto;left:210px}body:not(.port) #dmgP{top:calc(var(--topB) + 12px);right:16px}}

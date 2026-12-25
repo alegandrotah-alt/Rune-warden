@@ -19,7 +19,7 @@ function cellOf(x,y){let best=null,bd=1e9;const r0=Math.round((y-T/2)/RS);for(le
 function hexPathS(g,c,r,k,lift){const x=hx(c,r),y=hy(r),R_=HR*(k||1);g.beginPath();for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180,p=scr(x+Math.cos(a)*R_,y+Math.sin(a)*R_);i?g.lineTo(p[0],p[1]-(lift||0)):g.moveTo(p[0],p[1]-(lift||0))}g.closePath()}
 function hexPath(g,c,r,k,lift){const x=hx(c,r),y=hy(r),R_=HR*(k||1);g.beginPath();for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180,px=sx(x+Math.cos(a)*R_),py=sy(y+Math.sin(a)*R_)-(lift||0);i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath()}
 const cv=$('cv'),ctx=cv&&cv.getContext?cv.getContext('2d',{alpha:false}):null; // opaque: the board always covers it, so the browser need not blend it with the page
-let W=0,H=0,DPR=1,VIEW={s:1,ox:0,oy:0,px:0,py:0},VB={s:1,ox:0,oy:0,px:0,py:0},ZM={z:0,x:0,y:0},ROT=0,FB={l:0,r:0,b:0};
+let CVNEW=1,W=0,H=0,DPR=1,VIEW={s:1,ox:0,oy:0,px:0,py:0},VB={s:1,ox:0,oy:0,px:0,py:0},ZM={z:0,x:0,y:0},ROT=0,FB={l:0,r:0,b:0};
 let SET={music:.6,sfx:.7,shake:1,nums:1,quality:'auto',speedPref:1,fps:false,cine:1};
 try{const m=JSON.parse(localStorage.getItem('runewarden-settings')||'null');if(m)Object.assign(SET,m)}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('runewarden-settings',JSON.stringify(SET))}catch(e){}};
@@ -34,25 +34,31 @@ const PERF={low:false,acc:0,n:0};let FPSV=60;
 // sx/sy map field x/y into "layout space"; in landscape that is the screen. In portrait, ground art (hexes, rings, roads) is drawn
 // in layout space through gnd(), which swaps the axes; anything that stands upright (sprites, text, bars) uses scr() for its
 // anchor and is drawn with upr(), so it never turns sideways.
-function resize(){if(!cv)return;W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;DPR=Math.min(LQ()?1:2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
-  const rot=H>W*1.05?1:0;if(rot!==ROT){ROT=rot;ZM.z=0;if(typeof document!=='undefined'&&document.body)document.body.classList.toggle('port',!!ROT)}
+function resize(){if(!cv)return;W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;DPR=Math.min(LQ()?1:2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);CVNEW=1;
+  const rot=H>W*1.05?1:0;if(rot!==ROT){ROT=rot;ZM.z=0;ZM.u=0;if(typeof document!=='undefined'&&document.body)document.body.classList.toggle('port',!!ROT)}
   // a phone held sideways: the shop moves to a column on the right, so the board gets the full height and nothing lies on top of it
   const sd=!ROT&&H<=480;if(typeof document!=='undefined'&&document.body&&document.body.classList.contains('side')!==sd)document.body.classList.toggle('side',sd);
   if(typeof measure==='function')measure();
+  // behind the menu the island hangs free: upright between the title and the buttons, sideways on the right half of the screen
+  if(UI.menu){const nw=ROT?FH+T*1.1:FW+T*3,nh=ROT?(FW+T*1.6)*VY+T*3.7:FH*VY+T*1.55,a=ROT?{x:-W*.04,y:H*.15,w:W*1.08,h:H*.52}:{x:W*.37,y:H*.12,w:W*.6,h:H*.8},s=Math.min(a.w/nw,a.h/nh);VB.s=s;
+    if(ROT){VB.ox=VB.oy=0;VB.px=a.x+(a.w-nw*s)/2+T*.6*s;VB.py=a.y+(a.h-nh*s)/2+T*.95*VY*s}else{VB.px=VB.py=0;VB.ox=a.x+(a.w-nw*s)/2+T*1.15*s;VB.oy=a.y+(a.h-nh*s)/2+T*.5*s}
+    FB={l:0,r:W,b:H+400};ZM.z=1;ZM.x=ZM.y=0;applyZoom();ZM.z=0;if(typeof bgDirty!=='undefined')bgDirty=1;return}
   if(ROT){// portrait: the field fills the width; the spawn sits above it, the keep and the bench strip below
     const top=(UI.topH||80)+4,bot=(UI.shopH||120)+4,availW=W-12,availH=H-top-bot-4;
-    const nw=FH+T*1.1,nh=(FW+T*1.6)*VY+T*3.7,s=Math.min(availW/nw,availH/nh);VB.s=s;VB.ox=VB.oy=0;VB.px=6+(availW-nw*s)/2+T*.6*s;VB.py=top+(availH-nh*s)/2+T*.95*VY*s;
+    const nw=FH+T*1.1,nh=(FW+T*1.6)*VY+T*4,s=Math.min(availW/nw,availH/nh);VB.s=s;VB.ox=VB.oy=0;VB.px=6+(availW-nw*s)/2+T*.6*s;VB.py=top+(availH-nh*s)/2+T*.95*VY*s;
     FB={l:VB.px-T*.1*s,r:VB.px+(FH+T*.1)*s,b:VB.py+(FW+T*.62)*s*VY+T*1.3*s}}
   else{// fit the field (plus room for the keep, the spawn portal and the bench strip) between the top bar and the shop
     const short=H<=430,top=short?38:46,bot=(sd?0:UI.shopH||120)+4,side=short||W<700?62:176,availW=W-side-16-(sd?UI.shopW||150:0),availH=H-top-bot-4;
-    const nw=FW+T*3,nh=FH*VY+T*1.55,s=Math.min(availW/nw,availH/nh);VB.s=s;VB.ox=side+8+(availW-nw*s)/2+T*1.15*s;VB.oy=top+(availH-nh*s)/2+T*.5*s;VB.px=VB.py=0;
+    const nw=FW+T*3,nh=FH*VY+T*(sd?3:1.55),s=Math.min(availW/nw,availH/nh);VB.s=s;VB.ox=side+8+(availW-nw*s)/2+T*1.15*s;VB.oy=top+(availH-nh*s)/2+T*.5*s;VB.px=VB.py=0;
     FB={l:VB.ox-T*.1*s,r:VB.ox+(FW+T*.1)*s,b:VB.oy+FH*s*VY}}
   // phones start zoomed in so heroes are big; the zoom button shows the whole board
-  if(!(ZM.z>0)){ZM.z=defZoom();ZM.x=ZM.y=0;centreZoom()}applyZoom();
+  // (until the player moves the view it follows the layout: a taller shop pushes the castle up instead of covering its health)
+  if(!(ZM.z>0)||!ZM.u){if(!(ZM.z>0))ZM.z=defZoom();ZM.x=ZM.y=0;centreZoom()}applyZoom();
+  if(ROT&&typeof bottomLayout==='function'&&typeof R!=='undefined'&&R&&typeof document!=='undefined'&&document.documentElement){const B=bottomLayout(),q=document.documentElement.style;q.setProperty('--acX',Math.round((B.L+B.rackW+B.Rr-B.runeW)/2)+'px');q.setProperty('--acY',Math.round(B.iy)+'px')}
   if(typeof bgDirty!=='undefined')bgDirty=1}
 // (the zoom is remembered per layout: upright phones start zoomed in, sideways shows the whole board)
 const defZoom=()=>clamp(ROT?SET.zoom||(Math.min(W,H)<=500?1.3:1):SET.zoomL||1,1,ZMAX);
-function keepZoom(){SET[ROT?'zoom':'zoomL']=ZM.z;saveSet()}
+function keepZoom(){ZM.u=1;SET[ROT?'zoom':'zoomL']=ZM.z;saveSet()}
 const ZMAX=2.4;
 const sx=x=>VIEW.ox+x*VIEW.s,sy=y=>VIEW.oy+y*VIEW.s*VY,ss=v=>v*VIEW.s;
 // field point -> screen point, in either layout
@@ -78,9 +84,9 @@ function zoomAt(mx,my,z){const w=unscr(mx,my);ZM.z=clamp(z,1,ZMAX);const s=VB.s*
 // start a zoomed view on the part of the field nearest the keep
 function centreZoom(){if(ZM.z<=1)return;const z=ZM.z;ZM.z=1;applyZoom();const c=scr(FW*.55,FH/2);zoomAt(c[0],c[1],z);
   // upright: keep the castle in view just above the bench; the far end of the road scrolls under the top bar
-  if(ROT){const kb=scr(FW+T*.62,FH/2)[1]+ss(T*1.3);ZM.y+=FB.b-kb;applyZoom()}}
-function panBy(dx,dy){if(ZM.z<=1)return;ZM.x+=dx;ZM.y+=dy;applyZoom()}
-const UI={shopH:150,topH:80,shopW:0};
+  if(ROT){const kb=scr(FW+T*.62,FH/2)[1]+ss(T*1.3)+13;ZM.y+=FB.b-kb;applyZoom()}}
+function panBy(dx,dy){if(ZM.z<=1)return;ZM.u=1;ZM.x+=dx;ZM.y+=dy;applyZoom()}
+const UI={shopH:150,topH:80,shopW:0,topB:80,menu:0};
 // ---------- sprite sheets rendered offline from CC0 3D models (gfx/) ----------
 const SPR={img:{},st:{},cache:{}};
 function sheet(name){const s=SPR.st[name];if(s===1)return SPR.img[name];if(s!==undefined)return null;if(typeof Image==='undefined'||!document.createElement){SPR.st[name]=-1;return null}

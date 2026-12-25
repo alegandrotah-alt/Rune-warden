@@ -56,7 +56,7 @@ function monTick(m,dt){
   const D=MON[m.k];
   if(D.final)finalTick(m,dt);
   else if(m.boss&&D.sig)bossTick(m,dt,D.sig);
-  if(!D.final&&m.boss&&!m.rifted&&m.hp<m.max*.5&&!R.endless){m.rifted=1;openRift(1+R.act,R.act>=2?1:0);banner(D.n.toUpperCase()+' TEARS A BREACH','#d6a8ff')}
+  if(!D.final&&m.boss&&!m.rifted&&m.hp<m.max*.5&&!R.endless){m.rifted=1;openRift(1+R.act,R.act>=2?1:0);banner(D.n+' tears a breach','#d6a8ff')}
   if(D.beh==='phase'){m.phT-=dt;if(m.phT<=0){m.phased=!m.phased;m.phT=m.phased?1.2:3.5}}
   if(m.dreadT>0)m.dreadT-=dt;if(m.revT>0)m.revT-=dt;if(m.markT>0)m.markT-=dt;const duel=spellMon(m,dt);
   if(frenzy()){m.sleepT=0;m.charmT=0;m.stunT=0;m.rootT=0;m.slowP=1}
@@ -88,7 +88,7 @@ function monTick(m,dt){
   else m.held=0;
   if(!m.fly&&m.c>=0&&R.field.ter){const t=R.field.ter[m.r*COLS+m.c];if(t===2)sp*=has('quagmire')?(rush?.65:.4):(rush?.8:.65);else if(t===3){dealRaw(m,m.max*(m.boss?.002:.014)*(has('bramble')?3:1)*dt,null,1);if(Math.random()<dt*2)fx({k:'thorn',x:m.x,y:m.y,dur:.35})}}
   if(m.gale>0){m.gale-=dt;sp*=1.5}if(m.toadT>0)sp*=.45;
-  if(frenzy()){sp*=1.6;if(!B.frz){B.frz=1;banner('FRENZY','#ff8a5a')}}
+  if(frenzy()){sp*=1.6;if(!B.frz){B.frz=1;banner('Frenzy','#ff8a5a')}}
   let tx,ty;
   if(m.fly){tx=FW+T;ty=FH/2}
   else{const cl=m.x<T*.15?null:cellOf(m.x,m.y);
@@ -132,7 +132,7 @@ function portalSplit(m,p,pi){
   p.flash=.4;fx({k:'ring',x:hx(p.c,p.r),y:hy(p.r),r:T*.7,col:'#c07aff',dur:.4});if(Math.random()<.4)sfx('zap',.25,1.3)}
 // a boss that reaches the keep does not vanish: it stays at the gate and batters the keep (five blows) before it smashes through
 function siege(m,dt){const K=keepPos(),L=mods().leak;m.x=FW-T*.15;m.y+=(K.y-m.y)*Math.min(1,dt*2);m.face=1;
-  if(!m.siege){m.siege=1;m.siegeT=2.5;m.blows=0;const d=Math.ceil(m.w*.5*L);R.hp-=d;R.b.leaked+=m.w;R.stats.leaks+=m.w;R.leakAct+=m.w;R.lastLeak=m.k;R.lastGr=0;shake(14);sfx('lost',.5);flash(.4);banner('THE KEEP IS UNDER SIEGE','#ff5a5a');floatText(FW+T*.2,m.y,'-'+d,'#ff5a5a',1.3);return}
+  if(!m.siege){m.siege=1;m.siegeT=2.5;m.blows=0;const d=Math.ceil(m.w*.5*L);R.hp-=d;R.b.leaked+=m.w;R.stats.leaks+=m.w;R.leakAct+=m.w;R.lastLeak=m.k;R.lastGr=0;shake(14);sfx('lost',.5);flash(.4);banner('The keep is under siege','#ff5a5a');floatText(FW+T*.2,m.y,'-'+d,'#ff5a5a',1.3);return}
   m.siegeT-=dt*(frenzy()?1.6:1);if(m.siegeT<=0){m.siegeT=2.5;const d=Math.max(2,Math.ceil(m.w*.2*L));R.hp-=d;if(++m.blows>=5){m.hp=0;m.dead=1;floatText(FW+T*.2,K.y-T,'Broke through','#ff8a7a',1.1)}m.lunge=.3;m.atkA=.36;shake(8);sfx('boomBig',.4,.7);fx({k:'ring',x:K.x-T*.3,y:K.y,r:T*.9,col:'#ff5a5a',dur:.5});floatText(FW+T*.2,K.y-T*.6,'-'+d,'#ff5a5a',1.1)}}
 function leak(m){if(omenLeak(m))return;R.lastLeak=m.k;R.lastGr=m.gr?1:0;if(MON[m.k].final){R.devHp=m.hp/m.max;}m.hp=0;m.dead=1;R.hp-=m.w*mods().leak;R.b.leaked+=m.w;R.stats.leaks+=m.w;R.leakAct+=m.w;shake(m.boss?14:5);sfx('lost',.5);floatText(FW+T*.2,m.y,'-'+m.w,'#ff5a5a',1)}
 // ---------- poison: stacks that eat a share of the hero's damage every second ----------
@@ -151,7 +151,7 @@ function hit(m,amt,src,opt){
   if(isD('morrow')&&opt.crit&&D&&(tr.includes('shadow')||tr.includes('assassin'))&&!m.boss&&m.hp-amt<m.max*.2)amt=Math.max(amt,m.hp+1);
   if(src&&!opt.spell&&D.fl){const F=D.fl.k,uc=MON[m.k].final?.2:m.boss?.4:1;if(F==='hamstring'){m.slowT=Math.max(m.slowT,2);m.slowP=Math.min(m.slowP,.65)}if(F==='bulwark')m.stunT=Math.max(m.stunT,.5*uc);if(F==='sleep'&&src.ac%4===0&&!(m.sleepT>0)){m.sleepT=2.5*uc;m.sleepHp=m.hp;fx({k:'zz',x:m.x,y:m.y,dur:1})}}
   // Shadow: more damage below half health; anything but a boss under the line is executed, and the executioner strikes again at once
-  if(src&&tr.includes('shadow')&&tier('shadow')>=0){const t=tier('shadow');if(m.hp<m.max/2)amt*=1+TV.shBonus[t];if(!m.boss&&!m.cap&&m.hp-amt<m.max*TV.shExec[t]){ex=1;src.cd=0;R.cnt.exe=(R.cnt.exe||0)+1;if(R.cnt.exe>=100)award('exe100');if(TXT.length<16&&Math.random()<.45)floatText(m.x,m.y-T*.8,'EXECUTED','#b48cff',.8)}}
+  if(src&&tr.includes('shadow')&&tier('shadow')>=0){const t=tier('shadow');if(m.hp<m.max/2)amt*=1+TV.shBonus[t];if(!m.boss&&!m.cap&&m.hp-amt<m.max*TV.shExec[t]){ex=1;src.cd=0;R.cnt.exe=(R.cnt.exe||0)+1;if(R.cnt.exe>=100)award('exe100');if(TXT.length<16&&Math.random()<.45)floatText(m.x,m.y-T*.8,'Executed','#b48cff',.8)}}
   // Assassins hunt the big ones
   if(src&&tr.includes('assassin')&&tier('assassin')>=0&&(m.elite||m.boss))amt*=1+TV.asBig[tier('assassin')];
   if(hasU('oath')&&isHeld(m))amt*=1.25;
@@ -172,7 +172,7 @@ function hit(m,amt,src,opt){
   if(src&&affd(m,'thorns')&&!opt.spell&&d>0&&R.b)hurtHero(src,Math.min(d*.1,mDmg(m)*.6),null);
   return d}
 function dealRaw(m,amt,src,dot,opt){
-  if(m.hp<=0||!(amt>0))return 0;if(m.dreadT>0)amt*=1.2;if(m.markT>0)amt*=1.25;if(R.b&&R.b.wards&&R.b.wards.length&&!affd(m,'ward'))for(const w of R.b.wards)if(w.hp>0&&Math.hypot(w.x-m.x,w.y-m.y)<T*1.9){amt*=.75;break}if(m.gate&&has('wardstone'))amt*=1.12;if(m.shellT>0){if(!m.capMsg){m.capMsg=.6;floatText(m.x,m.y-T*1.6,'IMMUNE','#c07aff',1)}return 0}if(m.cap){const a=Math.min(amt,m.capLeft);if(a<amt&&!m.capMsg){m.capMsg=.6;floatText(m.x,m.y-T*1.6,'INVINCIBLE','#c07aff',1)}amt=a;m.capLeft-=a;if(!(amt>0))return 0}
+  if(m.hp<=0||!(amt>0))return 0;if(m.dreadT>0)amt*=1.2;if(m.markT>0)amt*=1.25;if(R.b&&R.b.wards&&R.b.wards.length&&!affd(m,'ward'))for(const w of R.b.wards)if(w.hp>0&&Math.hypot(w.x-m.x,w.y-m.y)<T*1.9){amt*=.75;break}if(m.gate&&has('wardstone'))amt*=1.12;if(m.shellT>0){if(!m.capMsg){m.capMsg=.6;floatText(m.x,m.y-T*1.6,'Immune','#c07aff',1)}return 0}if(m.cap){const a=Math.min(amt,m.capLeft);if(a<amt&&!m.capMsg){m.capMsg=.6;floatText(m.x,m.y-T*1.6,'Invincible','#c07aff',1)}amt=a;m.capLeft-=a;if(!(amt>0))return 0}
   if(m.sleepT>0&&m.sleepHp-m.hp+amt>m.max*.1)m.sleepT=0;if(m.sh>0){const a=Math.min(m.sh,amt);m.sh-=a;amt-=a;if(!(amt>0))return 0}const d=Math.min(m.hp,amt);if(src)src.wd=(src.wd||0)+d;m.hp-=amt;R.stats.dmg+=d;if(!dot)m.hitT=.12;
   if(!dot&&SET.nums&&TXT.length<18&&(opt&&(opt.crit||opt.mult>1)||opt&&opt.big&&Math.random()<.5||Math.random()<.06))floatText(m.x,m.y-T*.6,fmt(amt),opt&&opt.crit?'#ffd76a':opt&&opt.mult>1?'#c9a8ff':'#ffffff',opt&&opt.crit||opt&&opt.mult>1?1.15:.85);
   if(m.hp>0&&has('reaper')&&!m.boss&&m.hp<m.max*.12&&src&&HEROES[src.k]&&(styleOf(src.k)==='swipe'||styleOf(src.k)==='aura'))m.hp=0;
@@ -181,7 +181,7 @@ function kill(m,src,opt){
   m.dead=1;R.stats.kills++;R.b.kills++;if(m.elite||m.boss)R.cnt.big=(R.cnt.big||0)+1;comboKill(m);META.kills=(META.kills||0)+1;if(m.elite)META.elk=(META.elk||0)+1;if(m.aff2)award('twins');if(m.k==='herald')award('herald');
   if(isD('grakka')&&src&&HEROES[src.k]&&(heroTr(src,'assassin')||heroTr(src,'bruiser')))healHero(src,src.hpMax*.05);
   // Assassin trophies: elites and bosses an Assassin finishes
-  if(src&&HEROES[src.k]&&(m.elite||m.boss)&&!m.child&&heroTr(src,'assassin')&&tier('assassin')>=0&&(R.cnt.troph||0)<TROPHY_MAX){R.cnt.troph=(R.cnt.troph||0)+1;floatText(m.x,m.y-T*1.25,'TROPHY '+R.cnt.troph,'#ff8aa8',1.05);if(R.cnt.troph>=10)award('troph10')}
+  if(src&&HEROES[src.k]&&(m.elite||m.boss)&&!m.child&&heroTr(src,'assassin')&&tier('assassin')>=0&&(R.cnt.troph||0)<TROPHY_MAX){R.cnt.troph=(R.cnt.troph||0)+1;floatText(m.x,m.y-T*1.25,'Trophy '+R.cnt.troph,'#ff8aa8',1.05);if(R.cnt.troph>=10)award('troph10')}
   // the Headhunter's Girdle: the killer of an elite takes its twists for the rest of the fight
   if(hasU('headhunter')&&m.elite&&src&&HEROES[src.k]&&R.board.includes(src)){const tw=[m.aff,m.aff2].filter(Boolean);if(tw.length){src.hh=(src.hh||[]).concat(tw);floatText(m.x,m.y-T*1.5,'Twist stolen: '+tw.map(a=>AFFIX[a].n).join(', '),UCOL,1.05)}}
   // the Shattered Heart: the dead burst on their neighbours (the burst itself does not set off more bursts)
@@ -197,7 +197,7 @@ function kill(m,src,opt){
   if(g>0){R.goldFrac+=g;const w=Math.floor(R.goldFrac);if(w>0){R.goldFrac-=w;R.gold+=w;floatText(m.x,m.y-T*.9,'+'+w+'g','#ffcf2e',1);sfx('coin',.35,1+Math.random()*.2)}}
   if(m.gr)grudgeSlain(m);
   if(m.lord)lordDown(m);
-  else if(m.boss){R.stones.push(kindStone(2));banner('BOSS DEFEATED','#ffd76a');shake(16);sfx('boomBig',.8);dropItem(rndS(COMPS),m.x,m.y);dropItem(rndS(COMPS),m.x,m.y)}
+  else if(m.boss){R.stones.push(kindStone(2));banner('Boss defeated','#ffd76a');shake(16);sfx('boomBig',.8);dropItem(rndS(COMPS),m.x,m.y);dropItem(rndS(COMPS),m.x,m.y)}
   else if(m.elite&&!m.child&&!(m.portals>0)&&R.b.drops<3){R.b.drops++;dropItem(rndS(COMPS),m.x,m.y)}
   // the plague spreads from the dead
   if(m.psn&&tier('plague')>=1&&m.psn.n>1){const n=tier('plague')>=3?m.psn.n:Math.ceil(m.psn.n/2);for(const o of R.b.mons)if(o!==m&&o.hp>0&&Math.hypot(o.x-m.x,o.y-m.y)<T*1.5)poison(o,m.psn.src,n);fx({k:'ring',x:m.x,y:m.y,r:T*1.5,col:'#a6e04a',dur:.35})}
@@ -259,7 +259,7 @@ function attune(q,k){
 function shotMarks(m,q){if(m.hp<=0)return;if(q.burn&&m.dots.length<6)m.dots.push({dps:m.max*(m.boss?.01:.03),t:4,src:q.src});if(q.chill&&!frenzy()&&!affd(m,'jugg')){m.slowT=Math.max(m.slowT,2.5);m.slowP=Math.min(m.slowP,.6)}}
 // ---------- combo: kills in quick succession build a streak; every 20th pays a coin ----------
 function comboKill(m){const B=R.b;if(!B||m.child)return;B.combo=(B.comboT>0?B.combo||0:0)+1;B.comboT=2.6;B.comboP=1;if(B.combo>(R.stats.combo||0))R.stats.combo=B.combo;if(B.combo>=40)award('combo40');if(B.combo>=4)sfx('click',.16,1+Math.min(1.4,B.combo*.035));
-  if(B.combo%(isO('locusts')?8:20)===0){R.gold+=1;floatText(m.x,m.y-T*1.3,B.combo+' COMBO  +1g','#ffcf2e',1.25);sfx('coin',.5,1.5)}}
+  if(B.combo%(isO('locusts')?8:20)===0){R.gold+=1;floatText(m.x,m.y-T*1.3,B.combo+' in a row: +1 gold','#ffcf2e',1.25);sfx('coin',.5,1.5)}}
 // runes a straight line crosses (for lines and beams)
 function lineMult(x0,y0,x1,y1,extra){let m=1,mask=0;const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/(T/4));for(let i=0;i<=n;i++){const cl=cellOf(lerp(x0,x1,i/n),lerp(y0,y1,i/n));if(!cl)continue;const ru=runeAt(cl[0],cl[1]);if(ru){const k=R.field.runes.indexOf(ru);if(!(mask>>k&1)){mask|=1<<k;m*=runeMul(ru)+(extra||0);ru.flash=.3}}}return m}
 function chainBolt(h,from,first,dmg,n,col,o){let cur=first,done=new Set();for(let i=0;i<n&&cur;i++){done.add(cur);hit(cur,dmg,h,Object.assign({chainHit:1},o||{}));fx({k:'bolt',x:from.x,y:from.y,x1:cur.x,y1:cur.y,dur:.25,col});from={x:cur.x,y:cur.y};let nb=null,nd=T*2.5;for(const m of R.b.mons){if(m.hp<=0||m.charmT>0||done.has(m))continue;const d=Math.hypot(m.x-cur.x,m.y-cur.y);if(d<nd){nd=d;nb=m}}cur=nb}}
@@ -276,7 +276,7 @@ function usePower(){const B=R.b,d=DY();if(R.phase!=='wave'||!B||B.pw||!d)return 
   if(k==='iron'){B.ironT=4;for(const h of R.board)if(heroUp(h)){const p=heroPos(h);fx({k:'ring',x:p.x,y:p.y,r:T*.6,col:d.col,dur:.5})}}
   if(k==='hunt'){B.huntT=5;for(const h of R.board)if(heroUp(h)&&(HEROES[h.k].tr.includes('marksman')||HEROES[h.k].tr.includes('beast'))){const p=heroPos(h);fx({k:'cast',x:p.x,y:p.y,dur:.5,col:d.col})}}
   if(k==='lust'){B.lustT=6;for(const h of R.board)if(heroUp(h)){healHero(h,h.hpMax*.3);const p=heroPos(h);fx({k:'cast',x:p.x,y:p.y,dur:.5,col:d.col})}}
-  banner(P.n.toUpperCase(),d.col);sfx('level',.7,.8);if(DOM)uiPower();return true}
+  banner(P.n,d.col);sfx('level',.7,.8);if(DOM)uiPower();return true}
 // echoes run on the game clock so they respect pause and speed
 const LATER=[];function setTimeoutSafe(f,ms){LATER.push({f,t:ms/1000})}
 function battleTick(dt){
@@ -344,14 +344,14 @@ function finalTick(m,dt){const B=R.b;m.capT-=dt;if(m.capT<=0){m.capT=1;m.capLeft
     for(const h of R.board)if(heroUp(h))hurtHero(h,h.hpMax*p,null);fx({k:'ring',x:m.x,y:m.y,r:FW*.7,col:'#c07aff',dur:.8});shake(6);sfx('boomBig',.5,.6);floatText(m.x,m.y-T*1.8,`Beat of Death ${Math.round(p*100)}%`,'#c07aff',1.1)}
   // the Maw: seizes the hero doing the most damage and drains it
   if(m.phase>=1){m.mawT=(m.mawT??4)-dt;if(m.mawT<=0){m.mawT=m.phase>=3?6:9;const t=R.board.filter(h=>heroUp(h)&&!(h.seizT>0)).sort((a,b)=>(b.wd||0)-(a.wd||0))[0];
-    if(t){t.seizT=3.5;hurtHero(t,t.hpMax*.3,null);const p=heroPos(t);fx({k:'mbolt',x:m.x,y:m.y-T,x1:p.x,y1:p.y,dur:.6,col:'#c07aff'});fx({k:'ring',x:p.x,y:p.y,r:T*.8,col:'#c07aff',dur:.6});floatText(p.x,p.y-T,'SEIZED','#d6a8ff',1)}}}
+    if(t){t.seizT=3.5;hurtHero(t,t.hpMax*.3,null);const p=heroPos(t);fx({k:'mbolt',x:m.x,y:m.y-T,x1:p.x,y1:p.y,dur:.6,col:'#c07aff'});fx({k:'ring',x:p.x,y:p.y,r:T*.8,col:'#c07aff',dur:.6});floatText(p.x,p.y-T,'Seized','#d6a8ff',1)}}}
   // Rune Hunger: eats a rune stone off the field and grows stronger
   if(m.phase>=2){m.runeT=(m.runeT??3)-dt;if(m.runeT<=0){m.runeT=10;const ru=R.field.runes.filter(q=>q.v>0).sort((a,b)=>b.v-a.v)[0];
-    if(ru){ru.v--;ru.flash=1;if(ru.v<=0)R.field.runes.splice(R.field.runes.indexOf(ru),1);m.hp=Math.min(m.max,m.hp+m.max*.02);fx({k:'mbolt',x:m.x,y:m.y-T,x1:hx(ru.c,ru.r),y1:hy(ru.r),dur:.5,col:'#c07aff'});floatText(hx(ru.c,ru.r),hy(ru.r)-T*.5,'DEVOURED','#d6a8ff',1)}}}
+    if(ru){ru.v--;ru.flash=1;if(ru.v<=0)R.field.runes.splice(R.field.runes.indexOf(ru),1);m.hp=Math.min(m.max,m.hp+m.max*.02);fx({k:'mbolt',x:m.x,y:m.y-T,x1:hx(ru.c,ru.r),y1:hy(ru.r),dur:.5,col:'#c07aff'});floatText(hx(ru.c,ru.r),hy(ru.r)-T*.5,'Devoured','#d6a8ff',1)}}}
   // Rifts: in its last phases it tears holes in the field that spill monsters
   if(m.phase>=2){m.riftT=(m.riftT??2)-dt;if(m.riftT<=0){m.riftT=m.phase>=3?7:10;if(typeof openRift==='function')openRift(m.phase>=3?2:1,1)}}
   const ph=m.hp<m.max*.25?3:m.hp<m.max*.5?2:m.hp<m.max*.75?1:0;
   if(ph>m.phase){m.phase=ph;m.cap=0;m.shellT=DEV.shell;m.hp=Math.min(m.max,m.hp+m.max*.03);
-    banner(['','THE DEVOURER HUNGERS','THE DEVOURER FEASTS ON RUNES','THE DEVOURER UNMAKES THE WORLD'][ph],'#c07aff');shake(12);floatText(m.x,m.y-T*2.2,'SHELL: IMMUNE','#d6a8ff',1.4);
+    banner(['','The Devourer hungers','The Devourer feasts on runes','The Devourer unmakes the world'][ph],'#c07aff');shake(12);floatText(m.x,m.y-T*2.2,'Shell: immune','#d6a8ff',1.4);
     if(ph>=3)m.sp*=1.25;
     for(let i=0;i<2+ph*2;i++){const e=spawnMon(rndS(actD(R.act).roster),i<ph?1:0);if(e.elite&&!e.aff)e.aff=pickAff(e.k)}}}

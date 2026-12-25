@@ -18,4 +18,4 @@ function grudgeQ(q){const G=grudge();if(!G||!grudgeHere()||q.some(e=>e.gr))retur
 function grudgeMon(m){const G=grudge();if(!G)return;m.gr=1;m.elite=true;m.sz=(MON[m.k].sz||1)*1.35;m.max*=6*(1.15+.25*G.kills);m.hp=m.max;m.w*=4;m.bounty=5;m.sp*=.85;[m.aff,m.aff2,m.aff3]=G.aff;
   for(const a of G.aff){if(a==='swift')m.sp*=1.4;if(a==='shield')m.sh=m.max*.35}
   if(!R.b.intro){R.b.intro={k:m.k,t:0,dur:2.8,gr:1};shake(10);sfx('elite',.9,.7)}}
-function grudgeSlain(m){const G=grudge();if(!G)return;const gems=10+8*G.kills;META.gems+=gems;META.slain=(META.slain||0)+1;R.grDone=1;R.gold+=8;dropItem(randomFinished(),m.x,m.y);banner(`${G.n.toUpperCase()} IS AVENGED`,'#ffd76a');floatText(m.x,m.y-T*1.5,`+${gems} gems  +8 gold`,'#8affc8',1.3);shake(12);hitStop(.16);META.grudge=null;saveMeta();award('grudge1')}
+function grudgeSlain(m){const G=grudge();if(!G)return;const gems=10+8*G.kills;META.gems+=gems;META.slain=(META.slain||0)+1;R.grDone=1;R.gold+=8;dropItem(randomFinished(),m.x,m.y);banner(`${G.n} is slain`,'#ffd76a');floatText(m.x,m.y-T*1.5,`+${gems} gems  +8 gold`,'#8affc8',1.3);shake(12);hitStop(.16);META.grudge=null;saveMeta();award('grudge1')}

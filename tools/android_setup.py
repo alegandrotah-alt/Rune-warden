@@ -8,11 +8,11 @@ AND = os.path.join(ROOT, 'android', 'app')
 RES = os.path.join(AND, 'src', 'main', 'res')
 ART = os.path.join(ROOT, 'art')
 PKG = 'com.runewarden.game'
-BG = '#0D0A08'
+BG = '#3B1668'
 
 icon = Image.open(os.path.join(ART, 'icon.png')).convert('RGBA')
 fg = Image.open(os.path.join(ART, 'icon_foreground.png')).convert('RGBA')
-splash = Image.open(os.path.join(ART, 'splash.png')).convert('RGB')
+splash = Image.open(os.path.join(ART, 'splash.jpg')).convert('RGB')
 
 def round_mask(im):
     m = Image.new('L', im.size, 0)
@@ -34,13 +34,14 @@ os.makedirs(vals, exist_ok=True)
 open(os.path.join(vals, 'ic_launcher_background.xml'), 'w').write(
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">%s</color>\n</resources>\n' % BG)
 
-# splash images: cover-crop the artwork into every size the template ships
+# splash images: cover-crop the artwork into every size the template ships (WebP: the soft sky would be megabytes as PNG)
 for p in glob.glob(os.path.join(RES, 'drawable*', 'splash.png')):
     w, h = Image.open(p).size
     s = max(w / splash.width, h / splash.height)
     im = splash.resize((max(w, round(splash.width * s)), max(h, round(splash.height * s))), Image.LANCZOS)
     l, t = (im.width - w) // 2, (im.height - h) // 2
-    im.crop((l, t, l + w, t + h)).save(p)
+    im.crop((l, t, l + w, t + h)).save(p[:-4] + '.webp', quality=92, method=6)
+    os.remove(p)
 
 # the game lays itself out for portrait or landscape: follow the sensor (and the user's rotation lock)
 man = os.path.join(AND, 'src', 'main', 'AndroidManifest.xml')
