@@ -6,7 +6,11 @@ A fantasy roguelite tower defense for phones held either way: sideways, monsters
 
 - A 16×10 hex board in the style of auto-battlers; fielded heroes stand on raised plinths and are the maze. Portrait and landscape layouts switch as you turn the phone; zoom in and out with the − / + buttons, pinch or double-tap.
 - The field is a floating island that changes shape every act (oval, twin isles, crescent, ring); spend gold between fights to raise more land at its edge, and the land you raise makes later islands bigger. Only rifts float in the sky: build your island out to one and it opens as a new gate that sends more monsters every fight (tiers I to III, further out is harder) and pays for every fight won without a leak: gold, item parts from champions, star points, and rift shards.
-- Rift shards forge unique artifacts that bend a rule and make a build possible: crossovers that let two traits count as each other, a girdle that steals an elite's twist, a maul that turns every 4th attack into a spell, a banner for heroes with no trait, a fang that grows with every open rift. Carry three; danger is the only way to get them.
+- 20 omens: every act has its own sky that bends the rules until its boss falls. Under the Blood Moon the dead rise once more, in a Gold Rush gold only comes from kills, under the Quiet nobody can cast, with the shop shuttered you draft your team, on a Crumbling Isle the rim falls away after every floor. Act I's omen is fate; after each act boss you pick one of three.
+- 51 hero abilities, no two alike: briars that grow on the road, a toad curse, duels, clockwork turrets, a spirit herd that charges up the road, a storm cloud, monsters thrown at each other, graves emptied for shades.
+- 26 bonds between heroes: put Master and Squire, the Coven or Old Enemies on touching hexes and they strike together once both have cast, with a cut-in and a joint attack of their own.
+- Danger you choose: every open rift adds heat, heat makes all monsters tougher, and at 5 heat a Rift Lord (a boss from another realm) comes for you. The monster that ends your run earns a name and waits for you in the next one.
+- Rift shards forge unique artifacts that bend a rule and make a build possible: crossovers that let two traits count as each other, a girdle that steals an elite's twist, a maul that turns every 4th attack into a spell, a banner for heroes with no trait, a fang that grows with every open rift. Carry three, or melt shards into your whole team for raw strength; danger is the only way to get them.
 - Nine attack shapes (strike, shot, swipe, aura, shove, lob, chain, beam, piercing bolt), each with two paths to pick at ★2, and two reach traits on top: Vanguard (close fighters speed up in a crowd) and Artillery (long-range attacks splash).
 - Monsters that counter attack shapes: flying (out of reach of ground attacks), plated (shrugs off shots, bolts and chains) and veiled (seen only up close until revealed).
 - 51 heroes and 10 traits that each play their own way: Kingdom banks gold for speed, Wildwood grows roots by standing still, Shadows execute and raise shades, Guardians hold monsters in place, Marksmen hit harder the further they shoot, Sorcerers echo spells, Assassins hunt elites for trophies, Beasts hunt in packs, Bruisers slam with their own health, Plaguebringers spread poison; breakpoints up to 8 (Sorcerer up to 10, where every spell echoes); three ★3 merge into an ascended ★4. Every hero has a limited number of copies in a shared pool. Monsters fight back and can knock heroes out; a boss that reaches the keep lays siege to it.
@@ -37,11 +41,13 @@ node tools/sim.js --runs 6     # headless balance bot (traits, interest, mazing,
                                # --asc N ascension, --bot simple|pacifist, --fuzz random relic piles,
                                # --god gives the bot a ★3 board with items for the Devourer fight, --god4 a ★4 one
                                #   (the keep cannot fall before it, so every run reaches the Devourer)
+                               # --omen <key> puts one omen over every act, --noomens none; --nobonds ignores hero pairs
                                # --norifts never opens a rift, --heat N caps the open rift tiers,
                                # --trait T builds around one trait, --uniq a,b starts with those artifacts
                                # --deity solenne|morrow|sylvara|vexis|aurion|korrun|hessa|grakka offers that god first
                                # --challenge glass|zealot|council|pactbound|night|pauper plays a challenge run
                                # --nostars / --nopacts turn the bot's use of the Constellation or pacts off
+node tools/rules-check.js      # checks that every omen, bond, grudge and Rift Lord does what its text says (no browser)
 node tools/browser-check.js    # headless Chromium: errors and frame times (needs playwright)
 ```
 Every push to `main` runs the checks, builds a signed APK (with the `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` secrets) and deploys the web version.

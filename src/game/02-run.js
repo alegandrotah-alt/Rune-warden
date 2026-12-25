@@ -15,7 +15,7 @@ const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMont
 const relicN=id=>R?R.relics.filter(r=>r===id).length:0;
 const isFront=k=>HEROES[k].rng<2;
 // an act's look and monsters: the act itself, overridden by the biome this run rolled for it
-function actD(a){a=Math.max(0,Math.min(3,a|0));if(a===3)return RIFT;const b=R&&R.bio&&typeof BIOMES!=='undefined'?BIOMES[R.bio[a]]:null;return b?Object.assign({},ACTS[a],b):ACTS[a]}
+function actD(a){a=Math.max(0,Math.min(3,a|0));if(a===3)return RIFT;const b=R&&R.bio&&typeof BIOMES!=='undefined'?BIOMES[R.bio[a]]:null;const A=b?Object.assign({},ACTS[a],b):ACTS[a],o=R&&a===R.act&&typeof OMENS!=='undefined'&&OMENS[R.omen];return o?Object.assign({},A,{sky:o.sky,fog:o.fog}):A}
 // a floor that ends in a boss: the tenth of each act, or the last of the Rift
 const bossWave=w=>R&&R.rift?w===30+RIFTN:w%10===0&&w<=30;
 // the chosen deity: its banned traits leave the shop for good, and banned heroes you already hold are swapped out
@@ -25,7 +25,7 @@ function chooseDeity(k){if(!DEITIES[k])return;R.deity=k;const had=R.shop&&R.shop
 function newRun(o){o=o||{};const A=o.daily?2:CHALL[o.ch]?0:clamp(o.asc||0,0,10),hp=110+10*rank('keep')-(A>=5?20:0);
   R={act:0,wave:1,gold:8+2*rank('gold')-(A>=3?3:0),lvl:2,xp:0,hp,hpMax:hp,bench:new Array(8+rank('bench')).fill(null),board:[],items:[],
     shop:[],relics:[],stones:rank('stone')?[2]:[],streak:0,phase:'plan',rerolls:0,freeRoll:0,portalGold:0,goldFrac:0,egg:-1,pool:{},picks:[],leakAct:0,
-    stats:{kills:0,dmg:0,leaks:0,maxMaze:0,elites:0,pots:0},potions:[],room:null,queue:null,spoils:null,calm:0,endless:false,speed:SET.speedPref||1,b:null,seed:(Math.random()*1e9)|0,asc:A,daily:o.daily||null,rs:0,node:'battle',map:null,deity:null,t0:Date.now(),secs:0,cnt:{},tree:[],tp:0,pact:[],pacts:null,ch:!o.daily&&CHALL[o.ch]?o.ch:null,uniq:[],uniqN:0,shards:0};modsDirty();
+    stats:{kills:0,dmg:0,leaks:0,maxMaze:0,elites:0,pots:0},potions:[],room:null,queue:null,spoils:null,calm:0,endless:false,speed:SET.speedPref||1,b:null,seed:(Math.random()*1e9)|0,asc:A,daily:o.daily||null,rs:0,node:'battle',map:null,deity:null,t0:Date.now(),secs:0,cnt:{},tree:[],tp:0,pact:[],pacts:null,ch:!o.daily&&CHALL[o.ch]?o.ch:null,uniq:[],uniqN:0,shards:0,omen:null,omSeen:[],lord:null,lordAct:-1,temper:0};modsDirty();
   R.guards=o.daily?[{k:'archers',l:1,t:1}]:[];if(!o.daily&&stage()>=2)for(let i=0;i<gSlots();i++)giftGuard(1);
 
   if(rank('promo'))R.lvl=3;if(rank('potion'))R.potions.push(rnd(POTKEYS));for(let i=0;i<rank('item');i++)R.items.push(rnd(COMPS));
@@ -33,6 +33,8 @@ function newRun(o){o=o||{};const A=o.daily?2:CHALL[o.ch]?0:clamp(o.asc||0,0,10),
   for(const k of HKEYS)R.pool[k]=unlocked(k)||R.daily?POOL[HEROES[k].c]:0;
   // each act rolls its usual biome or the alternate one (first runs keep the usual ones)
   R.bio=[0,1,2].map(a=>stage()>=1&&rng()<.5?BIOALT[a]:null);
+  // act I opens under an omen of fate's choosing (never the very first run); later acts let the player read the sky
+  if(stage()>=1){const k=omenFate();if(k){R.omen=k;R.omSeen.push(k);modsDirty()}}
   genField();genMap();autoNode();rollShop(true);
   // a free starter so the first wave is never empty
   const starters=HKEYS.filter(k=>HEROES[k].c===1&&R.pool[k]>0);addHero(rndS(starters),1,true);if(rank('vet')&&allHeroes()[0])allHeroes()[0].vet=1;
@@ -55,7 +57,7 @@ const gateCell=g=>g.k==='west'?null:[g.c,g.r];
 function genField(){
   // runes you placed yourself travel with you into the next act
   const mine=R.field?R.field.runes.filter(q=>q.mine):[];
-  const A=actD(R.act),TW=A.ter||{water:1,hill:3,mud:2,thorn:1};
+  const A=actD(R.act),TW=A.ter||{water:1,hill:3,mud:2,thorn:1};R.lord=null;
   const F=R.field={blk:new Uint8Array(COLS*ROWS),ter:new Uint8Array(COLS*ROWS),obs:[],runes:[],portals:[],gates:[{k:'west',c:0,r:4,id:0}],grown:0};
   genIsland(F);
   // gates for this act (portal rules: every gate opens in the western half of the field, at least 8 hexes from the keep): one edge gate in act I, both in act II, both plus a breach in act III
@@ -111,15 +113,16 @@ function genIsland(F){const N=isleN(),L=F.land=new Uint8Array(COLS*ROWS),sc=[],p
 function rimRow(F,c,top){for(let k=0;k<ROWS;k++){const r=top?k:ROWS-1-k;if(F.land[r*COLS+c])return r}return -1}
 const isLand=(c,r)=>c>=0&&r>=0&&c<COLS&&r<ROWS&&(!R.field.land||R.field.land[r*COLS+c]===1);
 // Expand: raise a chunk of three hexes out of the sky next to the island, between fights
-const expandCost=()=>3+(R.field.grown||0)*2;
+const expandCost=()=>isO('crumble')?1:3+(R.field.grown||0)*2;
 function isleEdge(c,r){const F=R.field;return !!F.land&&c>=0&&r>=0&&c<COLS&&r<ROWS&&!F.land[r*COLS+c]&&nbrs(c,r).some(([a,b])=>F.land[b*COLS+a])}
 function expandChunk(c,r){const F=R.field,add=[[c,r]],d=(p)=>Math.hypot(hx(p[0],p[1])-hx(c,r),hy(p[1])-hy(r));
-  for(let k=0;k<2;k++){const cand=[];for(const [a,b] of add)for(const p of nbrs(a,b))if(!F.land[p[1]*COLS+p[0]]&&!add.some(o=>o[0]===p[0]&&o[1]===p[1])&&!cand.some(o=>o[0]===p[0]&&o[1]===p[1]))cand.push(p);// a rift only opens when you raise land onto it on purpose: the two extra hexes of a chunk never cover one
+  for(let k=0;k<(isO('crumble')?3:2);k++){const cand=[];for(const [a,b] of add)for(const p of nbrs(a,b))if(!F.land[p[1]*COLS+p[0]]&&!add.some(o=>o[0]===p[0]&&o[1]===p[1])&&!cand.some(o=>o[0]===p[0]&&o[1]===p[1]))cand.push(p);// a rift only opens when you raise land onto it on purpose: the two extra hexes of a chunk never cover one
   const rift=(p)=>(F.sky||[]).some(s=>!s.got&&s.c===p[0]&&s.r===p[1]);const ok=cand.filter(p=>!rift(p));if(!ok.length)break;ok.sort((p,q)=>d(p)-d(q));add.push(ok[0])}return add}
 function expandAt(c,r){const F=R.field;if(R.phase!=='plan'||!isleEdge(c,r)||R.gold<expandCost())return false;R.gold-=expandCost();
   const add=expandChunk(c,r),t0=typeof TIME!=='undefined'?TIME:0;if(DOM)F.rise=F.rise||[];for(const [a,b] of add){const i=b*COLS+a;F.land[i]=1;F.blk[i]=0;if(F.rise)F.rise.push({c:a,r:b,t0:t0+F.rise.length*.07})}
   for(const s of (F.sky||[]))if(!s.got&&add.some(p=>p[0]===s.c&&p[1]===s.r))skyClaim(s);
-  F.grown=(F.grown||0)+1;R.isle=(R.isle||0)+add.length;R.stats.isle=(R.stats.isle||0)+add.length;rebuildBlk();if(typeof bgDirty!=='undefined')bgDirty=1;
+  F.grown=(F.grown||0)+1;// (land at one gold a piece would buy every later island outright: on the Crumbling Isle only the first three raises count for those)
+  if(!isO('crumble')||F.grown<=3)R.isle=(R.isle||0)+add.length;R.stats.isle=(R.stats.isle||0)+add.length;rebuildBlk();if(typeof bgDirty!=='undefined')bgDirty=1;
   if(typeof sfx==='function')sfx('level',.5);if(typeof fx==='function')for(const [a,b] of add)fx({k:'ring',x:hx(a,b),y:hy(b),r:T*.7,col:'#e8d6a8',dur:.5});if(R.isle>=30)award('isle');return true}
 // heroes kept from the last act may wall off a new gate: lift the ones nearest the gates until every road is open,
 // then put them back wherever the roads stay open (or on the bench, or sell them if the bench is full)
@@ -163,21 +166,21 @@ function gatePlan(w){const F=R.field,G=F&&F.gates||[{k:'west',id:0}];if(G.length
   // open rifts always send their packs
   for(const g of G)if(g.k==='rift'&&!out.includes(g.id))out.push(g.id);return out}
 // hand out the wave's monsters to its gates in runs of a few, so each gate sends a little pack
-function tagGates(q,w){const P=gatePlan(w);let gi=0,run=0;for(const e of q){if(MON[e.k]&&MON[e.k].boss){e.g=P.includes(0)?0:P[0];continue}if(run<=0){gi=P[(rng()*P.length)|0];run=2+((rng()*4)|0)}e.g=gi;run--}return riftQ(q)}
+function tagGates(q,w){q=omenQ(q);const P=gatePlan(w);let gi=0,run=0;for(const e of q){if(MON[e.k]&&MON[e.k].boss){e.g=P.includes(0)?0:P[0];continue}if(run<=0){gi=P[(rng()*P.length)|0];run=2+((rng()*4)|0)}e.g=gi;run--}return lordQ(riftQ(q),w)}
 const runeAt=(c,r)=>R.field.runes.find(q=>q.c===c&&q.r===r);
 const portalAt=(c,r)=>R.field.portals.find(q=>q.c===c&&q.r===r);
 // rune relics add at most +2 between them
 const runeMul=q=>q.v+mods().rune+Math.min(2,(has('runesmith')?1:0)+(has('heart')?2:0)+(has('dome')?1:0))+(R.ink?1:0)+(hasGuard('oracle')?1:0)+(R.b&&R.b.surgeT>0?1:0);
 const portalMul=q=>q.v+(has('riftlord')?1:0);
 // ---------- heroes: bench, field, merging ----------
-const boardMax=()=>Math.min(mods().cap||99,boardMax0());
+const boardMax=()=>Math.max(1,Math.min(mods().cap||99,boardMax0()-(isO('convergence')?1:0)));
 // extra field slots from relics stop at +1: more heroes is the strongest thing a relic can give, so once you have one no more are offered
 const SLOTREL=['recruit','kingmaker','crown','ecto','sozu','coffee','fusion'];
 const relicSlots=()=>Math.min(1,SLOTREL.filter(has).length);
 const boardMax0=()=>R.lvl+relicSlots();
-const RELDMG_CAP=.45;
-function relicDmg(){let b=0;if(has('collector'))b+=Math.min(.45,.03*R.relics.length);if(has('tally'))b+=Math.min(.3,((R.stats.kills/40)|0)*.01);if(has('idol'))b+=Math.min(.25,((R.gold/4)|0)*.01);
-  if(has('ledger'))b+=Math.min(.5,(R.cnt.big||0)*.03);if(has('sands')&&R.b)b+=Math.min(.6,R.b.t*.015);if(has('flawless'))b+=Math.min(.45,(R.cnt.fl||0)*.03);if(has('philo'))b+=.3;return Math.min(RELDMG_CAP,b)}
+const RELDMG_CAP=.35;
+function relicDmg(){let b=0;if(has('collector'))b+=Math.min(.35,.03*R.relics.length);if(has('tally'))b+=Math.min(.3,((R.stats.kills/40)|0)*.01);if(has('idol'))b+=Math.min(.25,((R.gold/4)|0)*.01);
+  if(has('ledger'))b+=Math.min(.35,(R.cnt.big||0)*.03);if(has('sands')&&R.b)b+=Math.min(.35,R.b.t*.015);if(has('flawless'))b+=Math.min(.35,(R.cnt.fl||0)*.03);if(has('philo'))b+=.3;return Math.min(RELDMG_CAP,b)}
 function heroAt(c,r){return R.board.find(h=>h.c===c&&h.r===r)}
 function mkHero(k,star){return{uid:UID++,k,star,mana:0,cd:Math.random()*.5,atk:0,face:1,hits:0,buffT:0,c:-1,r:-1,it:[]}}
 function addHero(k,star,free,ed){
@@ -193,8 +196,8 @@ function merge(h){
   const same=allHeroes().filter(x=>x.k===h.k&&x.star===h.star);if(h.tmp&&!same.includes(h))same.push(h);
   const need=3;if(same.length<need||h.star>=4){if(h.tmp)delete h.tmp;return}
   const keep=same.find(x=>R.board.includes(x))||same.find(x=>!x.tmp)||same[0],src=typeof heroScr==='function'&&DOM?same.slice(0,need).filter(x=>x!==keep).map(heroScr):[];
-  for(const x of same.slice(0,need)){if(x===keep)continue;if(keep.path==null&&x.path!=null)keep.path=x.path;removeHero(x);keep.vet=Math.max(keep.vet||0,x.vet||0);if(!keep.ed&&x.ed)keep.ed=x.ed;for(const it of x.it||[])giveItem(keep,it)}
-  delete keep.tmp;keep.star++;keep.mana=0;fxStar(keep,src);if(keep.star===3){award('star3');if(keep.k==='wyrm')award('h_dragon');if(R.board.filter(x=>x.star===3).length>=3)award('h_three')}if(keep.star===4){award('star4');banner(HEROES[keep.k].n.toUpperCase()+' ASCENDS','#ff9ad8')}
+  for(const x of same.slice(0,need)){if(x===keep)continue;if(keep.path==null&&x.path!=null)keep.path=x.path;removeHero(x);keep.vet=Math.max(keep.vet||0,x.vet||0);if(!keep.ed&&x.ed)keep.ed=x.ed;if(x.feast)keep.feast=Math.min(40,(keep.feast||0)+x.feast);for(const it of x.it||[])giveItem(keep,it)}
+  delete keep.tmp;keep.star++;keep.mana=0;fxStar(keep,src);if(keep.star===3){award('star3');if(keep.k==='wyrm')award('h_dragon');if(R.board.filter(x=>x.star===3).length>=3)award('h_three')}if(keep.star===4){award('star4');if(DOM)ascendIn(keep);banner(HEROES[keep.k].n.toUpperCase()+' ASCENDS','#ff9ad8')}
   // the path choice opens once the merge burst has played, so it does not cover the moment
   if(keep.star===2&&keep.path==null&&typeof pathPrompt==='function'){if(DOM&&typeof setTimeout==='function')setTimeout(()=>{if(keep.path==null&&allHeroes().includes(keep))pathPrompt(keep)},1050);else pathPrompt(keep)}
   merge(keep)}
@@ -202,8 +205,8 @@ function removeHero(h){const i=R.board.indexOf(h);if(i>=0){R.board.splice(i,1);r
 function toBench(h){const j=R.bench.indexOf(null);if(j<0)return false;const i=R.board.indexOf(h);if(i>=0)R.board.splice(i,1);R.bench[j]=h;h.c=h.r=-1;rebuildBlk();return true}
 function placeHero(h,c,r){if(!canPlace(c,r))return false;const onBoard=R.board.includes(h);if(!onBoard&&h.ed!=='hollow'&&fieldN()>=boardMax())return false;
   if(onBoard){R.board.splice(R.board.indexOf(h),1);rebuildBlk();if(!canPlace(c,r)){R.board.push(h);rebuildBlk();return false}}
-  const j=R.bench.indexOf(h);if(j>=0)R.bench[j]=null;h.c=c;h.r=r;R.board.push(h);rebuildBlk();if(R.field.ter&&R.board.filter(x=>R.field.ter[x.r*COLS+x.c]===1).length>=3)award('hill3');if(HEROES[h.k].c===5&&!onBoard&&typeof fx==='function'){fx({k:'pillar',x:hx(c,r),y:hy(r),dur:.9});sfx('sp_holy',.5,.8)}META.seen[h.k]=1;if(HKEYS.every(k=>META.seen[k]))award('all18');return true}
-const sellValue=h=>HEROES[h.k].c*COPIES[h.star]-(h.star>1&&HEROES[h.k].c>1?1:0);
+  const j=R.bench.indexOf(h);if(j>=0)R.bench[j]=null;h.c=c;h.r=r;R.board.push(h);rebuildBlk();if(R.field.ter&&R.board.filter(x=>R.field.ter[x.r*COLS+x.c]===1).length>=3)award('hill3');if(HEROES[h.k].c===5&&!onBoard&&typeof fx==='function'){if(DOM)legendIn(h);fx({k:'pillar',x:hx(c,r),y:hy(r),dur:.9});sfx('sp_holy',.5,.8)}META.seen[h.k]=1;if(HKEYS.every(k=>META.seen[k]))award('all18');return true}
+const sellValue=h=>isO('twins')?0:HEROES[h.k].c*COPIES[h.star]-(h.star>1&&HEROES[h.k].c>1?1:0);
 function sellHero(h){R.gold+=sellValue(h);R.pool[h.k]+=COPIES[h.star];removeHero(h);for(const it of h.it||[])stashItem(it);h.it=[];sfx('coin',.5)}
 // ---------- traits and hero stats ----------
 let SYN={};
@@ -215,6 +218,7 @@ function calcTraits(){const seen={},cnt={};
   for(const g of R.guards||[])for(const t of GUARDS[g.k].tr)cnt[t]=(cnt[t]||0)+1;
   // a deity's blessed traits count one more, once at least one of them is fielded
   {const d=DY();if(d)for(const t of d.bless)if(cnt[t])cnt[t]++}
+  if(isO('convergence'))for(const t in cnt)if(cnt[t])cnt[t]++;
   
   // frontline auras: a melee hero buffs the heroes on the hexes touching it
   for(const h of R.board)h.au={as:0,dmg:0,dr:0,hp:0,heal:0};
@@ -229,7 +233,8 @@ function calcTraits(){const seen={},cnt={};
   return SYN}
 const tier=t=>SYN[t]?SYN[t].tier:-1;
 // root rings a Wildwood hero has grown on the hex it stands on now (moving it leaves them behind)
-const rings=h=>h.ring&&h.c>=0&&h.rc===h.c&&h.rr===h.r?Math.min(h.ring,TV.wwMax[Math.max(0,tier('wildwood'))]):0;
+// (the Druid's Overgrowth adds up to three for the rest of a fight)
+const rings=h=>{const w=R.b&&R.b.wild&&h.c>=0&&tier('wildwood')>=0&&heroTr(h,'wildwood')?R.b.wild:0,g=h.ring&&h.c>=0&&h.rc===h.c&&h.rr===h.r?h.ring:0;return g||w?Math.min(g+w,TV.wwMax[Math.max(0,tier('wildwood'))]):0};
 // the Blank Banner: a hero none of whose own traits is active
 const noTrait=h=>!trOf(h.k).some(t=>tier(t)>=0);
 // Kingdom's treasury: 10-gold steps held, up to five
@@ -252,13 +257,13 @@ function heroStats(h){const D=HEROES[h.k],m=STARM[h.star],tr=trOf(h.k),s={dmg:D.
   if(has('warhorn')&&R.b&&R.b.t<6)s.as*=1.4;
   // build-around relics: each pays off only for the heroes it names
   {const st=styleOf(h.k),rc=reachOf(h.k);if(has('crit')&&(st==='strike'||st==='swipe'||st==='push'))s.crit=1-(1-s.crit)*.75;if(has('haste')&&(st==='shot'||st==='beam'||st==='chain'||st==='pierce'))s.as*=1.2;if(has('eagle')&&rc==='artillery')s.rng+=1}
-  // relic damage bonuses add together and are capped (+100%), so a pile of relics cannot multiply into a win on its own
-  s.dmg*=1+relicDmg();if(has('ouro'))s.as*=1+Math.min(.3,(R.cnt.rr||0)*.005);
+  // relic damage bonuses add together and are capped (RELDMG_CAP), so a pile of relics cannot multiply into a win on its own
+  s.dmg*=1+relicDmg();if(has('ouro'))s.as*=1+Math.min(.2,(R.cnt.rr||0)*.005);
   styleStats(h,s);
   if(h.c>=0&&isLey(h.c,h.r)){s.dmg*=1.4;s.spell*=1.25}
   // ★4: ascended heroes attack faster, cast harder and reach further
   if(h.star>=4){s.as*=1.5;s.spell*=1.6;if(!isFront(h.k))s.rng+=1}
-  if(h.buffT>0)s.as*=h.buffAs||2;
+  if(h.buffT>0)s.as*=h.buffAs||2;if(h.ghost>0)s.as*=2;
   if(h.vet)s.dmg*=1+.25*h.vet;if(h.au){s.as*=1+h.au.as;s.dmg*=1+h.au.dmg}if(h.hoard)s.dmg*=1+.005*h.hoard;if(R.b&&R.b.rageT>0)s.as*=1.6;if(R.b&&R.b.rallyT>0)s.as*=1.4;
   // items
   const I=itemStats(h);s.dmg*=1+I.dmg;s.as*=1+I.as;s.spell*=1+I.sp;s.crit=1-(1-s.crit)*(1-I.crit);s.rng+=I.rng||0;
@@ -275,7 +280,8 @@ function heroStats(h){const D=HEROES[h.k],m=STARM[h.star],tr=trOf(h.k),s={dmg:D.
     if(hasU('coin')&&h.luck)s.dmg*=h.luck;
     if(hasU('fang'))s.dmg*=1+.1*riftHeat();
     if(h.hh)for(const a of h.hh){if(a==='swift'||a==='split')s.as*=1.4;else if(a==='thorns'||a==='molten')s.dmg*=1.4;else if(a==='veiled'||a==='hex')s.crit=1-(1-s.crit)*.7}}
+  if(isO('moonless'))s.rng=Math.min(s.rng,3);
   return s}
 // hero health: bigger heroes, stars and Guardians are tougher; it refills every wave
-function heroMaxHp(h){const D=HEROES[h.k],tr=trOf(h.k);return Math.round((380+120*D.c)*STARH[h.star]*(tr.includes('guardian')?1.5:1)*(tr.includes('bruiser')&&tier('bruiser')>=0?1+TV.brHp[tier('bruiser')]:1)*(tr.includes('wildwood')&&tier('wildwood')>=0?1+TV.wwHp[tier('wildwood')]*rings(h):1)*(hasU('mountain')?1.8:1)*(hasU('banner')&&noTrait(h)?1.5:1)*(isFront(h.k)?1.35:1)*(1+itemStats(h).hp)*(1+.25*(h.vet||0))*(1+(h.au?h.au.hp:0))*mods().hp*deityHp(h))}
+function heroMaxHp(h){const D=HEROES[h.k],tr=trOf(h.k);return Math.round((380+120*D.c)*STARH[h.star]*(tr.includes('guardian')?1.5:1)*(tr.includes('bruiser')&&tier('bruiser')>=0?1+TV.brHp[tier('bruiser')]:1)*(tr.includes('wildwood')&&tier('wildwood')>=0?1+TV.wwHp[tier('wildwood')]*rings(h):1)*(1+.015*(h.feast||0))*(hasU('mountain')?1.8:1)*(hasU('banner')&&noTrait(h)?1.5:1)*(isFront(h.k)?1.35:1)*(1+itemStats(h).hp)*(1+.25*(h.vet||0))*(1+(h.au?h.au.hp:0))*mods().hp*deityHp(h))}
 function deityHp(h){const d=DY();if(!d)return 1;const tr=trOf(h.k);let m=tr.some(t=>d.bless.includes(t))?1.1:1;if(d===DEITIES.solenne)m*=1.2;if(d===DEITIES.korrun&&(tr.includes('guardian')||tr.includes('bruiser')))m*=1.15;return m}

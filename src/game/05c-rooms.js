@@ -20,11 +20,11 @@ function enterRoom(t){
   if(t==='treasure'){o.gold=8+R.act*5;const a=randomRelic(R.act>=1&&rng()<.5?2:1);let b=randomRelic(R.act>=2?2:1);if(b===a)b=randomRelic(2);o.relics=[a,b].filter(Boolean)}
   if(t==='event'){const id=rndS(EVKEYS.filter(k=>!R.map||!R.map.evSeen||!R.map.evSeen.includes(k))),E=EVENTS[id];Object.assign(o,{id},E.mk?E.mk():{});if(R.map){R.map.evSeen=R.map.evSeen||[];R.map.evSeen.push(id)}}
   R.room=o;R.phase='room';saveRun();showRoom()}
-function leaveRoom(){const t=R.room&&R.room.t;R.room=null;if(DOM)$('ovRoom').hidden=true;if(t==='oracle'){enterPlan();return}
+function leaveRoom(){const t=R.room&&R.room.t;R.room=null;if(DOM)$('ovRoom').hidden=true;if(t==='oracle'){enterPlan();omenReveal(R.omen);return}
   R.calm=(R.calm||0)+1;if(R.calm>=4)award('nofight');finishFloor()}
 // a floor with no monsters still counts as a round: income, XP and a fresh shop
-function finishFloor(){const inc={base:4,int:0,st:0,ex:has('tithe')?1:0};R.gold+=inc.base+inc.ex;gainXP(2+(has('scholar')?2:0)+rank('xp'));if(R.egg>0){R.egg--;if(R.egg===0){R.gold+=35;R.egg=-1;toast('The golden egg hatches: +35 gold')}}
-  if(STONE_AT[R.wave])R.stones.push(2);R.wave++;rollShop(true);R.freeRoll=rank('reroll')+mods().free;R.node=null;R.nextQ=waveList(R.wave);
+function finishFloor(){const inc={base:isO('goldrush')?0:4,int:0,st:0,ex:has('tithe')?1:0};R.gold+=inc.base+inc.ex;gainXP(2+(has('scholar')?2:0)+rank('xp'));if(R.egg>0){R.egg--;if(R.egg===0){R.gold+=35;R.egg=-1;toast('The golden egg hatches: +35 gold')}}
+  if(STONE_AT[R.wave])R.stones.push(2);R.wave++;omenFloor();rollShop(true);R.freeRoll=rank('reroll')+mods().free;R.node=null;R.nextQ=waveList(R.wave);
   floatText(FW/2,FH*.45,`+${inc.base+inc.ex} gold (no interest without a fight)`,'#ffcf2e',1.1);autoNode();enterPlan()}
 function enterPlan(){R.phase='plan';R.queue=null;saveRun();uiRefresh();if(DOM){if(needMap())showMap();else $('ovMap').hidden=true}}
 function roomView(){const o=R.room;if(!o)return null;const done=()=>leaveRoom(),V={ic:'?',t:'',d:'',opts:[]};
@@ -54,12 +54,16 @@ function roomView(){const o=R.room;if(!o)return null;const done=()=>leaveRoom(),
     if(o.step==='train'){V.shop=0;V.d='Who gets the lessons?';V.opts=trainable().map(h=>({n:heroLine(h),d:`Rank ${(h.vet||0)+1}`,hero:h.k,act:()=>{const s=o.stock.find(q=>q.k==='train');R.gold-=s.c;s.sold=1;train(h);o.step=null}}));V.opts.push({n:'Back',d:'',act:()=>{o.step=null}})}
     else V.opts.push({n:'Leave',d:'',leave:1,act:done})}
   else if(o.t==='forge'){const c=forgeCost(),out=()=>{R.room=null;if(DOM)$('ovRoom').hidden=true;advance()};
-    if(o.swap){const nu=UNIQUES[o.swap];Object.assign(V,{ic:icon('hammer'),t:'Which artifact gives way?',d:`You can carry ${UNIQ_MAX} artifacts. Shatter one to make room for ${nu.n}.`});
+    if(o.swap){const nu=UNIQUES[o.swap];Object.assign(V,{row:1,ic:icon('hammer'),t:'Which artifact gives way?',d:`You can carry ${UNIQ_MAX} artifacts. Shatter one to make room for ${nu.n}.`});
       V.opts=R.uniq.map((u,i)=>({n:'Shatter '+UNIQUES[u].n,d:UNIQUES[u].d,uniq:u,act:()=>{R.uniq[i]=o.swap;forgeTake(o.swap,c);out()}}));
       V.opts.push({n:'Back',d:'Look at the offer again.',act:()=>{o.swap=null}})}
-    else{Object.assign(V,{ic:icon('hammer'),t:'The Artifact Forge',d:`Your ${R.shards} rift shards glow in the forge. ${c} of them make one unique artifact (the next one takes ${c+3}). An artifact bends one rule for the rest of the run; you can carry ${UNIQ_MAX}.`});
+    else{Object.assign(V,{row:1,ic:icon('hammer'),t:'The Artifact Forge',d:`Your ${R.shards} rift shards glow in the forge. ${c} of them make one unique artifact (the next one takes ${c+3}). An artifact bends one rule for the rest of the run; you can carry ${UNIQ_MAX}.`});
       V.opts=o.opts.map(u=>({n:UNIQUES[u].n,d:UNIQUES[u].d,tag:UNIQUES[u].tag,uniq:u,act:()=>{if(R.uniq.length>=UNIQ_MAX){o.swap=u;return}R.uniq.push(u);forgeTake(u,c);out()}}));
+      // always worth something, also with three artifacts in hand: raw strength for the whole team, for the rest of the run
+      V.opts.push({n:'Temper your weapons',d:`Melt the shards into every hero's weapon and armour: +${TEMPER}% damage and health for the rest of the run.${R.temper?` (You have +${TEMPER*R.temper}% so far.)`:''}`,temper:1,act:()=>{R.shards=Math.max(0,R.shards-c);R.uniqN=(R.uniqN||0)+1;R.temper=(R.temper||0)+1;R.stats.temper=R.temper;modsDirty();for(const h of R.board){h.hpMax=heroMaxHp(h);h.hp=h.hpMax}sfx('level',.7,.9);if(DOM)toast(`Your team is tempered: +${TEMPER*R.temper}% damage and health`);if(R.temper>=3)award('temper3');out()}});
       V.opts.push({n:'Keep the shards',d:'Save them for a later forge.',leave:1,act:out})}}
+  else if(o.t==='omen'){Object.assign(V,{ic:icon('moon'),t:'Read the Sky',d:R.endless?'The sky turns again. Choose the omen for the next ten floors.':`A new sky rises over Act ${['I','II','III'][R.act]}. Choose its omen: it bends the rules until the act's boss falls.`});
+    V.opts=o.opts.map(k=>({n:OMENS[k].n,d:OMENS[k].d,omen:k,act:()=>{R.room=null;if(DOM)$('ovRoom').hidden=true;takeOmen(k);advance()}}))}
   else if(o.t==='gate'){Object.assign(V,{ic:icon('eye'),t:'The Rift Opens',d:`${MON[actD(2).boss].n} is dead, and the realm is saved. But beneath the ${actD(2).n.split(' ').pop()} the ground has torn open, and something vast is waking down there: the Rune Devourer. The way to it runs through the Rift: ${RIFTN} floors of void-born monsters that silence, drain and feed on your heroes, where every champion carries two twists, and the Rift Herald waits on the last. Your victory is already counted. Go down, or go home a hero.`});
     V.opts=[{n:'Enter the Rift',d:`Act IV: ${RIFTN} more floors, then the Devourer itself. The keep repairs half of its missing health first.`,risk:1,act:()=>{R.room=null;if(DOM)$('ovRoom').hidden=true;startRift()}},
       {n:'Return home victorious',d:'End the run as a victory.',act:()=>{R.room=null;if(DOM)$('ovRoom').hidden=true;runOver(true)}}]}
@@ -135,14 +139,17 @@ function rollRecruits(n,bonus){const out=[];for(let i=0;i<n;i++){const lv=Math.m
 function makeSpoils(node,won,gold,rp){const S={node,won,lines:gold?[['gold',`+${gold} gold`]]:[],heroes:[]};
   if(rp)S.lines.push(['shard',`+${rp.sh} rift shard${rp.sh>1?'s':''} (${R.shards}/${forgeCost()} for an artifact)`+(rp.gold?`, +${rp.gold} rift gold`:'')]);
   const elite=node==='elite',boss=node==='boss';
-  S.heroes=rollRecruits(3+(rank('recruit')?1:0)+(has('prayer')&&node==='battle'?1:0),elite||boss||has('prayer')&&rng()<.35?1:0);
+  if(isO('draft')){S.heroes=draftHeroes(5);S.picks=3}
+  else S.heroes=rollRecruits(3+(rank('recruit')?1:0)+(has('prayer')&&node==='battle'?1:0),elite||boss||has('prayer')&&rng()<.35?1:0);
   if(node==='battle'){R.gold+=2;S.lines.push(['gold','+2 spoils'])}
   if(elite){const c=rndS(COMPS);dropItem(c);R.gold+=4;S.lines.push(['item',`${ITEMS[c].n} and 4 gold from the elite`]);R.stats.elites=(R.stats.elites||0)+1;if(R.stats.elites>=5)award('elite5')}
   if((elite||boss)&&has('toolbox')){const c=rndS(COMPS);dropItem(c);S.lines.push(['item',`${ITEMS[c].n} from the Toolbox`])}
   if(!has('sozu')&&stage()>=1&&rng()<(elite?.6:boss?0:.4)&&R.potions.length<potionCap()){const p=rndS(POTKEYS);gainPotion(p);S.lines.push(['potion',`${POTIONS[p].n} found`])}
   if(has('bloodvial')){R.hp=Math.min(R.hpMax,R.hp+2)}
   return S}
-function takeRecruit(i){const S=R.spoils;if(!S)return false;if(i<0){R.gold+=2;toast('Skipped: +2 gold')}else{const k=S.heroes[i];if(!k||!addHero(k,1)){toast('Your bench is full: sell a hero or skip');return false}sfx('pick',.55)}
+function takeRecruit(i){const S=R.spoils;if(!S)return false;if(i<0){R.gold+=2;toast('Skipped: +2 gold')}else{const k=S.heroes[i];if(!k||!addHero(k,1)){toast('Your bench is full: tap Make room, or skip');return false}sfx('pick',.55);
+    // the draft: stay on the screen until three are picked
+    if(S.picks>1){S.picks--;S.heroes.splice(i,1);if(S.heroes.length){saveRun();showSpoils();if(DOM)uiRefresh();return true}}}
   R.spoils=null;if(DOM)$('ovReward').hidden=true;advance();return true}
 // after a fight, the queued screens play one after another, then you are back on the map
 function advance(){const q=R.queue||[];const s=q.shift();if(!s){enterPlan();return}
@@ -152,11 +159,12 @@ function advance(){const q=R.queue||[];const s=q.shift();if(!s){enterPlan();retu
   if(s==='gate'||s==='devour'){R.room={t:s};R.phase='room';saveRun();showRoom();return}
   if(s==='forge'){if(R.shards<forgeCost()){advance();return}const own=new Set(R.uniq),pool=UKEYS.filter(k=>!own.has(k)),opts=[];while(opts.length<3&&pool.length)opts.push(pool.splice((rng()*pool.length)|0,1)[0]);if(!opts.length){advance();return}
     R.room={t:'forge',opts,swap:null};R.phase='room';saveRun();showRoom();return}
+  if(s==='omen'){const o=stage()<1?[]:omenOffer(3);if(!o.length){advance();return}R.room={t:'omen',opts:o};R.phase='room';saveRun();showRoom();return}
   if(s==='endless'){offerRelics(rng()<.3?3:2,'endless');return}
   advance()}
 // ---------- act IV ----------
 // down into the Rift: a new field, a short map, void-born monsters; the Herald on the last floor
-function startRift(){R.rift=1;R.act=3;R.leakAct=0;R.calm=0;award('gate');const fix=Math.ceil((R.hpMax-R.hp)*.5);R.hp+=fix;genField();if(guardLv('oracle')>=3)R.stones.push(2);if(!R.daily&&stage()>=2)giftGuard();
+function startRift(){endOmen();R.rift=1;R.act=3;R.leakAct=0;R.calm=0;award('gate');const fix=Math.ceil((R.hpMax-R.hp)*.5);R.hp+=fix;genField();if(guardLv('oracle')>=3)R.stones.push(2);if(!R.daily&&stage()>=2)giftGuard();
   genMap();R.nextQ=waveList(R.wave);autoNode();bgDirty=1;banner('ACT IV: THE RIFT','#d6a8ff');if(fix>0)floatText(FW+T*.2,FH/2-T*1.2,'+'+fix,'#7dff9a',1.3);enterPlan()}
 // the Devourer itself, with an escort from the Rift
 function enterFinal(){R.final=1;R.node='final';R.map=null;R.nextQ=tagGates([{k:'devourer'}].concat(Array.from({length:16},(_,i)=>({k:rndS(actD(R.act).roster),elite:i%4===3?1:0}))),30);enterPlan()}
@@ -167,6 +175,7 @@ const SCENES={
   rest:[['props4',15,.76,.95],['props4',8,.18,.5],['TEAM',0,.36,.8],['props4',14,.56,.36]],
   merchant:[['props4',0,.16,.5],['props4',2,.64,.98],['H:tinker',0,.4,.86],['props4',7,.86,.5]],
   treasure:[['props4',20,.26,.32],['props4',0,.5,.84],['props4',6,.74,.36]],
+  omen:[['props4',12,.2,.42],['H:hexwitch',0,.42,.86],['props4',12,.62,.36],['TEAM',0,.84,.7]],
   gate:[['props4',17,.14,.7],['props4',16,.3,.5],['M:devourer',0,.64,1.3,1],['props4',20,.9,.4]],
   devour:[['props4',16,.12,.5],['M:devourer',0,.56,1.6,1],['props4',17,.92,.7]],
   armory:[['props4',5,.3,.6],['props4',0,.56,.6],['props4',7,.8,.5]],
@@ -191,10 +200,10 @@ const SCENES={
   duel:[['TEAM',0,.24,.82],['H:blackknight',0,.68,.98,1]],
   sphinx:[['props4',10,.22,.45],['props4',4,.5,1.05],['props4',19,.82,.8]],
 };
-const NIGHT={rest:1,oracle:1,moonshrine:1,bard:1,gate:1,devour:1,hoard:1,forge:1};
+const NIGHT={rest:1,oracle:1,omen:1,moonshrine:1,bard:1,gate:1,devour:1,hoard:1,forge:1};
 function drawRoomArt(tries){if(!DOM||!R||!R.room)return;const cvs=$('roomArt');if(!cvs||!cvs.getContext)return;const o=R.room,key=o.t==='event'?o.id:o.t,S=SCENES[key];cvs.hidden=!S;if(!S)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(Math.max(200,cvs.clientWidth)*dpr),h=Math.round(Math.max(60,cvs.clientHeight||cvs.clientWidth/3)*dpr);if(cvs.width!==w||cvs.height!==h){cvs.width=w;cvs.height=h}const g=cvs.getContext('2d');if(!g||!g.createLinearGradient)return;
-  const A=actD(R.act),bk=A.obs??R.act,Bk=BACKS[bk]||BACKS[0],night=NIGHT[key],hz=h*.6;
+  const A=actD(R.act),bk=A.obs??R.act,Bk=backOf(bk),night=NIGHT[key],hz=h*.6;
   // sky, a far ridge, the ground
   const sky=g.createLinearGradient(0,0,0,hz);sky.addColorStop(0,night?'#0a0a16':shade(A.sky[0],-.1));sky.addColorStop(1,night?shade(A.sky[0],.05):A.sky[1]);g.fillStyle=sky;g.fillRect(0,0,w,h);
   const gl=g.createRadialGradient(w*.72,hz*.5,0,w*.72,hz*.5,w*.4);gl.addColorStop(0,`rgba(${night?'200,210,255':Bk.glow},${night?.28:.4})`);gl.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gl;g.fillRect(0,0,w,hz);
@@ -225,12 +234,13 @@ function usePotion(i){const id=R.potions[i],P=POTIONS[id];if(!P)return false;
   toast(P.n+': '+P.d);uiRefresh();if(R.phase==='plan')saveRun();return true}
 // ---------- room, spoils and potion screens ----------
 const dIcon=k=>icon(DEITIES[k].ic),dIcon2=n=>icon(n);
-function showRoom(){if(!DOM)return;const V=roomView();if(!V){$('ovRoom').hidden=true;return}$('roomI').innerHTML=V.ic;$('roomT').textContent=V.t;$('roomD').textContent=V.d;const box=$('roomList');box.innerHTML='';box.className=V.shop?'shopgrid':'picks';
-  V.opts.forEach((q,i)=>{const b=document.createElement('button');b.type='button';b.className=V.shop&&!q.leave?'ware':'relic';b.style.setProperty('--c',q.uniq?UCOL:q.deity?DEITIES[q.deity].col:q.risk?'#ff7a5a':q.relic?['','#cfd8e0','#ffcf6a','#e6a8ff','#ff8a6a'][RELIC[q.relic].t]:q.pot?POTIONS[q.pot].col:q.item?'#ffd76a':'#d6a8ff');
+function showRoom(){if(!DOM)return;const V=roomView();if(!V){$('ovRoom').hidden=true;return}$('roomI').innerHTML=V.ic;$('roomT').textContent=V.t;$('roomD').textContent=V.d;const box=$('roomList');box.innerHTML='';box.className=V.shop?'shopgrid':V.row?'picks rowed':'picks';
+  V.opts.forEach((q,i)=>{const b=document.createElement('button');b.type='button';b.className=V.shop&&!q.leave?'ware':'relic';b.style.setProperty('--c',q.uniq?UCOL:q.temper?'#ffb070':q.omen?OMENS[q.omen].col:q.deity?DEITIES[q.deity].col:q.risk?'#ff7a5a':q.relic?['','#cfd8e0','#ffcf6a','#e6a8ff','#ff8a6a'][RELIC[q.relic].t]:q.pot?POTIONS[q.pot].col:q.item?'#ffd76a':'#d6a8ff');
     const off=q.dis||q.sold||q.cost>R.gold||q.ok&&!q.ok();b.disabled=!!off;
-    const icon=q.uniq?`<span class="gem dei uq" style="color:${UCOL}">${dIcon2(UNIQUES[q.uniq].ic)}</span>`:q.deity?`<span class="gem dei" style="color:${DEITIES[q.deity].col}">${dIcon(q.deity)}</span>`:q.reroll?`<span class="gem dei" style="color:#d6a8ff">${dIcon2('dice')}</span>`:q.item?`<span class="gem it">${ITEMS[q.item].ic}</span>`:q.pot?`<span class="gem pot" style="--p:${POTIONS[q.pot].col}">${POTIONS[q.pot].ic}</span>`:q.relic?`<span class="gem">${RELIC[q.relic].em?TRAITS[RELIC[q.relic].em].ic:RIC[q.relic]||RELIC[q.relic].n[0]}</span>`:'';
+    const icon=q.temper?`<span class="gem dei uq" style="color:#ffb070">${dIcon2('hammer')}</span>`:q.uniq?`<span class="gem dei uq" style="color:${UCOL}">${dIcon2(UNIQUES[q.uniq].ic)}</span>`:q.deity?`<span class="gem dei" style="color:${DEITIES[q.deity].col}">${dIcon(q.deity)}</span>`:q.reroll?`<span class="gem dei" style="color:#d6a8ff">${dIcon2('dice')}</span>`:q.item?`<span class="gem it">${ITEMS[q.item].ic}</span>`:q.pot?`<span class="gem pot" style="--p:${POTIONS[q.pot].col}">${POTIONS[q.pot].ic}</span>`:q.relic?`<span class="gem">${RELIC[q.relic].em?TRAITS[RELIC[q.relic].em].ic:RIC[q.relic]||RELIC[q.relic].n[0]}</span>`:'';
     b.innerHTML=`${icon}<b>${q.n}</b>${q.tag?`<i class="utag">For: ${q.tag}</i>`:''}${q.d?`<span>${q.d}</span>`:''}${q.cost?`<em class="price">${q.sold?'Sold':q.cost+' gold'}</em>`:''}`;
     if(q.hero){const p=smallPortrait('h_',q.hero,22);if(p)b.prepend(p)}
+    if(q.omen){b.classList.add('omcard');b.innerHTML=`<b>${dIcon2(OMENS[q.omen].ic)}${q.n}</b><span>${q.d}</span>`;const p=omenPic(q.omen,104,72,Math.min(2,window.devicePixelRatio||1));if(p)b.prepend(p)}
     const ro=R.room;if(ro&&ro.t==='deity'&&q.deity){b.dataset.dy=q.deity;if(ro.swap)b.classList.add('swapme');if(ro.fresh===i)b.classList.add('on','fresh')}
     b.addEventListener('click',()=>{if(box.dataset.busy)return;box.dataset.busy=1;roomAct(i);delete box.dataset.busy});box.appendChild(b)});
   // entering or leaving the god swap: back to the top, so its instruction is in view
@@ -239,10 +249,11 @@ function showRoom(){if(!DOM)return;const V=roomView();if(!V){$('ovRoom').hidden=
 function showSpoils(){if(!DOM||!R.spoils)return;const S=R.spoils,N=NODES[S.node]||NODES.battle;$('rwT').textContent=S.node==='boss'?'The boss falls!':S.node==='elite'?'Elite defeated':'Victory';
   $('rwL').innerHTML=S.lines.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')||'';
   const box=$('rwHeroes');box.innerHTML='';S.heroes.forEach((k,i)=>{const D=HEROES[k],b=document.createElement('button');b.type='button';b.className='hc rc';b.style.setProperty('--c',TIERCOL[D.c]);
-    b.innerHTML=`<span class="cost">${D.c}g</span><span class="nm"><b>${D.n}</b><small>${D.tr.map(t=>TRAITS[t].ic+' '+TRAITS[t].n).join(' · ')}</small><small class="ab">${D.ab.n}: ${D.d}</small></span>`;const p=portrait(k,38);if(p)b.prepend(p);
+    b.innerHTML=`<span class="cost">${D.c}g</span><span class="nm"><b>${D.n}</b><small>${D.tr.map(t=>TRAITS[t].ic+' '+TRAITS[t].n).join(' · ')}</small><small class="ab"><strong>${D.ab.n}</strong>: ${D.ab.s}</small>${(b=>b?`<small class="ab bl" style="--m:${b.col}">${icon('link')} Bond: ${HEROES[bondMate(b,k)].n}</small>`:'')(bondOwned(k))}</span>`;const p=portrait(k,38);if(p)b.prepend(p);
     b.addEventListener('click',()=>takeRecruit(i));box.appendChild(b)});
-  $('rwSkip').textContent='Skip (+2 gold)';$('ovReward').hidden=false}
+  $('rwRoom').hidden=R.bench.includes(null);const dr=S.picks>0;$('rwSub').textContent=dr?`The shop is shut: draft ${S.picks} more hero${S.picks>1?'es':''} for free.`:'Choose a recruit to join you for free, or skip.';
+  $('rwSkip').textContent=dr&&S.picks<3?'Done (+2 gold)':'Skip (+2 gold)';$('ovReward').hidden=false}
 function uiPots(){if(!DOM||!R)return;const box=$('pots'),cap=has('sozu')||stage()<1?0:potionCap(),sig=R.potions.join()+'|'+cap+'|'+R.phase;if(box.dataset.sig===sig)return;box.dataset.sig=sig;box.innerHTML='';
   for(let i=0;i<cap;i++){const id=R.potions[i],b=document.createElement('button');b.type='button';b.className='pot'+(id?'':' empty');
     if(id){const P=POTIONS[id];b.style.setProperty('--p',P.col);b.innerHTML=`<i>${P.ic}</i>`;b.title=P.n+': '+P.d;b.classList.toggle('ready',!(P.wave&&R.phase!=='wave')&&!(P.plan&&R.phase!=='plan'));b.addEventListener('click',()=>usePotion(i))}else b.title='Empty potion slot';box.appendChild(b)}}
-function bindRooms(){if(!DOM)return;$('rwSkip').addEventListener('click',()=>takeRecruit(-1))}
+function bindRooms(){if(!DOM)return;$('rwRoom').addEventListener('click',()=>{$('ovReward').hidden=true;uiRefresh();toast('Drag heroes onto the field, or onto the shop to sell. Then tap RECRUITS.')});$('rwSkip').addEventListener('click',()=>takeRecruit(-1))}

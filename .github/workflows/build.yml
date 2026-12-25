@@ -29,6 +29,8 @@ jobs:
         run: node tools/sim.js --runs 8
       - name: Relic fuzzing (random relic piles, boss relics, potions)
         run: node tools/sim.js --runs 8 --fuzz
+      - name: Rules check (every omen, bond, grudge and Rift Lord does what it says)
+        run: node tools/rules-check.js
 
       - name: Install a headless browser
         run: |

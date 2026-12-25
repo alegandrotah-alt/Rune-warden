@@ -20,7 +20,7 @@ function hexPathS(g,c,r,k,lift){const x=hx(c,r),y=hy(r),R_=HR*(k||1);g.beginPath
 function hexPath(g,c,r,k,lift){const x=hx(c,r),y=hy(r),R_=HR*(k||1);g.beginPath();for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180,px=sx(x+Math.cos(a)*R_),py=sy(y+Math.sin(a)*R_)-(lift||0);i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath()}
 const cv=$('cv'),ctx=cv&&cv.getContext?cv.getContext('2d',{alpha:false}):null; // opaque: the board always covers it, so the browser need not blend it with the page
 let W=0,H=0,DPR=1,VIEW={s:1,ox:0,oy:0,px:0,py:0},VB={s:1,ox:0,oy:0,px:0,py:0},ZM={z:0,x:0,y:0},ROT=0,FB={l:0,r:0,b:0};
-let SET={music:.6,sfx:.7,shake:1,nums:1,quality:'auto',speedPref:1,fps:false};
+let SET={music:.6,sfx:.7,shake:1,nums:1,quality:'auto',speedPref:1,fps:false,cine:1};
 try{const m=JSON.parse(localStorage.getItem('runewarden-settings')||'null');if(m)Object.assign(SET,m)}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('runewarden-settings',JSON.stringify(SET))}catch(e){}};
 let META={gems:0,best:0,runs:0,res:{},ach:{},seen:{},wins:0,bestEndless:0,kills:0};

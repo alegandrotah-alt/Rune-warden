@@ -10,7 +10,7 @@ function endWave(){
   const rp=won?riftPay():null;
   // Wildwood heroes that stayed put grow a root ring (moving one tears its rings up)
   {const wt=tier('wildwood');for(const h of R.board){if(!heroTr(h,'wildwood'))continue;if(h.rc!==h.c||h.rr!==h.r){h.ring=0;h.rc=h.c;h.rr=h.r}if(wt>=0&&(h.ring||0)<TV.wwMax[3]){h.ring=(h.ring||0)+1;if(h.ring===TV.wwMax[wt])award('roots')}}}
-  for(const h of R.board){h.ko=0;h.chillT=0;h.tauntT=0}R.ink=0;R.hoard=0;R.calm=R.calm||0;
+  for(const h of R.board){h.ko=0;h.ghost=0;h.chillT=0;h.tauntT=0}R.ink=0;R.hoard=0;R.calm=R.calm||0;
   if(R.egg>0){R.egg--;if(R.egg===0){R.gold+=35;banner('THE GOLDEN EGG HATCHES  +35g','#ffcf2e');R.egg=-1}}
   if(STONE_AT[w])R.stones.push(2);if(has('flawless'))R.cnt.fl=won?(R.cnt.fl||0)+1:((R.cnt.fl||0)/2)|0;
   if(w>=5)award('w5');if(w>5&&R.board.length===1)award('h_lone');if(R.gold>=60)award('gold60');
@@ -20,17 +20,18 @@ function endWave(){
   if(rp)floatText(FW/2,FH*.42+T*1.35,`Rifts: +${rp.sh} shard${rp.sh>1?'s':''}`+(rp.gold?`  +${rp.gold} gold`:''),UCOL,1.1);else if(riftGates().length&&!won)floatText(FW/2,FH*.42+T*1.35,'A leak: the rifts pay nothing','#ff9a7a',1);
   sfx(won?'taken':'block',.6);
   // act boss down
-  if(boss)R.tp=(R.tp||0)+1+riftStars();
+  if(boss){R.tp=(R.tp||0)+1+riftStars();endOmen()}
   if(herald){R.leakAct=0;R.calm=0;banner('THE HERALD FALLS SILENT','#d6a8ff')}
   else if(boss){const a=w/10;if(R.leakAct===0)award('perfect');R.leakAct=0;R.calm=0;
     if(a===1){award('act1');if(R.rerolls===0)award('h_miser')}if(a===2)award('act2');
     if(a===3){award('win');META.wins=(META.wins||0)+1;R.won=1;saveMeta();banner(MON[actD(2).boss].n.toUpperCase()+' FALLS','#ffd76a')}
     else{R.act=a;const fix=Math.ceil((R.hpMax-R.hp)*.5);R.hp+=fix;if(fix>0)floatText(FW+T*.2,FH/2-T*1.2,'+'+fix,'#7dff9a',1.3);genField();if(guardLv('oracle')>=3)R.stones.push(2);if(!R.daily&&stage()>=2)giftGuard();banner(`ACT ${["I","II","III"][a]}: ${actD(a).n.toUpperCase()}`,'#ffd76a');bgDirty=1}}
   R.wave++;if(R.endless&&R.wave>=40)award('endless40');
-  rollShop(true);R.node=null;if(boss)genMap();if(R.won&&!R.endless&&(!R.rift||herald))R.map=null;R.nextQ=waveList(R.wave);autoNode();
+  if(!boss)omenFloor();rollShop(true);R.node=null;if(boss)genMap();if(R.won&&!R.endless&&(!R.rift||herald))R.map=null;R.nextQ=waveList(R.wave);autoNode();
   R.queue=[];
-  if(R.endless){if((w%5)===0)R.queue.push('endless');if(R.shards>=forgeCost())R.queue.push('forge')}
-  else{R.spoils=makeSpoils(node,won,inc.base+inc.int+inc.st+inc.ex,rp);R.queue.push('spoils');if(R.shards>=forgeCost())R.queue.push('forge');if(node==='elite')R.queue.push('relic');if(boss)R.queue.push('boss');if(boss&&w===30&&!R.rift)R.queue.push('gate');if(herald)R.queue.push('devour')}
+  // (endless has no recruits, but with the shop shuttered the draft is the only way to find heroes)
+  if(R.endless){if(isO('draft')){R.spoils=makeSpoils(node,won,inc.base+inc.int+inc.st+inc.ex,rp);R.queue.push('spoils')}if((w%5)===0)R.queue.push('endless');if(R.shards>=forgeCost())R.queue.push('forge');if(w%10===0){endOmen();R.queue.push('omen')}}
+  else{R.spoils=makeSpoils(node,won,inc.base+inc.int+inc.st+inc.ex,rp);R.queue.push('spoils');if(R.shards>=forgeCost())R.queue.push('forge');if(node==='elite')R.queue.push('relic');if(boss)R.queue.push('boss');if(boss&&w<30)R.queue.push('omen');if(boss&&w===30&&!R.rift)R.queue.push('gate');if(herald)R.queue.push('devour')}
   advance();uiRefresh();
 }
 function offerRelics(t,src){
@@ -55,7 +56,7 @@ function placeStone(i,c,r){const F=R.field;if(c<0||r<0||c>=COLS||r>=ROWS||F.blk[
   const st=R.stones[i];F.runes.push({c,r,v:stV(st),k:stK(st)||undefined,ph:0,flash:.6,mine:1});R.stones.splice(i,1);sfx('level',.5);if(new Set(F.runes.filter(q=>q.k).map(q=>q.k)).size>=3)award('attune3');return true}
 function award(id){if(!META.ach||META.ach[id])return;META.ach[id]=1;const a=ACHN[id];if(!a)return;META.gems+=a.g;saveMeta();toast(`${a.hidden?'Secret achievement':'Achievement'}: ${a.n}  +${a.g} gems`)}
 function runOver(win){
-  if(R.phase==='over')return;if(R.won)win=true;R.phase='over';const waves=R.wave-1,renown=Math.round((R.stats.heat||0)*.5),gems=Math.round((waves*1.5+Math.floor(Math.min(30,waves)/10)*10+(win?40:0)+(R.trueWin?150:0)+renown)*(1+.15*(R.asc||0))*(1+.1*rank('gems')));R.renown=renown;
+  if(R.phase==='over')return;if(R.won)win=true;R.phase='over';R.newGr=win?null:grudgeBorn();const waves=R.wave-1,renown=Math.round((R.stats.heat||0)*.5),gems=Math.round((waves*1.5+Math.floor(Math.min(30,waves)/10)*10+(win?40:0)+(R.trueWin?150:0)+renown)*(1+.15*(R.asc||0))*(1+.1*rank('gems')));R.renown=renown;
   META.gems+=gems;META.runs++;META.best=Math.max(META.best,waves);if(R.endless)META.bestEndless=Math.max(META.bestEndless||0,waves);
   if(win&&R.ch&&!R.endless){META.chw=META.chw||{};META.chw[R.ch]=1;award('ch_'+R.ch)}
   if(win&&!R.endless&&!R.daily){META.dw=META.dw||{};if(R.deity)META.dw[R.deity]=1;if(Object.keys(META.dw).length>=3)award('wardens')}
@@ -65,10 +66,10 @@ function runOver(win){
   const top=(R.lastDmg?R.lastDmg.rows:[]).slice(0,3).map(r=>r.k+r.star);if(R.b)R.secs=(R.secs||0)+R.b.t;
   // the team and traits on the field when the run ended, for the run summary
   const team=R.board.slice().sort((a,b)=>HEROES[b.k].c*b.star-HEROES[a.k].c*a.star).slice(0,12).map(h=>h.k+h.star),trs=TRAIT_ORDER.filter(t=>SYN[t]&&SYN[t].tier>=0).map(t=>t+':'+SYN[t].n);
-  META.hist=[{t:Date.now(),f:waves,win:!!win,tw:!!R.trueWin,asc:R.asc||0,day:!!R.daily,by:win&&!R.rift?'':R.lastLeak||'',top,rel:R.relics.length,kills:R.stats.kills,lvl:R.lvl,dy:R.deity||'',ch:R.ch||'',stars:R.tree||[],keys:(R.tree||[]).filter(id=>STARN[id].t===2).map(id=>STARN[id].n),pacts:R.stats.pacts||0,combo:R.stats.combo||0,secs:Math.round(R.secs||0),team,trs,rift:R.rift?1:0,fin:R.final?1:0,relics:R.relics.slice(0,24),leaks:R.stats.leaks,hp:Math.max(0,Math.round(R.hp)),heat:R.stats.heat||0,uniq:(R.uniq||[]).slice()}].concat(META.hist||[]).slice(0,30);
+  META.hist=[{t:Date.now(),f:waves,win:!!win,tw:!!R.trueWin,asc:R.asc||0,day:!!R.daily,by:win&&!R.rift?'':R.lastLeak||'',top,rel:R.relics.length,kills:R.stats.kills,lvl:R.lvl,dy:R.deity||'',ch:R.ch||'',stars:R.tree||[],keys:(R.tree||[]).filter(id=>STARN[id].t===2).map(id=>STARN[id].n),pacts:R.stats.pacts||0,combo:R.stats.combo||0,secs:Math.round(R.secs||0),team,trs,rift:R.rift?1:0,fin:R.final?1:0,relics:R.relics.slice(0,24),leaks:R.stats.leaks,hp:Math.max(0,Math.round(R.hp)),heat:R.stats.heat||0,uniq:(R.uniq||[]).slice(),om:(R.omSeen||[]).slice(),lords:R.stats.lords||0,joint:R.stats.bonds||0}].concat(META.hist||[]).slice(0,30);
   saveMeta();clearRun();
   R.endGems=gems;R.win=win;showEnd(win)}
-function goEndless(){R.endless=true;R.final=0;R.rift=0;R.won=0;R.phase='plan';R.act=2;R.map=null;R.node='battle';R.room=null;R.queue=null;genField();rollShop(true);R.nextQ=waveList(R.wave);hideEnd();saveRun();uiRefresh()}
+function goEndless(){R.endless=true;R.final=0;R.rift=0;R.won=0;R.phase='plan';R.act=2;R.map=null;R.node='battle';R.room=null;endOmen();genField();rollShop(true);R.nextQ=waveList(R.wave);hideEnd();R.queue=['omen'];advance();uiRefresh()}
 // ---------- saving a run in progress (between waves) ----------
 // only a run the player actually started is saved: the placeholder run behind the menu must never overwrite it
 function saveRun(){if(!R||!R.live||R.phase==='over')return;try{const o=Object.assign({},R,{b:null,field:{obs:R.field.obs,runes:R.field.runes,portals:R.field.portals,gates:R.field.gates,ter:Array.from(R.field.ter||[]),blk:Array.from(R.field.blk).map(v=>v===2?2:0),land:R.field.land?Array.from(R.field.land):null,grown:R.field.grown||0,sky:R.field.sky||[],ley:R.field.ley||[]}});localStorage.setItem('runewarden-run',JSON.stringify(o))}catch(e){}}
@@ -79,7 +80,7 @@ function loadRun(){try{const o=JSON.parse(localStorage.getItem('runewarden-run')
   // runs saved before rifts: an open rift anchor becomes a tier II gilded rift
   for(const g of R.field.gates)if(g.k==='anchor'){g.k='rift';g.kind='gilded';g.tier=2}R.uniq=(R.uniq||[]).filter(u=>UNIQUES[u]);R.uniqN=R.uniqN||0;R.shards=R.shards||0;for(let i=0;i<COLS*ROWS;i++)if(!R.field.land[i])R.field.blk[i]=3;R.isle=R.isle||0;R.b=null;if(R.phase==='wave')R.phase='plan';
   UID=1+Math.max(0,...allHeroes().map(h=>h.uid||0));R.items=R.items||[];for(const h of allHeroes()){h.it=h.it||[];h.ko=0}for(const k of HKEYS)if(R.pool[k]==null)R.pool[k]=unlocked(k)?POOL[HEROES[k].c]:0;
-  R.asc=R.asc||0;R.cnt=R.cnt||{};R.tree=(R.tree||[]).filter(id=>STARN[id]);R.tp=R.tp||0;R.pact=(R.pact||[]).filter(id=>PACT[id]);R.ch=CHALL[R.ch]?R.ch:null;modsDirty();R.deity=DEITIES[R.deity]?R.deity:null;delete R.warden;R.stats.elites=R.stats.elites||0;R.potions=R.potions||[];
+  R.asc=R.asc||0;R.cnt=R.cnt||{};R.tree=(R.tree||[]).filter(id=>STARN[id]);R.tp=R.tp||0;R.pact=(R.pact||[]).filter(id=>PACT[id]);R.ch=CHALL[R.ch]?R.ch:null;R.omen=OMENS[R.omen]?R.omen:null;R.omSeen=(R.omSeen||[]).filter(k=>OMENS[k]);R.lord=R.lord&&MON[R.lord.k]?R.lord:null;R.lordAct=R.lordAct??-1;modsDirty();R.deity=DEITIES[R.deity]?R.deity:null;delete R.warden;R.stats.elites=R.stats.elites||0;R.potions=R.potions||[];
   // runs saved before the branching map get a fresh map for the current act
   if(!R.map||!R.map.nodes){if((R.wave<=30||R.rift&&!R.final)&&!R.endless){const w=R.wave;genMap();R.wave=w}else{R.map=null;R.node='battle'}}
   if(R.phase==='reward'&&!R.spoils){R.phase='plan';R.queue=null}if(R.phase==='pick'&&!(R.picks&&R.picks.length))R.phase='plan';if(R.phase==='room'&&!R.room)R.phase='plan';

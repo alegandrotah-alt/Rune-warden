@@ -119,14 +119,14 @@ function embAmbDraw(dt){const X=EMB.x,T=EMB.t;
 // which effect fits the open screen
 function embTheme(ov){const id=ov.id;
   if(id==='ovStart')return'fire';
-  if(id==='ovRoom'){const t=R&&R.room&&R.room.t;return{deity:'star',oracle:'star',rest:'fire',merchant:'spark',treasure:'spark',event:'mist',gate:'void',devour:'void',forge:'forge'}[t]||'mist'}
+  if(id==='ovRoom'){const t=R&&R.room&&R.room.t;return{deity:'star',oracle:'star',omen:'star',rest:'fire',merchant:'spark',treasure:'spark',event:'mist',gate:'void',devour:'void',forge:'forge'}[t]||'mist'}
   if(id==='ovMap'){if(R&&(R.rift||R.final))return'void';const bk=R?actD(R.act).obs??R.act:0;return MSTY[bk]||'mist'}
   if(id==='ovReward')return'spark';
   if(id==='ovPick'||id==='ovCn')return'star';
   if(id==='ovEnd')return ov.dataset.win==='1'?'spark':'ash';
   return null}
 // what lives on the open screen
-function embTargets(still){const ov=[...document.querySelectorAll('.overlay:not([hidden])')].filter(o=>!o.classList.contains('tipov')).pop();if(!ov)return embHud();
+function embTargets(still){{const f=$('omFx');if(f&&!f.hidden)return null}const ov=[...document.querySelectorAll('.overlay:not([hidden])')].filter(o=>!o.classList.contains('tipov')).pop();if(!ov)return embHud();
   const k=embTheme(ov),card=ov.querySelector('.card');if(!k||!card)return null;const T={k,el:card,card:card.getBoundingClientRect(),opts:[],rings:[]};
   if(still)for(const el of ov.querySelectorAll('#roomList>button:not(:disabled),#pickList>button:not(:disabled),#rwHeroes>*,.dcard.on')){const dk=el.dataset.dy||(el.classList.contains('dcard')?el.dataset.k:null);
     T.opts.push({el,r:el.getBoundingClientRect(),t:dk&&DEITIES[dk]?embHex(DEITIES[dk].col):embTint(el),k:dk&&DSTY[dk]||k,on:el.classList.contains('on')||document.activeElement===el||el.matches(':hover')})}

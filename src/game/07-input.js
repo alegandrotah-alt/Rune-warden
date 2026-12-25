@@ -1,5 +1,7 @@
 // ---------- input: drag heroes between bench and field, drop on the shop to sell, tap for details ----------
 let DRAG=null,SEL=null,VALID=null;
+// heroes move between fights; while a recruit choice waits behind a full bench the player may tidy up too
+const tidy=()=>R.phase==='plan'||R.phase==='reward';
 const toWorld=(px,py)=>unscr(px,py);
 const cellAt=(px,py)=>{const w=toWorld(px,py),cl=cellOf(w.x,w.y);return cl?{c:cl[0],r:cl[1]}:null};
 function benchAt(px,py){for(let i=0;i<R.bench.length;i++){const b=benchSlot(i);if(Math.abs(px-b.x)<b.w*.5&&Math.abs(py-b.y-b.w*.05)<b.w*.45)return i}return -1}
@@ -17,7 +19,7 @@ function pdown(e){if(!R||R.phase==='over'||R.phase==='pick')return;ensureAudio()
   const ii=itemAt(px,py);if(ii>=0){DRAG={item:ii,x:px,y:py,sx:px,sy:py};return}
   for(let i=0;i<R.stones.length;i++){const p=stoneSlot(i);if(Math.hypot(px-p.x,py-p.y)<p.s*.8){DRAG={stone:i,x:px,y:py,sx:px,sy:py};const k=stK(R.stones[i]);if(k)toast(`${RKIND[k].n}: ${RKIND[k].d}`);return}}
   const bi=benchAt(px,py);if(bi>=0&&R.bench[bi]){DRAG={h:R.bench[bi],from:'bench',bi,x:px,y:py,sx:px,sy:py};startValid();return}
-  const h=heroUnder(px,py);if(h){DRAG={h,from:'board',x:px,y:py,sx:px,sy:py,locked:R.phase!=='plan'};startValid();return}
+  const h=heroUnder(px,py);if(h){DRAG={h,from:'board',x:px,y:py,sx:px,sy:py,locked:!tidy()};startValid();return}
   {const K=keepPos(),[KX,KY]=scr(K.x,K.y);if(Math.abs(px-KX)<ss(T*.9)&&py<KY+ss(T*.6)&&py>KY-ss(T*2.4)){SEL=null;uiKeep();return}}
   if(R.b){const w=toWorld(px,py+ss(T*.3));let best=null,bd=T*.7;for(const m of R.b.mons){if(m.hp<=0)continue;const d=Math.hypot(m.x-w.x,(m.y-w.y))-(m.boss?T*.4:0);if(d<bd){bd=d;best=m}}if(best){SEL=null;uiMon(best);return}}
   {const cl=cellAt(px,py),sf=cl&&skyAt(cl.c,cl.r);if(sf){toast(riftText(sf));return}if(cl&&isLey(cl.c,cl.r)&&!heroAt(cl.c,cl.r))toast('Ley hex: the hero standing here deals 40% more damage and its spells hit 25% harder.');if(cl){const t=terAt(cl.c,cl.r),g=(R.field.gates||[]).find(q=>q.k!=='west'&&q.c===cl.c&&q.r===cl.r);
@@ -25,7 +27,7 @@ function pdown(e){if(!R||R.phase==='over'||R.phase==='pick')return;ensureAudio()
     else if(g)toast(g.k==='rift'?`${RIFTK[g.kind].n} (tier ${ROMAN[g.tier]}), open: it sends its own pack every fight until the act ends. Every fight won without a leak gives ${g.tier} rift shard${g.tier>1?'s':''} and ${RIFTK[g.kind].d(g.tier)}.`:(g.k==='breach'?'A breach in the field':'The '+g.k+' gate')+': monsters come through here when it glows. It always keeps a road to the keep.');
     else if(t)toast(TERN[t]+': '+['','shooters here get +1 range, melee heroes +20% damage.','monsters here are 35% slower.','monsters here bleed 1.4% of their health a second.','nothing can stand or walk here; shots fly over it.'][t])}}
   SEL=null;uiInfo(null);const now=performance.now();if(now-(pdown.lastTap||0)<320){if(ZM.z>1){ZM.z=1}else{const p=[px,py];zoomAt(p[0],p[1],Math.max(1.3,(ROT?SET.zoom:SET.zoomL)||1.3))}keepZoom();applyZoom();uiZoom()}pdown.lastTap=now;if(ZM.z>1)PAN={x:px,y:py}}
-function startValid(){VALID=null;if(R.phase!=='plan')return;VALID=new Uint8Array(COLS*ROWS);const was=DRAG.from==='board'?DRAG.h:null;if(was){R.board.splice(R.board.indexOf(was),1);rebuildBlk()}
+function startValid(){VALID=null;if(!tidy())return;VALID=new Uint8Array(COLS*ROWS);const was=DRAG.from==='board'?DRAG.h:null;if(was){R.board.splice(R.board.indexOf(was),1);rebuildBlk()}
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)VALID[r*COLS+c]=canPlace(c,r)?1:0;if(was){R.board.push(was);rebuildBlk()}}
 function pmove(e){if(!DRAG)return;DRAG.x=e.clientX;DRAG.y=e.clientY;DRAG.moved=DRAG.moved||Math.hypot(DRAG.x-DRAG.sx,DRAG.y-DRAG.sy)>8;DRAG.over=cellAt(DRAG.x,DRAG.y+ss(T*.2));DRAG.overBench=benchAt(DRAG.x,DRAG.y);DRAG.sell=!!DRAG.h&&overShop(DRAG.x,DRAG.y);if(DRAG.item!=null)DRAG.tgt=itemTarget(DRAG.x,DRAG.y);uiSellHint(DRAG.sell&&DRAG.h?sellValue(DRAG.h):0)}
 function pup(e){if(!DRAG)return;const d=DRAG;DRAG=null;uiSellHint(0);pmove({clientX:d.x,clientY:d.y});
@@ -36,13 +38,15 @@ function pup(e){if(!DRAG)return;const d=DRAG;DRAG=null;uiSellHint(0);pmove({clie
   if(overShop(d.x,d.y)){sellHero(h);if(SEL===h){SEL=null;uiInfo(null)}}
   else if(bi>=0){const other=R.bench[bi];if(d.from==='bench'){R.bench[d.bi]=other;R.bench[bi]=h}else if(!other){const i=R.board.indexOf(h);if(d.locked){toast('Heroes can only move between waves')}else{R.board.splice(i,1);h.c=h.r=-1;R.bench[bi]=h;rebuildBlk()}}
     else if(!d.locked){const c=h.c,r=h.r;R.board.splice(R.board.indexOf(h),1);h.c=h.r=-1;R.bench[bi]=h;other.c=c;other.r=r;R.board.push(other);rebuildBlk()}}
-  else if(over){if(R.phase!=='plan')toast('Place heroes between waves');
+  else if(over){if(!tidy())toast('Place heroes between waves');
     else{const x=heroAt(over.c,over.r);
       if(x&&x!==h){if(d.from==='board'){const c=h.c,r=h.r;h.c=x.c;h.r=x.r;x.c=c;x.r=r;rebuildBlk()}else{R.bench[d.bi]=x;R.board.splice(R.board.indexOf(x),1);x.c=x.r=-1;h.c=over.c;h.r=over.r;R.board.push(h);rebuildBlk()}}
       else if(!x){if(d.from==='bench'&&h.ed!=='hollow'&&fieldN()>=boardMax())toast(`Your field holds ${boardMax()} heroes. Level up for more`);else if(!placeHero(h,over.c,over.r))toast(R.field.blk[over.r*COLS+over.c]===2||runeAt(over.c,over.r)||portalAt(over.c,over.r)?'That tile is taken':'That would block the road completely')}}}
-  VALID=null;calcTraits();uiRefresh();if(R.phase==='plan')saveRun()}
+  VALID=null;calcTraits();uiRefresh();if(tidy())saveRun()}
 function drawPlacement(){
-  if(DRAG&&VALID&&DRAG.h&&DRAG.moved){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(heroAt(c,r))continue;hexPath(ctx,c,r,.9);ctx.fillStyle=VALID[r*COLS+c]?'rgba(140,255,140,.13)':'rgba(255,60,60,.12)';ctx.fill()}
+  if(DRAG&&VALID&&DRAG.h&&DRAG.moved){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(heroAt(c,r)||!isLand(c,r))continue;hexPath(ctx,c,r,.9);ctx.fillStyle=VALID[r*COLS+c]?'rgba(140,255,140,.13)':'rgba(255,60,60,.12)';ctx.fill()}
+    // hexes that would join this hero to a bonded partner glow in the bond's colour
+    for(const b of BONDH[DRAG.h.k]||[])for(const o of R.board)if(o!==DRAG.h&&o.k===bondMate(b,DRAG.h.k))for(const [c,r] of nbrs(o.c,o.r))if(VALID[r*COLS+c]&&!heroAt(c,r)){ctx.globalAlpha=.6+.3*Math.sin(TIME*5);hexPath(ctx,c,r,.84);ctx.strokeStyle=b.col;ctx.lineWidth=Math.max(2,ss(4));ctx.stroke();ctx.globalAlpha=1}
     if(DRAG.over){const o=DRAG.over,ok=VALID[o.r*COLS+o.c]||heroAt(o.c,o.r);drawRange(DRAG.h,o.c,o.r);ctx.strokeStyle=ok?'#9dff8a':'#ff5a5a';ctx.lineWidth=2.5;hexPath(ctx,o.c,o.r,.92);ctx.stroke()}}
   if(DRAG&&DRAG.stone!=null&&DRAG.moved){const o=cellAt(DRAG.x,DRAG.y+ss(T*.2));if(o){ctx.strokeStyle='#9cc4ff';ctx.lineWidth=2.5;hexPath(ctx,o.c,o.r,.92);ctx.stroke()}}
   if(SEL&&R.board.includes(SEL)&&!DRAG)drawRange(SEL,SEL.c,SEL.r);

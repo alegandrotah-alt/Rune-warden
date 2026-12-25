@@ -115,7 +115,7 @@ function serve() {
   const andr = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await andr.addInitScript(() => { window.__cb = {}; window.Capacitor = { Plugins: { App: { addListener: (ev, cb) => { window.__cb[ev] = cb; return { remove() {} }; }, exitApp: () => { window.__exited = (window.__exited || 0) + 1; } } } }; });
   const ap = await andr.newPage(); ap.on('pageerror', (e) => errors.push('back button: ' + e.message));
-  await ap.goto(url); await ap.waitForTimeout(1200);
+  await ap.goto(url + '&notips'); await ap.waitForTimeout(1200);
   const press = () => ap.evaluate(() => { window.__cb.backButton({ canGoBack: false }); const v = (id) => !document.getElementById(id).hidden; return { pause: v('ovPause'), trait: v('traitP'), start: v('ovStart'), exited: window.__exited || 0, phase: window.__RW.R.phase }; });
   const backSteps = [];
   backSteps.push((await press()).exited === 0); backSteps.push((await press()).exited === 1);
@@ -123,7 +123,19 @@ function serve() {
   await ap.evaluate(() => { const G = window.__RW; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); G.tutEnd(); const R = G.R; R.room = null; R.phase = 'plan'; G.uiRefresh(); G.openTrait('guardian'); });
   let bs = await press(); backSteps.push(!bs.trait && !bs.pause);
   bs = await press(); backSteps.push(bs.pause); bs = await press(); backSteps.push(!bs.pause && bs.exited === 1);
-  const backOk = backSteps.every(Boolean); await andr.close();
+  const backOk = backSteps.every(Boolean);
+  // 8. omens and bonds: choose an omen on its screen, close the reveal with the back button, fight a moment under every omen, fire a joint attack
+  await ap.evaluate(() => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); G.endOmen(); R.lvl = 9; R.map = null; R.node = 'battle'; G.setRoom({ t: 'omen', opts: ['tide', 'giants', 'feather'] }); });
+  await ap.waitForTimeout(500); await ap.screenshot({ path: path.join(OUT, '10-omen-choice.png') }); const cards = await ap.locator('#roomList .omcard canvas').count(); await ap.click('#roomList .omcard >> nth=1'); await ap.waitForTimeout(700);
+  const om = await ap.evaluate(() => ({ omen: window.__RW.R.omen, reveal: !document.getElementById('omFx').hidden, phase: window.__RW.R.phase })); await press(); await ap.waitForTimeout(600); om.closed = await ap.evaluate(() => document.getElementById('omFx').hidden);
+  const omFail = [];
+  for (const k of await ap.evaluate(() => Object.keys(window.__RW.OMENS))) {
+    await ap.evaluate((k) => { const G = window.__RW; G.newRun({}); const R = G.R; R.live = 0; R.room = null; R.phase = 'plan'; R.map = null; R.node = 'battle'; R.wave = 12; R.act = 1; R.lvl = 8; R.omen = null; G.genField(); G.takeOmen(k); document.getElementById('omFx').hidden = true;
+      R.bench.fill(null); R.board.length = 0; for (const h of ['paladin', 'squire', 'frostmage', 'archer', 'berserker']) { const x = G.mkHero(h, 2); x.path = 0; R.bench[0] = x; let ok = 0; for (let c = 5; c < 13 && !ok; c++) for (let q = 1; q < 9 && !ok; q++) if (G.placeHero(x, c, q)) ok = 1; } G.uiRefresh(); G.startWave(); G.speed = 3; }, k);
+    await ap.waitForTimeout(450); if (!(await ap.evaluate((k) => window.__RW.R.omen === k && (window.__RW.R.phase === 'wave' || window.__RW.R.phase === 'reward'), k))) omFail.push(k); }
+  const bond = await ap.evaluate(() => { const G = window.__RW, R = G.R; const b = G.BONDS[0], a = R.board.find((h) => h.k === b.a), z = R.board.find((h) => h.k === b.b); if (!R.b || !a || !z) return 'not on the field'; for (let i = 0; i < 90 && !R.b.mons.some((m) => m.x > 0); i++) G.battleTick(1 / 30); const n = R.stats.bonds || 0; G.bondFire(b, a, z); return (R.stats.bonds || 0) === n + 1 && !!G.META.bonds[b.id] ? '' : 'did not fire'; });
+  await ap.waitForTimeout(300); await ap.screenshot({ path: path.join(OUT, '11-joint-attack.png') });
+  const omOk = cards === 3 && om.omen === 'giants' && om.reveal && om.closed && !omFail.length && !bond; await andr.close();
   await browser.close(); srv.close();
   const d = ft.slice(1).map((t, i) => t - ft[i]).sort((a, b) => a - b);
   const avg = d.reduce((a, b) => a + b, 0) / Math.max(1, d.length), p95 = d[Math.floor(d.length * .95)] || 0;
@@ -132,9 +144,10 @@ function serve() {
     `- Save, reload and continue restored the same run on the same screen: ${resumeOk ? 'yes' : '**no** ' + JSON.stringify(resumed)}\n- Smallest phone (568×320) fits without spilling off screen: ${fit ? 'yes' : '**no**'}\n- Portrait phone (375×667): spawn on top and keep below, fits, bench clear of the shop, turning sideways and back switches layouts: ${portOk ? 'yes' : '**no** ' + JSON.stringify({ portrait, turned, back })}\n` +
     `- Tapping a hero's head shows its items and what they do: ${heroItems ? 'yes' : '**no**'}\n- Constellation: a star bought through the screen changes hero damage, and a pact can be signed: ${councilOk ? 'yes' : '**no** ' + JSON.stringify(council)}\n- Act IV: the Rift has its own 5-floor map and monsters, a room shows its picture, and the deity's power fires once: ${riftOk ? 'yes' : '**no** ' + JSON.stringify({ rift, art, power })}\n- Sword + bow on one hero made: ${extra.item === 'runearrow' ? 'Rune Arrows' : '**' + (extra.item || 'nothing') + '**'}; act map opened: ${extra.mapOk ? 'yes' : '**no**'} (${extra.chosen}); merchant room bought an item, closed, and left no stale map behind: ${extra.evOk ? 'yes' : '**no**'}\n` +
     `- Android back button: closes a panel first, pauses a run, and only leaves from the menu on a second press: ${backOk ? 'yes' : '**no** ' + JSON.stringify(backSteps)}\n` +
+    `- Omens: the choice shows three skies, one can be picked, its reveal closes with the back button, and a fight runs under all of them; a joint attack fires: ${omOk ? 'yes' : '**no** ' + JSON.stringify({ cards, om, omFail, bond })}\n` +
     `  (CI has no GPU, so real phones run far faster; compare this number between builds)\n- Screenshots are attached to the run as **browser-check-screens**.\n`;
   if (errors.length) md += '\n```\n' + errors.slice(0, 10).join('\n') + '\n```\n';
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
-  process.exit(errors.length || !drag || !placed || !tut || extra.item !== 'runearrow' || !extra.mapOk || !extra.evOk || !resumeOk || !fit || !portOk || !shopInfo || !heroItems || !riftOk || !councilOk || !backOk ? 1 : 0);
+  process.exit(errors.length || !drag || !placed || !tut || extra.item !== 'runearrow' || !extra.mapOk || !extra.evOk || !resumeOk || !fit || !portOk || !shopInfo || !heroItems || !riftOk || !councilOk || !backOk || !omOk ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

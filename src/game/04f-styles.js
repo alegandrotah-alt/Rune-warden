@@ -70,5 +70,5 @@ for(const k of ['srogue','tribal','frog','frostorc','dino','shade'])if(MON[k])MO
 const canHit=(h,m)=>!(m.fly&&GROUND[styleOf(h.k)]&&!(isD('korrun')&&(heroTr(h,'guardian')||heroTr(h,'bruiser'))));
 const canSee=(h,m,d)=>!(m.veil&&!(m.revT>0)&&d>T*2);
 // what a basic attack loses or gains against the monster's properties
-function propMul(m,src,opt){if(!src||!HEROES[src.k])return 1;const st=styleOf(src.k);if(!opt.spell&&m.plate&&PIERCERS[st])return .3;return 1}
+function propMul(m,src,opt){if(!src||!HEROES[src.k])return 1;const st=styleOf(src.k);if(!opt.spell&&m.plate&&!(m.arT>0)&&PIERCERS[st])return .3;return 1}
 function propReveal(m,src,opt){if(m.veil&&(opt.spell||src&&HEROES[src.k]&&REVEAL[styleOf(src.k)]))m.revT=3}

@@ -1,6 +1,6 @@
 // ---------- staged onboarding: systems arrive over the first runs, each with a one-time card ----------
 // stage 0: first run (shop, traits, maze, runes, items, recruits, a simple map)
-// stage 1: from the second run (events, merchant, potions, the oracle)
+// stage 1: from the second run (events, merchant, potions, the oracle, omens)
 // stage 2: after reaching act II or three runs (keep guardians)
 function stage(){if(SET.allSys||R&&R.daily)return 3;let s=0;if((META.runs||0)>=1)s=1;if((META.best||0)>=10||(META.runs||0)>=3)s=2;return s}
 const TIPS={
@@ -24,6 +24,10 @@ const TIPS={
   terrain:{icn:'leaf',t:'Terrain',d:'High ground gives shooters +1 range and melee heroes +20% damage. Monsters wade slowly through mud and bleed in thorns. Nothing can cross water, but arrows fly over it. Tap a hex to see what it is.'},
   rifts:{icn:'eye',t:'Rifts in the sky',d:'Rifts float a hex or three off the island. Raise land onto one (Expand, then tap the rift twice) and it opens: more monsters every fight until the act ends, and every fight won without a leak pays rift shards plus its reward. Further out means a higher tier: more danger, more pay. Tap a rift to read it.'},
   forge:{icn:'hammer',t:'The Artifact Forge',d:'Rift shards forge unique artifacts. Each bends one rule for the rest of the run and makes a build possible. You can carry three, so pick the ones your board can use.'},
+  omen:{icn:'moon',t:'Omens',d:'The sky over an act bends its rules: where gold comes from, how the shop works, what the monsters do. Act I\'s omen is fate; after each act boss you read the sky and choose the next one. Tap the omen\'s name at the top left to read it again.'},
+  bond:{icn:'link',t:'Bonds',d:'Two of your heroes know each other. Put them on touching hexes: a thread of light joins them, and once both have cast their spell they strike together with a joint attack of their own. A link on a shop card means you already lead that hero\'s partner.'},
+  lord:{icn:'crown',t:'A Rift Lord',d:'You opened rifts worth 5 heat, and a boss from another realm has noticed. It walks in with the fight in two floors. Slay it for 6 rift shards, a star point, an item part and gold. Remember that every point of heat also makes all monsters tougher.'},
+  grudge:{icn:'skull',t:'A grudge',d:'The monster that broke your keep last time has earned a name, and it waits in this act. Its room on the map wears its portrait. Slay it for gems, a finished item and gold, or take another road.'},
   act:{icn:'flag',t:'A new act',d:'New monsters, a new map and a new field. Rune stones you placed come with you; heroes on tiles that are now blocked go back to the bench.'},
 };
 let TIPQ=[];
@@ -36,5 +40,5 @@ function bindTips(){if(!DOM)return;$('tipOk').addEventListener('click',()=>{$('o
 // what the current state should introduce
 function tipWatch(){if(!DOM||!R)return;
   if(R.phase==='reward')tip('recruit');if(R.phase==='pick')tip(R.pickSrc==='boss'?'boss':'relic');if(R.room&&TIPS[R.room.t])tip(R.room.t);
-  if(R.potions.length)tip('potion');if(R.guards&&R.guards.length&&R.wave>1)tip('guards');if(R.act>0)tip('act');
+  if(R.potions.length)tip('potion');if(R.guards&&R.guards.length&&R.wave>1)tip('guards');if(R.act>0)tip('act');if(R.omen)tip('omen');if(R.lord)tip('lord');if(R.phase==='plan'&&!META.tips?.bond&&bondPairs().length)tip('bond');if(R.map&&grudge()&&!R.grDone&&R.map.nodes&&R.map.nodes.some(row=>row.some(n=>n&&n.gr)))tip('grudge');
   if(R.phase==='plan'&&R.nextQ){if(R.node==='elite'||R.nextQ.some(e=>e.elite))tip('elite');if(R.nextQ.some(e=>MON[e.k].beh==='hunt'))tip('hunt');if(R.nextQ.some(e=>MON[e.k].beh==='rush'))tip('rush');if(R.wave%10===0&&R.wave<=30)tip('boss');if(R.nextQ.some(e=>e.g))tip('gates');if(R.field.ter&&R.field.ter.some(t=>t))tip('terrain');if(R.wave>=3&&(R.field.sky||[]).some(q=>!q.got))tip('rifts')}}

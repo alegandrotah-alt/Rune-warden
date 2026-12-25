@@ -2,15 +2,19 @@
 // 1. the Constellation: a web of stars bought with points (one per level, one per boss); the outer stars are keystones with a price
 // 2. pacts: curses you may accept for the coming fight, each with a reward
 // 3. challenge runs: a rule set for the whole run
+// 4. the act's omen (04g-omens.js)
 // All three write into one object, mods(), which the rest of the game reads. Call modsDirty() whenever a source changes.
 let MODC=null;
 function modsDirty(){MODC=null}
 function mods(){if(MODC)return MODC;
-  const M={dmg:1,as:1,spell:1,crit:0,hp:1,mana:1,mana0:0,rng:0,gold:0,intCap:0,intMul:1,rune:0,monHp:1,monSp:1,monN:1,elites:0,leak:1,reroll:0,free:0,slots:0,cap:0,big:1,noRune:1,regen:0,lifeAtk:0,lifeCast:0,twists:0,pactMul:1,noInt:0,rollFree:0,forced:0};
+  const M={dmg:1,as:1,spell:1,crit:0,hp:1,mana:1,mana0:0,rng:0,gold:0,intCap:0,intMul:1,rune:0,monHp:1,monSp:1,monN:1,elites:0,leak:1,reroll:0,free:0,slots:0,cap:0,big:1,noRune:1,regen:0,lifeAtk:0,lifeCast:0,twists:0,pactMul:1,noInt:0,rollFree:0,forced:0,atk:1,noCast:0};
   if(!R)return M;
   for(const id of R.tree||[]){const n=STARN[id];if(n&&n.e)n.e(M)}
   if(R.ch&&CHALL[R.ch]&&CHALL[R.ch].m)CHALL[R.ch].m(M);
   for(const id of R.pact||[]){const p=PACT[id];if(p&&p.m)p.m(M)}
+  // shards tempered into the whole team at the forge
+  if(R.temper){M.dmg*=1+TEMPER/100*R.temper;M.hp*=1+TEMPER/100*R.temper}
+  {const o=OM();if(o&&o.m)o.m(M)}
   return MODC=M}
 // ---------- the Constellation ----------
 const ARMS=[
@@ -67,8 +71,8 @@ function pactOffer(){if(R.final||stage()<1&&!R.ch)return[];if(R.pactW!==R.wave||
 function pactToggle(id){if(R.phase!=='plan'||!pactOffer().includes(id))return false;const i=R.pact.indexOf(id);if(i>=0){if(i<mods().forced)return false;R.pact.splice(i,1)}else{if(R.pact.length>=2)return false;R.pact.push(id)}modsDirty();
   for(const h of R.board){h.hpMax=heroMaxHp(h);h.hp=h.hpMax}return true}
 // when the fight starts: more monsters, more champions, tribute paid
-function pactStart(q){const M=mods();if(M.monN>1){const body=q.filter(e=>!MON[e.k].boss&&!e.elite),n=Math.round(body.length*(M.monN-1));for(let i=0;i<n&&body.length;i++){const e=body[(rng()*body.length)|0];q.splice(1+((rng()*(q.length-1))|0),0,{k:e.k,g:e.g})}}
-  for(let i=0;i<M.elites;i++){const c=q.filter(e=>!MON[e.k].boss&&!e.elite);if(c.length)c[(rng()*c.length)|0].elite=1}
+function pactStart(q){const M=mods();if(M.monN>1){const body=q.filter(e=>!MON[e.k].boss&&!e.elite&&!e.thief&&!e.gr),n=Math.round(body.length*(M.monN-1));for(let i=0;i<n&&body.length;i++){const e=body[(rng()*body.length)|0];q.splice(1+((rng()*(q.length-1))|0),0,{k:e.k,g:e.g})}}
+  for(let i=0;i<M.elites;i++){const c=q.filter(e=>!MON[e.k].boss&&!e.elite&&!e.thief&&!e.gr);if(c.length)c[(rng()*c.length)|0].elite=1}
   for(const id of R.pact||[])if(PACT[id].cost){R.hp=Math.max(1,R.hp-PACT[id].cost);floatText(FW+T*.2,FH/2-T,'-'+PACT[id].cost,'#ff6a5a',1.2)}
   if((R.pact||[]).length){R.stats.pacts=(R.stats.pacts||0)+R.pact.length;banner((R.pact.length>1?'PACTS: ':'PACT: ')+R.pact.map(id=>PACT[id].n.toUpperCase()).join(' + '),'#ff8a6a')}}
 // when the fight ends with the keep standing: the rewards

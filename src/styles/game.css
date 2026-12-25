@@ -386,3 +386,47 @@ body.side #rwHeroes .hc.rc .nm b{font-size:14px;white-space:normal}
 @media (max-width:600px) and (orientation:landscape){#top>*{gap:4px}#top{gap:6px}.pill{padding:2px 5px}.lvl .xpbar{width:26px}}
 #setList .ver{margin:14px 0 2px;text-align:center;font-size:12px;opacity:.55}
 .pset{margin-top:10px;max-height:46vh;overflow:auto;text-align:left;padding:0 4px}
+#rwHeroes .hc.rc .ab strong{color:#ffe2a8;font-weight:700}
+/* omens: the act line's chip, the choice cards, the night market, the shuttered shop and the reveal */
+#actT u{text-decoration:none;color:var(--c);cursor:pointer}#actT u svg.icn{width:12px;height:12px;vertical-align:-2px;margin-right:3px}
+.relic.omcard{display:grid;grid-template-columns:104px 1fr;column-gap:12px;align-items:center;text-align:left;padding:8px 10px 8px 8px}
+.relic.omcard canvas{grid-row:1/3;border-radius:8px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
+.relic.omcard b{align-self:end;color:var(--c)}.relic.omcard b svg.icn{width:15px;height:15px;vertical-align:-2px;margin-right:6px}.relic.omcard span{align-self:start}
+#cards.mkt{position:relative}#cards.mkt::before{content:attr(data-mk);position:absolute;left:50%;top:-13px;transform:translateX(-50%);z-index:3;white-space:nowrap;padding:2px 10px;border-radius:10px;background:#1c1030;border:1px solid #ff9ad8;color:#ffd3ee;font:700 12px/1.3 "Barlow Condensed",sans-serif;pointer-events:none}
+.shutters{flex:1;grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;border-radius:10px;border:1px solid #5a3a30;background:repeating-linear-gradient(180deg,#3a2620 0 9px,#2c1c18 9px 11px);color:#ffd0c0}.shutters b{font-family:var(--display);font-size:15px}.shutters small{color:#c8a898}
+#omFx{position:fixed;inset:0;z-index:210;overflow:hidden;cursor:pointer;background:#000;opacity:0}#omFx[hidden]{display:none}
+#omFx .omSky{position:absolute;inset:0;width:100%!important;height:100%!important}
+#omFx .omTxt{position:absolute;left:50%;top:50%;width:min(86vw,520px);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px 18px;border-radius:16px;background:radial-gradient(closest-side,rgba(4,4,10,.86),rgba(4,4,10,.55) 70%,transparent)}
+#omFx i svg.icn{width:44px;height:44px;color:var(--c)}#omFx small{letter-spacing:.16em;text-transform:uppercase;color:#d8d2c4;font-size:12px}#omFx b{font-family:var(--display);font-size:clamp(28px,8vw,46px);line-height:1.05;color:var(--c);text-shadow:0 2px 0 #000,0 0 18px rgba(0,0,0,.8)}#omFx span{font-size:16px;line-height:1.35;color:#f4ecdc}
+#omFx.go{animation:omIn .5s ease-out forwards}#omFx.go .omSky{animation:omZoom 4.6s ease-out both}#omFx.go .omTxt>*{animation:omRise .5s ease-out both}#omFx.go .omTxt i{animation-delay:.15s}#omFx.go .omTxt small{animation-delay:.3s}#omFx.go .omTxt b{animation-delay:.4s}#omFx.go .omTxt span{animation-delay:.6s}
+#omFx.out{animation:omOut .4s ease-in forwards}
+@keyframes omIn{from{opacity:0}to{opacity:1}}@keyframes omOut{from{opacity:1}to{opacity:0}}@keyframes omZoom{from{transform:scale(1.16)}to{transform:scale(1)}}@keyframes omRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#omFx.go .omSky,#omFx.go .omTxt>*{animation:none}}
+@media (max-height:430px){#omFx i svg.icn{width:30px;height:30px}#omFx b{font-size:30px}#omFx span{font-size:14px}.relic.omcard{grid-template-columns:84px 1fr}.relic.omcard canvas{width:84px!important;height:58px!important}.relic.omcard b{font-size:15px}}
+body.port .tl{max-width:134px}#actT{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body.side .tl{flex:0 0 auto;max-width:104px}body.side .tl b{font-size:13px}body.side .lvl .xpbar{width:28px}
+body.side #cards.mkt{padding-top:15px}body.side #cards.mkt::before{left:0;right:0;top:0;transform:none;text-align:center;overflow:hidden;text-overflow:ellipsis;padding:0 4px;font-size:11px}
+#waveP .tg.thief{color:#ffd76a;border-color:#ffd76a}#waveP .tg svg.icn{width:12px;height:12px;vertical-align:-2px}
+#waveT i,#fieldT i{font-style:normal}
+/* small phones held sideways: only what the fight needs stays in the top bar (zoom by pinch or double tap) */
+@media (max-width:700px){body.side .zb,body.side .lvl .xpbar,body.side #actT,body.side #pots .pot.empty,body.side #waveT i,body.side #fieldT i{display:none}body.side .tl{max-width:64px}}
+/* bonds, rift lords and grudges */
+.ab.bnd{border-left:3px solid var(--m);padding-left:8px;opacity:.82}.ab.bnd.on{opacity:1;background:color-mix(in srgb,var(--m) 14%,transparent)}.ab.bnd b{color:var(--m)}.ab.bnd svg.icn{width:13px;height:13px;vertical-align:-2px}
+.hc .nm small .lk{font-style:normal;margin-left:5px}.hc .nm small .lk svg.icn{width:13px;height:13px;vertical-align:-2px}
+#rwHeroes .hc.rc .nm small.ab.bl{color:var(--m)!important;-webkit-line-clamp:1}
+.bgrid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.bcol{display:flex;align-items:center;gap:4px;padding:8px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:rgba(20,14,10,.7);text-align:left}.bcol canvas{flex:none;margin-right:-10px}.bcol div{margin-left:14px;display:flex;flex-direction:column;gap:2px}.bcol b{color:var(--c)}.bcol b svg.icn{width:14px;height:14px;vertical-align:-2px}.bcol small{color:var(--muted);line-height:1.25}.bcol.lk{filter:saturate(.35);opacity:.62}
+#waveP .tg.lord{color:#e0b8ff;border-color:#c07aff}#waveP .tg.gr{color:#ff9a8a;border-color:#ff6a5a}
+.mn.gr{border-color:#ff5a4a!important;box-shadow:0 0 0 2px rgba(255,80,60,.35)}.mn.gr small{color:#ffb0a0}.mn.gr,.mn.gr:disabled{opacity:1!important}.mn.gr i canvas{display:block;margin:auto}
+.grt b{color:#ff9a8a}.grt svg.icn{width:13px;height:13px;vertical-align:-2px;color:#ff9a8a}
+body.side #rwHeroes .hc.rc .nm small{max-width:none}body.side #rwHeroes .hc.rc{align-items:start}body.side #rwHeroes .hc.rc .ab{-webkit-line-clamp:3}
+.bcol canvas{width:46px!important;height:46px!important;margin-right:-12px}.bcol div{margin-left:16px}
+#mapT .omc{display:block;font:600 13px/1.3 "Barlow Condensed",sans-serif;letter-spacing:0;text-transform:none;color:var(--c)}#mapT .omc svg.icn{width:13px;height:13px;vertical-align:-2px}
+.ogrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.ocol{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;border-radius:10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:rgba(20,14,10,.7);text-align:center}.ocol canvas{border-radius:7px;max-width:100%}.ocol b{color:var(--c)}.ocol b svg.icn{width:13px;height:13px;vertical-align:-2px}.ocol small{color:var(--muted);line-height:1.25}.ocol.lk canvas{filter:brightness(.25) saturate(.2)}.ocol.lk b{color:var(--muted)}
+.omi{font-style:normal;margin-left:2px}.omi svg.icn{width:12px;height:12px;vertical-align:-2px}
+.heatl{color:#ffb070!important;text-align:left!important}.heatl svg.icn{width:13px;height:13px;vertical-align:-2px}
+/* long choice lists: the icon beside the text, so all of them fit on a phone without scrolling */
+.picks.rowed{gap:7px}.picks.rowed .relic{display:grid;grid-template-columns:auto 1fr;column-gap:11px;row-gap:0;align-items:center;text-align:left;padding:8px 11px}.picks.rowed .relic .gem{grid-row:1/4;margin:0}.picks.rowed .relic>b,.picks.rowed .relic>span:not(.gem),.picks.rowed .relic>.utag{grid-column:2}.picks.rowed .relic>b{font-size:16px}.picks.rowed .relic>span:not(.gem){font-size:13px;line-height:1.25}
+@media (max-height:480px){body:not(.port) .picks.rowed{grid-template-columns:1fr 1fr}#roomArt:has(~#roomList.rowed){display:none}.picks.rowed .relic{padding:5px 9px}.picks.rowed .relic>b{font-size:14px}.picks.rowed .relic>span:not(.gem){font-size:12px}}
+/* the smallest sideways phones: trait icons keep to the text's size, and under 345px the name sits beside the price */
+body.side .hc:not(.rc) .nm small svg.icn{width:9px;height:9px;margin-right:1px}
+@media (max-height:345px){body.side .hc:not(.rc):not(.empty){align-items:center}body.side .hc:not(.rc) .pl{display:none}body.side .hc:not(.rc) .cost{top:4px;font-size:11px;padding:0 4px}body.side .hc:not(.rc) .nm{padding:0 5px}body.side .hc:not(.rc) .nm b{padding-left:20px}body.side .hc:not(.rc) .role{width:14px;height:14px;right:2px;top:3px}body.side .hc:not(.rc) .role svg.icn{width:9px;height:9px}body.side .hc:not(.rc) .leg{right:18px!important;width:14px;height:14px}body.side .hc:not(.rc) .leg svg.icn{width:9px;height:9px}body.side .hc:not(.rc) .own{top:19px!important}}

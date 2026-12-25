@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node tools/build.js",
     "sim": "node tools/sim.js",
-    "check": "node tools/build.js && node tools/sim.js --runs 2 && node tools/browser-check.js",
+    "rules": "node tools/rules-check.js",
+    "check": "node tools/build.js && node tools/rules-check.js && node tools/sim.js --runs 2 && node tools/browser-check.js",
     "setup:android": "node tools/build.js && npx cap add android && npx cap sync android && python3 tools/android_setup.py",
     "sync": "node tools/build.js && npx cap sync android && python3 tools/android_setup.py"
   },
