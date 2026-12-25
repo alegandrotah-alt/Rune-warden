@@ -408,8 +408,13 @@ body.side .tl{flex:0 0 auto;max-width:104px}body.side .tl b{font-size:13px}body.
 body.side #cards.mkt{padding-top:15px}body.side #cards.mkt::before{left:0;right:0;top:0;transform:none;text-align:center;overflow:hidden;text-overflow:ellipsis;padding:0 4px;font-size:11px}
 #waveP .tg.thief{color:#ffd76a;border-color:#ffd76a}#waveP .tg svg.icn{width:12px;height:12px;vertical-align:-2px}
 #waveT i,#fieldT i{font-style:normal}
-/* small phones held sideways: only what the fight needs stays in the top bar (zoom by pinch or double tap) */
-@media (max-width:700px){body.side .zb,body.side .lvl .xpbar,body.side #actT,body.side #pots .pot.empty,body.side #waveT i,body.side #fieldT i{display:none}body.side .tl{max-width:64px}}
+/* the top bar fits itself (fitTop in 08-ui.js): each step drops the least important things left, until every button is on screen */
+#top.t-words #fieldT i,#top.t-words #streakT i,#top.t-words .pwb small,#top.t-words #pots .pot.empty,#top.t-words #exB span{display:none}#top.t-words .pwb{padding:0 7px}
+#top.t-bar .xpbar,#top.t-goal #riftT small,#top.t-label #waveT i,#top.t-zoom .zb,#top.t-nostreak #streakT{display:none}
+#top.t-label .tl{max-width:82px}#top.t-noact .tl{max-width:60px}#top.t-noact #actT{display:none!important}
+#top.t-tight{gap:4px;column-gap:4px}#top.t-tight>*{gap:3px}#top.t-tight .pill{padding:2px 5px}#top.t-tight #xpT{display:none}#top.t-tight #pots,#top.t-tight .pwb{margin-left:0}
+#top.t-tiny .pill{font-size:12px;padding:2px 4px}#top.t-tiny .tbtn,#top.t-tiny #pauseB{width:26px}#top.t-tiny #pots .pot{width:22px;height:22px}#top.t-tiny .pwb{height:26px;padding:0 5px}
+.pill.keep,#streakT{display:inline-flex;align-items:center;gap:4px}#hpT[hidden],#streakT[hidden]{display:none}.pill.keep .hi svg.icn{width:.95em;height:.95em;display:block}#streakT{color:#ffb070}#streakT.cold{color:#a8dcff}#streakT svg.icn{width:.95em;height:.95em}#streakT i{font-style:normal}
 /* bonds, rift lords and grudges */
 .ab.bnd{border-left:3px solid var(--m);padding-left:8px;opacity:.82}.ab.bnd.on{opacity:1;background:color-mix(in srgb,var(--m) 14%,transparent)}.ab.bnd b{color:var(--m)}.ab.bnd svg.icn{width:13px;height:13px;vertical-align:-2px}
 .hc .nm small .lk{font-style:normal;margin-left:5px}.hc .nm small .lk svg.icn{width:13px;height:13px;vertical-align:-2px}
@@ -430,3 +435,9 @@ body.side #rwHeroes .hc.rc .nm small{max-width:none}body.side #rwHeroes .hc.rc{a
 /* the smallest sideways phones: trait icons keep to the text's size, and under 345px the name sits beside the price */
 body.side .hc:not(.rc) .nm small svg.icn{width:9px;height:9px;margin-right:1px}
 @media (max-height:345px){body.side .hc:not(.rc):not(.empty){align-items:center}body.side .hc:not(.rc) .pl{display:none}body.side .hc:not(.rc) .cost{top:4px;font-size:11px;padding:0 4px}body.side .hc:not(.rc) .nm{padding:0 5px}body.side .hc:not(.rc) .nm b{padding-left:20px}body.side .hc:not(.rc) .role{width:14px;height:14px;right:2px;top:3px}body.side .hc:not(.rc) .role svg.icn{width:9px;height:9px}body.side .hc:not(.rc) .leg{right:18px!important;width:14px;height:14px}body.side .hc:not(.rc) .leg svg.icn{width:9px;height:9px}body.side .hc:not(.rc) .own{top:19px!important}}
+/* the strip above the field opens the next wave in full */
+#waveP{cursor:pointer;overflow-x:auto;scrollbar-width:none}#waveP::-webkit-scrollbar{display:none}#waveP>*{flex:none}#waveP>svg.icn{width:14px;height:14px;color:#cbbd9f}#waveP .tg.road i{font-style:normal}
+@media (max-width:900px){#waveP .tg.road i{display:none}}
+#info .nxg{color:var(--muted)}#info .nx{display:flex;flex-direction:column;gap:5px;margin-top:6px;}#info:has(.nx){overflow:auto;max-height:calc(100% - var(--topB,40px) - 12px)}body.port #info:has(.nx){max-height:calc(100% - var(--topH,100px) - var(--shopH,160px) - 12px)}#info .nx>div{display:flex;gap:7px;align-items:flex-start;background:rgba(0,0,0,.28);border-radius:8px;padding:4px 7px 5px 3px}#info .nx canvas{width:42px;height:42px;flex:none}#info .nx>div>div{display:flex;flex-direction:column;gap:1px;min-width:0}#info .nx b{color:#ffe7b8}#info .nx small{color:#ff9a8a;font-family:var(--cond);font-weight:700}#info .nx span{font-size:11.5px;line-height:1.25;color:#d8ccb6}#info .nx span b{color:#ffc890}#info .nxl{margin:6px 0 0;font-size:12px;color:#ffd76a}#info .nxl svg.icn{width:13px;height:13px;vertical-align:-2px}
+body.side #waveP{left:calc(50% - var(--shopW,150px)/2);max-width:calc(100% - var(--shopW,150px) - 104px)}
+@media (max-width:380px){body.port .hc:not(.rc) .pl{top:20px;line-height:12px}}

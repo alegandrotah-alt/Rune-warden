@@ -8,12 +8,12 @@ function toast(t){if(!DOM)return;const el=$('toast');el.textContent=t;el.hidden=
 const PORTS=new Set();let portT=0,portAcc=0;
 function portDraw(c,k,size,i){const g=c.getContext('2d');if(!g||!g.drawImage)return;const f=frame('h_'+k,160,i,size*4);if(!f)return;g.clearRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(f,-size*.3,-size*.2,size*4.6,size*4.6);c._f=i}
 // a top-bar number that changes gives a little jump: up in gold, down in red
-function bumpT(id,txt,v){const e=$(id);if(!e)return;if(e.textContent!==String(txt)){const o=e._v;e.textContent=txt;e._v=v;if(o!==undefined&&o!==v){const el=e.parentElement||e;el.classList.remove('bumpU','bumpD');void el.offsetWidth;el.classList.add(v>o?'bumpU':'bumpD')}}}
+function bumpT(id,txt,v){const e=$(id);if(!e)return;if(e.textContent!==String(txt)){const o=e._v;e.textContent=txt;e._v=v;if(o!==undefined&&o!==v){const el=e.classList.contains('pill')?e:e.parentElement||e;el.classList.remove('bumpU','bumpD');void el.offsetWidth;el.classList.add(v>o?'bumpU':'bumpD')}}}
 function portrait(k,size){const c=mk(size*4,size*4);if(!c)return c;c._k=k;c._s=size;c._ph=Math.random()*12;portDraw(c,k,size,0);PORTS.add(c);return c}
 function portTick(dt){if(!DOM||!PORTS.size)return;portT+=dt;portAcc+=dt;if(portAcc<.1)return;portAcc=0;
   // a new frame has to be scaled once before it is cached: spend at most ~3ms a tick, so a fresh shop never hitches
   const t0=performance.now();for(const c of PORTS){if(!c.isConnected){PORTS.delete(c);continue}if(!c.offsetParent)continue;const n=heroCells(c._k)[0]||1,i=Math.floor(portT*9+c._ph)%n;if(i!==c._f)portDraw(c,c._k,c._s,i);if(performance.now()-t0>3)break}}
-function onSheet(name){if(DOM&&name.startsWith('h_')){renderShop();if(!$('ovStart').hidden){clearTimeout(onSheet.t);onSheet.t=setTimeout(()=>{if(!$('tCol').hidden)renderCol();renderWardens()},200)}}if(/^props|^keep/.test(name))bgDirty=1;if(DOM&&grudge()&&name==='m_'+grudge().k&&!$('ovMap').hidden)showMap()}
+function onSheet(name){if(DOM&&name.startsWith('h_')){renderShop();if(!$('ovStart').hidden){clearTimeout(onSheet.t);onSheet.t=setTimeout(()=>{if(!$('tCol').hidden)renderCol();renderWardens()},200)}}if(/^props|^keep/.test(name))bgDirty=1;if(DOM&&name.startsWith('m_')&&R&&R.phase==='plan')uiWave();if(DOM&&grudge()&&name==='m_'+grudge().k&&!$('ovMap').hidden)showMap()}
 // Expand: raise land at the island's edge between fights
 function uiExpand(){const b=$('exB');if(!b||!R.field||!R.field.land)return;const can=R.phase==='plan'&&!R.final,cost=expandCost();b.hidden=!can;if(!can){UI.expand=false;return}
   b.innerHTML=`${icon('raise')}<span>${UI.expand?'Pick a hex':'Expand'}</span><small>${cost}g</small>`;b.classList.toggle('on',!!UI.expand);b.classList.toggle('poor',R.gold<cost)}
@@ -22,13 +22,27 @@ function uiRefresh(){if(!DOM||!R)return;calcTraits();
   bumpT('goldT',R.gold,R.gold);bumpT('lvlT','Lv '+R.lvl,R.lvl);const need=XPNEED[R.lvl]||0;$('xpF').style.width=(R.lvl>=10?100:100*R.xp/need)+'%';$('xpT').textContent=R.lvl>=10?'max':`${R.xp}/${need}`;
   uiExpand();
   $('fieldT').innerHTML=`${fieldN()}/${boardMax()}<i>heroes</i>`;$('fieldT').style.color=fieldN()<boardMax()&&R.bench.some(Boolean)?'#ffd76a':'';
-  bumpT('hpT','♥ '+Math.ceil(R.hp),Math.ceil(R.hp));
-  const st=$('streakT');st.hidden=Math.abs(R.streak)<2;st.textContent=R.streak>0?`🔥 ${R.streak} win streak`:`❄ ${-R.streak} loss streak`;
+  bumpT('hpN',Math.ceil(R.hp),Math.ceil(R.hp));
+  {const st=$('streakT'),n=Math.abs(R.streak),w=R.streak>0;st.hidden=n<2;if(n>=2){st.innerHTML=`${icon(w?'flame':'frost')}<b>${n}</b><i> ${w?'win':'loss'} streak</i>`;st.classList.toggle('cold',!w);st.title=`${n} ${w?'wins':'losses'} in a row`}}
   $('xpB').disabled=R.gold<4||R.lvl>=10;$('rollB').disabled=R.gold<rerollCost()||isO('draft');$('rollC').textContent=isO('draft')?'shop shut':rerollCost()?rerollCost()+' gold':'free';
   const fb=$('fightB');if(R.phase==='wave'){fb.classList.add('speed');fb.innerHTML=`<b>×${R.speed}</b><small>speed</small>`}else{fb.classList.remove('speed');fb.innerHTML=R.phase==='reward'?`<b>RECRUITS</b><small>choose</small>`:needMap()?`<b>MAP</b><small>choose a room</small>`:`<b>FIGHT!</b><small>${R.final?'The Devourer':bossWave(R.wave)?'Boss':R.node&&NODES[R.node]&&R.node!=='battle'?NODES[R.node].n:KEYB?'Space':''}</small>`}
   {const rt=$('riftT');if(rt){const heat=riftHeat(),show=(R.shards||0)>0||heat>0||(R.uniq||[]).length>0||(R.field.sky||[]).some(q=>!q.got);rt.hidden=!show;if(show){rt.innerHTML=`${icon('gem')}<b>${R.shards||0}</b><small>/${forgeCost()}</small>${heat?`<i class="heat">${icon('flame')}${heat}</i>`:''}`;rt.title=`Rift shards: ${R.shards||0} of ${forgeCost()} for the next unique artifact.${heat?` Heat ${heat}: ${heatText()}`:' Raise land onto a rift in the sky to open it.'}`}}}
   $('relN').textContent=R.relics.length;if($('relN2'))$('relN2').textContent=R.relics.length||'';const mb=$('mapB');mb.hidden=!R.map;mb.classList.toggle('on',needMap());
-  renderShop();renderTraits();uiDmg();uiWave();uiZoom()}
+  renderShop();renderTraits();uiDmg();uiWave();uiZoom();fitTop()}
+// ---- the top bar fits itself: steps drop the least important things first until every button is on screen ----
+// (a streak, a god's power, potions and the Expand button together used to push the keep's health and pause off sideways phones)
+// Sideways everything shares one line; upright the numbers have a line of their own under the buttons, so each line has its own steps.
+// Steps only pile up within a floor, so buttons do not jump about when Expand comes and goes. Widths come from offset*, which running
+// bump animations do not change. The styles are #top.t-<step> in game.css.
+const TOPSTEP={land:[['words','bar','goal','label','zoom','tight','noact','tiny','nostreak']],port:[['words','bar','goal','tight','tiny','nostreak'],['label','noact','zoom']]};
+let TOPLV=[0,0],TOPKEY='',TOPSIG='';
+function topFits(t,row){const kids=q=>[...t.querySelector(q).children].filter(e=>!e.hidden&&e.offsetWidth>0),cs=getComputedStyle(t),lo=(parseFloat(cs.paddingLeft)||0)-1,hi=t.clientWidth-(parseFloat(cs.paddingRight)||0)+1,l=e=>e.offsetLeft,r=e=>e.offsetLeft+e.offsetWidth,tl=r(t.querySelector('.tl')),c=kids('.tc'),d=kids('.tr'),cl=Math.min(...c.map(l)),cr=Math.max(...c.map(r)),btn=!d.length||r(d[d.length-1])<=hi&&l(d[0])>=tl-1;
+  if(!ROT)return btn&&(!c.length||cl>=tl-1&&cr<=(d.length?l(d[0]):hi)+1);
+  if(row)return btn;const y=c.map(e=>e.offsetTop+e.offsetHeight/2);return !c.length||cl>=lo&&cr<=hi&&Math.max(...y)-Math.min(...y)<10}
+function fitTop(force){const t=$('top');if(!DOM||!R||!t||!t.querySelector||!t.clientWidth)return;const key=t.clientWidth+'|'+ROT+'|'+R.wave,sig=key+'|'+[...t.querySelectorAll('.pill,.tbtn,.pwb,.pot,#actT')].map(e=>e.hidden?0:e.textContent.length+1).join();
+  if(sig===TOPSIG&&!force)return;TOPSIG=sig;if(key!==TOPKEY||force){TOPKEY=key;TOPLV=[0,0]}
+  const L=TOPSTEP[ROT?'port':'land'],put=()=>{t.className=L.flatMap((q,i)=>q.slice(0,TOPLV[i])).map(q=>'t-'+q).join(' ')};put();
+  L.forEach((q,i)=>{while(TOPLV[i]<q.length&&!topFits(t,i)){TOPLV[i]++;put()}})}
 let SHOPSIG='';
 function renderShop(force){if(!DOM||!R)return;const owned={};for(const h of allHeroes())if(h.star===1)owned[h.k]=(owned[h.k]||0)+1;
   const sig=R.shop.join()+'|'+R.shop.map(k=>k?R.pool[k]:0).join()+'|'+(R.shopEd||[]).join()+'|'+R.gold+'|'+(R.omen||'')+(R.mktF===R.wave)+(R.twF===R.wave)+'|'+JSON.stringify(owned)+'|'+Object.keys(SPR.img).filter(k=>SPR.st[k]===1).length;if(sig===SHOPSIG&&!force)return;SHOPSIG=sig;const box=$('cards');box.innerHTML='';
@@ -89,7 +103,7 @@ function uiMon(m){if(!DOM)return;const D=MON[m.k],el=$('info'),A=D.atk,tags=MTAG
 function uiSellHint(v){if(!DOM)return;const el=$('sellHint');el.hidden=!v;if(v)el.textContent=`Sell for ${v} gold`}
 // the keyboard hint on the fight button is only for people with a keyboard
 const KEYB=(()=>{try{return typeof window!=='undefined'&&!!window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches}catch(e){return false}})();
-function fight(){if(!R)return;if(R.phase==='room'){showRoom();return}if(R.phase==='reward'){showSpoils();return}if(R.phase==='pick'){showPick();return}if(R.phase!=='plan')return;$('traitP').hidden=true;if(needMap()){showMap();return}if(!R.board.length){toast('Drag a hero from your bench onto the field first');return}if(startWave()){uiRefresh()}}
+function fight(){if(!R)return;if(R.phase==='room'){showRoom();return}if(R.phase==='reward'){showSpoils();return}if(R.phase==='pick'){showPick();return}if(R.phase!=='plan')return;$('traitP').hidden=true;if($('info').querySelector('.nx'))$('info').hidden=true;if(needMap()){showMap();return}if(!R.board.length){toast('Drag a hero from your bench onto the field first');return}if(startWave()){uiRefresh()}}
 function cycleSpeed(){R.speed=R.speed>=3?1:R.speed+1;SET.speedPref=R.speed;saveSet();uiRefresh()}
 const RIC={};{const RICN={quagmire:'drop',bramble:'leaf',surveyor:'eye',ram:'fist',warhorn:'flag',wardstone:'shield',sealstone:'rune',stones:'rune',tithe:'coin',scholar:'eye',haste:'arrow',masons:'shield',mire:'drop',eagle:'eye',arcana:'star',runesmith:'hammer',baron:'coin',richer:'scales',recruit:'flag',cheap:'dice',crit:'sword',collector:'gem',egg:'drop',reaper:'scythe',heart:'heart',kingmaker:'crown',treasury:'chest',ascend:'star',riftlord:'eye',echo:'note',
   belt:'flask',shovel:'hammer',whetstone:'sword',membership:'scales',toolbox:'hammer',bloodvial:'heart',prayer:'star',crown:'crown',philo:'gem',dome:'rune',ecto:'moon',sozu:'flask',coffee:'fire',fusion:'hammer',astrolabe:'star',pandora:'chest',calling:'note',tinyhouse:'shield',armory:'swords',smith:'hammer'};for(const k in RICN)RIC[k]=icon(RICN[k])}
@@ -129,7 +143,8 @@ function bindApp(){const C=typeof window!=='undefined'&&window.Capacitor,A=C&&C.
 // what changed in a release, shown once on the menu to players who played an earlier build (oldest first; add one per release)
 const NEWS=[{b:42,t:'<b>New in build 42:</b> every trait now plays its own way (tap a trait to read its goal). The sky holds <b>rifts</b>: raise land onto one for more monsters and bigger rewards, and forge its shards into <b>unique artifacts</b>.'},
   {b:43,t:'<b>Also new:</b> Settings on the pause screen, the Android back button closes panels and pauses, a fight pauses itself when you leave the game, and each rune kind has its own symbol.'},
-  {b:44,t:'<b>New:</b> every act has an <b>omen</b> that bends its rules, and after each boss you choose the next one. All 51 <b>abilities</b> are new. Pairs of heroes share <b>bonds</b> and strike together. Open rifts now make every monster tougher, and at 5 heat a <b>Rift Lord</b> comes for you. And whatever breaks your keep will <b>remember you</b>.'}];
+  {b:44,t:'<b>New:</b> every act has an <b>omen</b> that bends its rules, and after each boss you choose the next one. All 51 <b>abilities</b> are new. Pairs of heroes share <b>bonds</b> and strike together. Open rifts now make every monster tougher, and at 5 heat a <b>Rift Lord</b> comes for you. And whatever breaks your keep will <b>remember you</b>.'},
+  {b:45,t:'<b>Also new:</b> tap the <b>strip above the field</b> to read the next wave in full: who comes, how tough they are and what they resist. The top bar now keeps every button on screen on any phone.'}];
 function relNews(){const last=NEWS.reduce((a,n)=>Math.max(a,n.b),0),seen=META.newsSeen||0,fresh=(META.runs||0)>0?NEWS.filter(n=>n.b>seen).sort((a,b)=>a.b-b.b).map(n=>n.t):[];if(last>seen){META.newsSeen=last;saveMeta()}return fresh}
 function stageNews(){const s=stage(),seen=META.stageSeen??-1;const news=['','New on the road: <b>events</b>, the <b>Merchant</b>, <b>potions</b>, the <b>Oracle</b>\'s blessing, and <b>omens</b>: a sky that bends the rules of every act.','New: <b>keep guardians</b>. Your keep fights too; see the Keep tab.'];
   const el=$('newT');const t=[];for(let i=Math.max(1,seen+1);i<=Math.min(2,s);i++)if(news[i])t.push(news[i]);if(seen<0&&(META.runs||0)===0)t.length=0;t.push(...relNews());el.innerHTML=t.join('<br>');el.hidden=!t.length;if(s>seen){META.stageSeen=s;saveMeta()}
@@ -213,6 +228,7 @@ function bindUI(){if(!DOM)return;bindPanels();bindTut();bindMap();bindRooms();bi
   $('dailyB').addEventListener('click',()=>startGame({daily:dayKey()}));
   $('xpB').addEventListener('click',()=>{if(buyXP())uiRefresh()});$('rollB').addEventListener('click',()=>{if(reroll())uiRefresh()});
   $('fightB').addEventListener('click',()=>{if(R.phase==='wave')cycleSpeed();else if(R.phase==='plan'||R.phase==='reward')fight()});
+  $('waveP').addEventListener('click',uiNext);
   $('pauseB').addEventListener('click',()=>togglePause());$('resumeB').addEventListener('click',()=>togglePause(false));$('pSetB').addEventListener('click',()=>{const p=$('pauseSet');p.hidden=!p.hidden;if(!p.hidden)renderSettings('pauseSet')});
   // abandoning ends the run for good, so it takes a second tap within three seconds
   $('quitB').addEventListener('click',()=>{const b=$('quitB');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to abandon';b.classList.add('warn');clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.sure;b.textContent='Abandon run';b.classList.remove('warn')},3000);return}
@@ -227,7 +243,10 @@ function bindUI(){if(!DOM)return;bindPanels();bindTut();bindMap();bindRooms();bi
   $('menuB').addEventListener('click',()=>{hideEnd();showStart()});$('endlessB').addEventListener('click',()=>{goEndless();MUSMODE='game'});
   document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#ovStart .tab').forEach(t=>t.hidden=t.id!==b.dataset.tab);if(b.dataset.tab==='tCol')renderCol();ensureAudio()}));
   document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(b&&!b.disabled){ensureAudio();sfx('click',.3)}},true);
-  window.addEventListener('resize',()=>{measure();resize()});
+  window.addEventListener('resize',()=>{measure();resize();fitTop(true)});
+  // text widths change once the game's own fonts are in
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitTop(true)).catch(()=>{});
+  {const hi=document.querySelector('#hpT .hi');if(hi)hi.innerHTML=icon('heart')}
   // the shop and top bar change height as cards and pills fill in: lay the field out again when they do
   if(typeof ResizeObserver!=='undefined'){let last='';const ro=new ResizeObserver(()=>{const s=$('shop'),t=$('top'),k=Math.round(s.getBoundingClientRect().height)+'|'+Math.round(t.getBoundingClientRect().height);if(k===last)return;last=k;measure();resize()});ro.observe($('shop'));ro.observe($('top'))}document.addEventListener('visibilitychange',()=>{if(document.hidden&&R&&R.phase==='wave')togglePause(true)})}
 // how far the trait column reaches in from the left: a boss's name keeps clear of it (measured again when a boss arrives)

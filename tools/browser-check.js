@@ -82,7 +82,19 @@ function serve() {
   const small = await browser.newContext({ viewport: { width: 568, height: 320 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const sp = await small.newPage(); sp.on('pageerror', (e) => errors.push('small phone: ' + e.message));
   await sp.goto(url); await sp.waitForTimeout(1200); await sp.click('#playB'); await sp.waitForTimeout(600);
   const fit = await sp.evaluate(() => { const W = innerWidth, H = innerHeight; return document.documentElement.scrollWidth <= W + 1 && ![...document.querySelectorAll('#top button,#top .pill,#shop button')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.bottom > H + 1); }); });
-  await sp.screenshot({ path: path.join(OUT, '6-small-phone.png') }); await small.close();
+  await sp.screenshot({ path: path.join(OUT, '6-small-phone.png') });
+  // the top bar at its fullest (win streak, two potions, a god's power, Expand, shards, three-digit gold) keeps every button on screen, and the strip above the field opens the next wave
+  const bar = [];
+  for (const [w, h] of [[568, 320], [667, 375], [844, 390], [915, 412], [1024, 768], [360, 640], [390, 844]]) {
+    await sp.setViewportSize({ width: w, height: h }); await sp.waitForTimeout(350);
+    const r = await sp.evaluate(() => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); R.room = null; R.phase = 'plan'; R.deity = 'grakka'; R.gold = 146; R.shards = 12; R.lvl = 9; R.potions = ['fire', 'heal']; R.streak = 12; G.uiRefresh(); document.getElementById('mapB').hidden = false; G.fitTop(true);
+      const W = innerWidth, x = (e) => { const a = e.getBoundingClientRect(); return { l: a.left, r: a.right, t: a.top, b: a.bottom, w: a.width }; }, els = [...document.querySelectorAll('#top button,#top .pill')].filter((e) => x(e).w); const off = els.filter((e) => x(e).r > W + 1 || x(e).l < -1).map((e) => e.id || e.className);
+      const over = els.some((a, i) => els.some((b, j) => { if (j <= i) return false; const p = x(a), q = x(b); return Math.min(p.r, q.r) - Math.max(p.l, q.l) > 3 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 3; })); const need = ['hpT', 'pauseB', 'goldT'].filter((id) => !x(document.getElementById(id)).w);
+      return off.length || over || need.length ? { off, over, need } : null; });
+    if (r) bar.push(`${w}x${h} ${JSON.stringify(r)}`);
+  }
+  const nextW = await sp.evaluate(() => { const G = window.__RW, el = document.getElementById('info'), rows = () => el.hidden ? 0 : el.querySelectorAll('.nx>div').length; el.hidden = true; document.getElementById('waveP').click(); const n = rows(); document.getElementById('coach').hidden = true; G.backPress(); return n > 0 && el.hidden; });
+  await small.close();
   // 6. a phone held upright: portrait layout, a fight, then turned sideways and back mid-wave
   const port = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const pp = await port.newPage(); pp.on('pageerror', (e) => errors.push('portrait: ' + e.message));
   await pp.goto(url); await pp.waitForTimeout(1200); await pp.click('#playB'); await pp.waitForTimeout(600);
@@ -141,7 +153,7 @@ function serve() {
   const avg = d.reduce((a, b) => a + b, 0) / Math.max(1, d.length), p95 = d[Math.floor(d.length * .95)] || 0;
   let md = `### Browser check\n- Script errors: ${errors.length ? '**' + errors.length + '**' : 'none'}\n- Tutorial shown on the first run: ${tut ? 'yes' : '**no**'}\n- First wave: tapping a shop card showed the hero with a Buy button: ${shopInfo ? 'yes' : '**no**'}; bought from the shop: ${drag ? 'yes' : '**no**'}, heroes on the field: ${placed}\n` +
     `- Busy late wave (${busy.mons} monsters, ${busy.projs} projectiles, ${busy.ko} heroes knocked out), CPU slowed 4×, landscape phone at 2× density: **${(1000 / avg).toFixed(0)} FPS** average, ${p95.toFixed(0)} ms 95th-percentile frame\n` +
-    `- Save, reload and continue restored the same run on the same screen: ${resumeOk ? 'yes' : '**no** ' + JSON.stringify(resumed)}\n- Smallest phone (568×320) fits without spilling off screen: ${fit ? 'yes' : '**no**'}\n- Portrait phone (375×667): spawn on top and keep below, fits, bench clear of the shop, turning sideways and back switches layouts: ${portOk ? 'yes' : '**no** ' + JSON.stringify({ portrait, turned, back })}\n` +
+    `- Save, reload and continue restored the same run on the same screen: ${resumeOk ? 'yes' : '**no** ' + JSON.stringify(resumed)}\n- Smallest phone (568×320) fits without spilling off screen: ${fit ? 'yes' : '**no**'}\n- Top bar at its fullest shows every button at seven sizes: ${bar.length ? '**no** ' + bar.join('; ') : 'yes'}; tapping the wave strip lists the next wave: ${nextW ? 'yes' : '**no**'}\n- Portrait phone (375×667): spawn on top and keep below, fits, bench clear of the shop, turning sideways and back switches layouts: ${portOk ? 'yes' : '**no** ' + JSON.stringify({ portrait, turned, back })}\n` +
     `- Tapping a hero's head shows its items and what they do: ${heroItems ? 'yes' : '**no**'}\n- Constellation: a star bought through the screen changes hero damage, and a pact can be signed: ${councilOk ? 'yes' : '**no** ' + JSON.stringify(council)}\n- Act IV: the Rift has its own 5-floor map and monsters, a room shows its picture, and the deity's power fires once: ${riftOk ? 'yes' : '**no** ' + JSON.stringify({ rift, art, power })}\n- Sword + bow on one hero made: ${extra.item === 'runearrow' ? 'Rune Arrows' : '**' + (extra.item || 'nothing') + '**'}; act map opened: ${extra.mapOk ? 'yes' : '**no**'} (${extra.chosen}); merchant room bought an item, closed, and left no stale map behind: ${extra.evOk ? 'yes' : '**no**'}\n` +
     `- Android back button: closes a panel first, pauses a run, and only leaves from the menu on a second press: ${backOk ? 'yes' : '**no** ' + JSON.stringify(backSteps)}\n` +
     `- Omens: the choice shows three skies, one can be picked, its reveal closes with the back button, and a fight runs under all of them; a joint attack fires: ${omOk ? 'yes' : '**no** ' + JSON.stringify({ cards, om, omFail, bond })}\n` +
@@ -149,5 +161,5 @@ function serve() {
   if (errors.length) md += '\n```\n' + errors.slice(0, 10).join('\n') + '\n```\n';
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
-  process.exit(errors.length || !drag || !placed || !tut || extra.item !== 'runearrow' || !extra.mapOk || !extra.evOk || !resumeOk || !fit || !portOk || !shopInfo || !heroItems || !riftOk || !councilOk || !backOk || !omOk ? 1 : 0);
+  process.exit(errors.length || !drag || !placed || !tut || extra.item !== 'runearrow' || !extra.mapOk || !extra.evOk || !resumeOk || !fit || bar.length || !nextW || !portOk || !shopInfo || !heroItems || !riftOk || !councilOk || !backOk || !omOk ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

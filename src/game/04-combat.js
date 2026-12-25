@@ -30,8 +30,10 @@ function startWave(){
   if(R.board.filter(h=>h.ed).length>=3)award('marked3');
   calcTraits();guardWave();if(R.final||bossWave(R.wave))sfx('elite',.8);else sfx('ready',.5);
   return true}
+// a monster's health on this floor, before the twists of single monsters (the next-wave panel shows it too)
+function monHp(k,elite){const D=MON[k];return D.hp*hpBase(R.wave,D.final?DEV.hpg:HPG)*(elite?6:1)*(R.endless&&D.boss&&!D.final?3:1)*(asc(1)?1.15:1)*(asc(9)?1.15:1)*(D.boss&&asc(7)?1.35:1)*(has('philo')?1.2:1)*mods().monHp*omHp(D,elite)*(isO('starfall')?1.1:1)*(1+HEATHP*riftHeat())}
 function spawnMon(k,elite,x,y,hpFrac,gi){if(!(META.ms||(META.ms={}))[k])META.ms[k]=1;
-  const D=MON[k],B=R.b,hp=D.hp*hpBase(R.wave,D.final?DEV.hpg:HPG)*(elite?6:1)*(R.endless&&D.boss&&!D.final?3:1)*(asc(1)?1.15:1)*(asc(9)?1.15:1)*(D.boss&&asc(7)?1.35:1)*(has('philo')?1.2:1)*mods().monHp*omHp(D,elite)*(isO('starfall')?1.1:1)*(1+HEATHP*riftHeat());
+  const D=MON[k],B=R.b,hp=monHp(k,elite);
   const row=rnd(SPAWN_ROWS.filter(r=>R.field.dist&&R.field.dist[r*COLS]>=0)),G=x==null&&gi&&R.field.gates?R.field.gates[gi]:null,gc=G&&G.k!=='west'&&R.field.dist[G.r*COLS+G.c]>=0;
   const m={id:UID++,k,x:x??(gc?hx(G.c,G.r)+(Math.random()-.5)*T*.2:-T*.6),y:y??(gc?hy(G.r)+(Math.random()-.5)*T*.2:hy(row)+(Math.random()-.5)*T*.3),max:hp,hp:hp*(hpFrac||1),sp:D.sp*(elite?.85:1)*(asc(4)?1.08:1)*mods().monSp,ar:D.ar,mr:D.mr,w:D.w*(elite?3:1),fly:!!D.fly,boss:!!D.boss,big:!!D.big,elite:!!elite,
     plate:D.plate?1:0,veil:D.veil?1:0,revT:0,slowT:0,slowP:1,stunT:0,rootT:0,dots:[],psn:null,portals:0,bounty:(elite?3:0)+(R.node==='treasure'?.5:0),face:1,wob:Math.random()*6,sumT:3,healT:2,c:-1,r:-1,hitT:0,atkT:.6+Math.random()};
