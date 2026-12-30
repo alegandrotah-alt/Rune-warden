@@ -2,6 +2,7 @@
 // Assembles the game from src/ into a single self-contained page.
 //   www/index.html      the installable web app / Android app page (app head + game)
 //   dist/rune-warden.html the bare game page (used for the Claude preview)
+//   dist/index.html       with --page: the same page for a private page on claude.ai (gfx/ and music/ go up beside it as they lie in www/)
 // Game scripts in src/game/ are joined in file-name order into one script, so they share one scope.
 // Images and sounds in src/assets/ are embedded as data URIs so the page works offline.
 const fs = require('fs');
@@ -54,5 +55,13 @@ if (require.main === module) {
   fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'www/index.html'), page);
   fs.writeFileSync(path.join(ROOT, 'dist/rune-warden.html'), frag);
+  if (process.argv.includes('--page')) {
+    const cut = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('not there once: ' + String(a).slice(0, 60)); return t.replace(a, () => b); };
+    let own = cut(page, '<link rel="manifest" href="manifest.webmanifest">\n', '');
+    own = cut(own, own.match(/^if\('serviceWorker' in navigator.*\n/m)[0], '');
+    own = cut(own, '<title>Rune Warden</title>\n', '');
+    own = cut(own, '<meta name="theme-color"', `<title>Rune Warden</title>\n<meta name="claude:search" content="Rune Warden, a fantasy tower defense game for phones that plays like an auto-battler with a run that is new every time. You buy heroes from a shop, merge three of a kind, and place them on a floating island of hexagons to hold the road to your keep. A map with fights, campfires, merchants and bosses leads through three acts into a rift.">\n<meta name="theme-color"`);
+    fs.writeFileSync(path.join(ROOT, 'dist/index.html'), own);
+  }
   console.log(`built www/index.html (${(page.length / 1024).toFixed(0)} KB) and dist/rune-warden.html`);
 }
