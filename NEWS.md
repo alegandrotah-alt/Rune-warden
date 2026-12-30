@@ -3,3 +3,4 @@
 - When the keep falls, you see how near it was: three acts as one road, your best run marked on it, and how much health the boss had left.
 - Your progress is kept in more places: with Android itself, in your phone's backup, and as a file in Documents. Under Settings you can take a copy to another phone.
 - The app tells you when a new version is ready.
+- On the map, the names of rooms no longer lie on the room beside them.
