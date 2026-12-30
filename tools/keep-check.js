@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+// The app's copies of a game (09c-vault.js), tried in a page that takes itself for the app: Android's copy, the file in Documents, a new phone, a copy loaded by hand, a broken first copy,
+// and the offer of a newer version.   node tools/build.js && node tools/keep-check.js [out folder] [width] [height]
+const path=require('path'),fs=require('fs'),http=require('http');const {chromium}=require('playwright');const [,,OUT='check-output/keep',w=390,h=844]=process.argv;const WWW=path.resolve(__dirname,'..','www');fs.mkdirSync(OUT,{recursive:true});
+const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.css':'text/css','.mp3':'audio/mpeg'};
+(async()=>{const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(WWW,p);if(!fs.existsSync(f)){r.writeHead(404);r.end();return}let b=fs.readFileSync(f);if(f.endsWith('index.html'))b=b.toString().replace(/BUILD_NO="[^"]*"/,'BUILD_NO="46"');r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream'});r.end(b)});await new Promise(r=>srv.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${srv.address().port}/?debug&notips`;
+const b=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--no-sandbox']}:{});
+const store={};let fails=0;const ok=(n,c)=>{console.log((c?'ok   ':'FAIL ')+n);if(!c)fails++};
+// an app: a stand-in for Capacitor with the Keep plugin, kept over several pages
+const mk=async fresh=>{const cx=await b.newContext({viewport:{width:+w,height:+h},isMobile:true,hasTouch:true});await cx.route(/api\.github\.com/,r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({tag_name:'build-48',body:'- more',assets:[{name:'RuneWarden-48.apk',browser_download_url:'https://github.com/alegandrotah-alt/rune-warden/releases/download/build-48/RuneWarden-48.apk'}]})}));const pg=await cx.newPage();pg.on('pageerror',e=>{console.log('ERR',e.message);fails++});await pg.exposeFunction('kGet',k=>store[k]??null);await pg.exposeFunction('kPut',(k,v)=>{store[k]=v});await pg.exposeFunction('kCopy',(n,t)=>{store['doc:'+n]=t});await pg.exposeFunction('kOpen',u=>{store.opened=u});
+ await pg.addInitScript(()=>{window.Capacitor={Plugins:{Keep:{get:async o=>({value:await window.kGet(o.key)}),put:async o=>{await window.kPut(o.key,o.value);return{ok:true}},copy:async o=>{await window.kCopy(o.name,o.text);return{ok:true}},open:async o=>window.kOpen(o.url),share:async o=>{await window.kPut('shared',o.text)},addListener(){}}}}});await pg.goto(url);await pg.waitForTimeout(1800);return pg};
+const ev=(pg,s)=>pg.evaluate(s=>window.__RW.ev(s),s);
+let pg=await mk();await ev(pg,"Object.assign(META,{runs:7,best:18,wins:1,gems:333,tut:1,newsSeen:999,stageSeen:9});saveMeta();toVault('',0,1)");await pg.waitForTimeout(400);
+ok('Android holds the game',JSON.parse(store.game||'{}').best===18);ok('and a text file lies in Documents',Object.keys(store).some(k=>k.startsWith('doc:Rune Warden progress')));
+await pg.waitForTimeout(3000);ok('the menu says that a newer version is there',await pg.evaluate(()=>!document.getElementById('updB').hidden));await pg.screenshot({path:OUT+'/k_menu.png'});await pg.click('#updB');await pg.waitForTimeout(600);await pg.screenshot({path:OUT+'/k_new.png'});await pg.click('#kpF .btn');await pg.waitForTimeout(300);ok('the button opens our own file',/alegandrotah-alt\/rune-warden\/releases\/download/.test(store.opened||''));
+await ev(pg,"menuTab('tSet')");await pg.waitForTimeout(400);await pg.screenshot({path:OUT+'/k_set.png'});await ev(pg,"keepSheet('home')");await pg.waitForTimeout(500);await pg.screenshot({path:OUT+'/k_home.png'});
+const text=await pg.evaluate(()=>window.__RW.ev('saveText()'));ok('a copy is a text',/RWSAVE1\./.test(text));
+await ev(pg,"keepSheet('load')");await pg.waitForTimeout(400);await pg.screenshot({path:OUT+'/k_load.png'});
+ok('a torn copy is refused',/isn’t complete/.test(JSON.stringify(await pg.evaluate(t=>window.__RW.ev('(t=>readSave(t))')(t),text.slice(0,-60)))));
+// a new phone: an empty page, Android's copy came along
+let p2=await mk();ok('an empty page gets its game back',await ev(p2,'META.best')===18&&await ev(p2,'META.gems')===333);await p2.screenshot({path:OUT+'/k_back.png'});
+// a fresh browser without the plugin loads the text
+const cx=await b.newContext({viewport:{width:+w,height:+h},isMobile:true,hasTouch:true}),p3=await cx.newPage();p3.on('pageerror',e=>{console.log('ERR',e.message);fails++});await p3.goto(url);await p3.waitForTimeout(1500);await ev(p3,"menuTab('tSet');keepSheet('load')");await p3.waitForTimeout(300);await p3.fill('#kpA',text);await p3.click('#kpF .btn');await p3.waitForTimeout(600);await p3.screenshot({path:OUT+'/k_ask.png'});await p3.click('#kpF .btn');await p3.waitForTimeout(700);ok('a pasted copy takes its place',await ev(p3,'META.best')===18);
+// the first copy broke: the second one is read
+await p3.evaluate(()=>localStorage.setItem('runewarden-meta','{broken'));await p3.reload();await p3.waitForTimeout(1200);ok('a broken first copy: the second one is read',await ev(p3,'META.best')===18);
+ok('back closes the page',await ev(p3,"keepSheet('home');backPress();$('ovKeep').hidden")===true);
+await b.close();srv.close();console.log(fails?fails+' FAILED':'all fine');process.exit(fails?1:0)})().catch(e=>{console.error(e);process.exit(1)});

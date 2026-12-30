@@ -24,7 +24,7 @@ function moteSpr(rgb,k){const key=k+rgb;if(MSPR[key])return MSPR[key];const s=k=
   return MSPR[key]=c}
 function moteAdd(c,k){if(!c||!MKIND[k])return null;const q={c,k,p:[],w:0,h:0};MO.list.push(q);return q}
 // what fits the screen whose turn it is
-function moteFor(id){if(id==='ovRoom'){const t=R&&R.room&&R.room.t;return{deity:'star',oracle:'star',omen:'star',rest:'fire',merchant:'glint',treasure:'glint',event:'mist',gate:'void',devour:'void',forge:'forge'}[t]||'mist'}
+function moteFor(id){if(id==='ovRoom'){const t=R&&R.room&&R.room.t;return{deity:'star',oracle:'star',omen:'star',rest:'fire',merchant:'glint',treasure:'glint',chest:'glint',event:'mist',gate:'void',devour:'void',forge:'forge'}[t]||'mist'}
   if(id==='ovMap'||id==='ovPause')return MSTY[R?actD(R.act).obs??R.act:0]||'mist';if(id==='ovReward'||id==='ovPick')return'glint';if(id==='ovEnd')return $('ovEnd').dataset.win==='1'?'glint':'ash';return'star'}
 function moteTheme(){if(!DOM)return;if(!MO.main){MO.main=moteAdd($('motes'),'star');if(!MO.main)return}const on=covered()&&STG!=='omFx';MO.main.on=on;if(!on)return;const k=moteFor(STG);if(MO.main.k!==k){MO.main.k=k;MO.main.p.length=0}}
 // one mote: born somewhere on the canvas (first=1: anywhere along its path, so a screen never starts empty)

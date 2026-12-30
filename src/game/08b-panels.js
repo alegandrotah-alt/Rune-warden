@@ -28,6 +28,7 @@ function uiWave(){if(!DOM||!R)return;const el=$('waveP'),show=R.phase==='plan'&&
 // the next wave in full, opened by tapping the strip: every kind of monster, its health on this floor and what it does
 function uiNext(){if(!DOM||!R||R.phase!=='plan'||!R.nextQ)return;const el=$('info');if(!el.hidden&&el.querySelector('.nx')){el.hidden=true;return}const cnt={},eli={};let ex='';
   for(const e of R.nextQ){if(e.thief){ex+=`<p class="nxl">${icon('chest')} A thief runs through with a sack of treasure.</p>`;continue}if(e.gr&&grudge())ex+=`<p class="nxl">${icon('skull')} ${grudgeName(grudge())} is among them.</p>`;cnt[e.k]=(cnt[e.k]||0)+1;if(e.elite)eli[e.k]=(eli[e.k]||0)+1}
+  if(sealed()&&R.nextQ.some(e=>!e.lord&&(MON[e.k].final||bossWave(R.wave)&&e.k===actD(R.act).boss)))ex+=`<p class="nxl">${icon('chest')} ${chestFoe()} drags your chest along: ${Math.round((sealHp()-1)*100)}% more health, and ${chestNext()} gems when it falls.</p>`;
   const F=R.field,G=F.gates||[],gs=[...new Set(R.nextQ.map(e=>e.g||0))].map(i=>G[i]?`${gateNm(G[i])} (${((i?F.routes&&F.routes[i]:F.route)||[]).length} hexes)`:'').filter(Boolean);
   uiInfo(null);openPanel(el,{h:R.final?'The last fight':'Next wave',sub:gs.length?`Gate${gs.length>1?'s':''}: ${gs.join(', ')}`:'',body:ex+'<div class="nx"></div>'});const box=el.querySelector('.nx');
   for(const k of Object.keys(cnt).sort((a,b)=>(MON[b].boss?99:0)+cnt[b]-(MON[a].boss?99:0)-cnt[a])){const D=MON[k],d=document.createElement('div'),T_=MTAGS(k).filter(t=>t[0]!=='BOSS');

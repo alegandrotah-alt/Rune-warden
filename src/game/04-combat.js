@@ -31,7 +31,7 @@ function startWave(){
   calcTraits();guardWave();if(R.final||bossWave(R.wave))sfx('elite',.8);else sfx('ready',.5);
   return true}
 // a monster's health on this floor, before the twists of single monsters (the next-wave panel shows it too)
-function monHp(k,elite){const D=MON[k];return D.hp*hpBase(R.wave,D.final?DEV.hpg:HPG)*(elite?6:1)*(R.endless&&D.boss&&!D.final?3:1)*(asc(1)?1.15:1)*(asc(9)?1.15:1)*(D.boss&&asc(7)?1.35:1)*(has('philo')?1.2:1)*mods().monHp*omHp(D,elite)*(isO('starfall')?1.1:1)*(1+HEATHP*riftHeat())}
+function monHp(k,elite){const D=MON[k];return D.hp*hpBase(R.wave,D.final?DEV.hpg:HPG)*(elite?6:1)*(R.endless&&D.boss&&!D.final?3:1)*(asc(1)?1.15:1)*(asc(9)?1.15:1)*(D.boss&&asc(7)?1.35:1)*(D.boss&&(D.final||k===actD(R.act).boss)?sealHp():1)*(has('philo')?1.2:1)*mods().monHp*omHp(D,elite)*(isO('starfall')?1.1:1)*(1+HEATHP*riftHeat())}
 function spawnMon(k,elite,x,y,hpFrac,gi){if(!(META.ms||(META.ms={}))[k])META.ms[k]=1;
   const D=MON[k],B=R.b,hp=monHp(k,elite);
   const row=rnd(SPAWN_ROWS.filter(r=>R.field.dist&&R.field.dist[r*COLS]>=0)),G=x==null&&gi&&R.field.gates?R.field.gates[gi]:null,gc=G&&G.k!=='west'&&R.field.dist[G.r*COLS+G.c]>=0;
@@ -203,7 +203,7 @@ function kill(m,src,opt){
   if(m.psn&&tier('plague')>=1&&m.psn.n>1){const n=tier('plague')>=3?m.psn.n:Math.ceil(m.psn.n/2);for(const o of R.b.mons)if(o!==m&&o.hp>0&&Math.hypot(o.x-m.x,o.y-m.y)<T*1.5)poison(o,m.psn.src,n);fx({k:'ring',x:m.x,y:m.y,r:T*1.5,col:'#a6e04a',dur:.35})}
   const D=MON[m.k];if(D.split&&!m.child)for(let i=0;i<D.split;i++){const c=spawnMon(m.k,0,m.x+(i?8:-8),m.y+(i?6:-6));c.max=m.max*.4;c.hp=c.max;c.child=1;c.portals=m.portals;c.bounty=0;c.c=m.c;c.r=m.r;c.sz=.65}
   if(m.boss)R.b.bigEnd=1;finalBlow(m);
-  fx({k:'corpse',x:m.x,y:m.y,mk:m.k,face:m.face,sz:m.sz||MON[m.k].sz,fly:m.fly,boss:m.boss,dur:m.boss?1.4:.75});if(m.boss){hitStop(.22);flash(.5)}else if(m.elite)hitStop(.07);
+  fx({k:'corpse',x:m.x,y:m.y,mk:m.k,face:m.face,sz:m.sz||MON[m.k].sz,fly:m.fly,boss:m.boss,dur:m.boss?1.4:.75});if(m.boss){hitStop(.22);flash(.5);if(guardsChest(m))chestFell(m)}else if(m.elite)hitStop(.07);
   fx({k:'die',x:m.x,y:m.y,dur:.45,col:m.boss?'#ffcf6a':'#d8d0c0',r:T*(MON[m.k].sz||1)*.6});
   if(m.boss||m.elite||m.big)sfx('crunch',.45,.9+Math.random()*.2);
 }

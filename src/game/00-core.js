@@ -24,8 +24,11 @@ let SET={music:.6,sfx:.7,shake:1,nums:1,quality:'auto',speedPref:1,fps:false,cin
 try{const m=JSON.parse(localStorage.getItem('runewarden-settings')||'null');if(m)Object.assign(SET,m)}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('runewarden-settings',JSON.stringify(SET))}catch(e){}};
 let META={gems:0,best:0,runs:0,res:{},ach:{},seen:{},wins:0,bestEndless:0,kills:0};
-try{const m=JSON.parse(localStorage.getItem('runewarden-meta')||'null');if(m)META=Object.assign(META,m)}catch(e){}
-const saveMeta=()=>{try{localStorage.setItem('runewarden-meta',JSON.stringify(META))}catch(e){}};
+// kept twice: the second copy is written once a start and once a run, and read when the first is gone or broken (more copies outside the page: 09c-vault.js)
+for(const k of ['runewarden-meta','runewarden-meta-b']){let ok=0;try{const m=JSON.parse(localStorage.getItem(k)||'null');if(m&&typeof m==='object'){META=Object.assign(META,m);ok=1}}catch(e){}if(ok)break}
+if(!META.born)META.born=Date.now();
+const keepB=()=>{try{localStorage.setItem('runewarden-meta-b',JSON.stringify(META))}catch(e){}};
+const saveMeta=()=>{META.t=Date.now();try{const s=JSON.stringify(META);localStorage.setItem('runewarden-meta',s);toVault('game',s)}catch(e){}};
 const rank=id=>META.res[id]||0;
 const LQ=()=>SET.quality==='low'||(SET.quality==='auto'&&PERF.low);
 const PERF={low:false,acc:0,n:0};let FPSV=60;

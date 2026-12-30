@@ -360,6 +360,7 @@ const ACH=[
   {id:'keystone',n:'Written in the Stars',d:'Take a keystone in the Constellation',g:30},
   {id:'keystone2',n:'Double Edged',d:'Hold two keystones in one run',g:60},
   {id:'pact1',n:'Signed in Blood',d:'Keep a pact',g:20},
+  {id:'seal2',n:'Not Yet',d:'Seal the same chest twice',g:30},
   {id:'pact2',n:'Devil\'s Bargain',d:'Win a fight under two pacts without a leak',g:50},
   {id:'pact15',n:'Pact Collector',d:'Keep 15 pacts in one run',g:80},
   {id:'ch_glass',n:'Glass Keep',d:'Win the Glass Keep challenge',g:120},

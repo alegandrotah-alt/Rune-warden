@@ -25,5 +25,5 @@ function musicTick(){if(!AC)return;if(!OST.gain){OST.gain=AC.createGain();OST.ga
   if(!OST.cur||OST.cur.k!==want){if(OST.cur)ostStop(OST.cur,1.5);OST.cur=ostStart(want,OST.cur?1.5:.8)}
   else if(OST.tracks[want].xf&&t>OST.cur.end-OST.tracks[want].xf){ostStop(OST.cur,OST.tracks[want].xf);OST.cur=ostStart(want,1.2)}}
 // the app went to the background (true) or came back (false): sound sleeps, and a running fight pauses so the player returns to it
-function appAway(away){try{if(AC){if(away)AC.suspend();else AC.resume()}}catch(e){}if(away&&typeof R!=='undefined'&&R&&R.phase==='wave'&&!PAUSED)togglePause(true)}
+function appAway(away){try{if(AC){if(away)AC.suspend();else AC.resume()}}catch(e){}if(away)toVault('',0,1);if(away&&typeof R!=='undefined'&&R&&R.phase==='wave'&&!PAUSED)togglePause(true)}
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>appAway(document.hidden));

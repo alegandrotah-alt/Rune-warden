@@ -2,10 +2,10 @@
 // The run opens and closes screens by setting `hidden` on them, often two at once (the reveal of an omen and the act map behind
 // it, a reward while the war council is open). turn() lets only the first open one of STAGE show (.on); the others wait behind it
 // and come up by themselves when it closes. So screens never lie on top of each other, whatever opened them.
-const STAGE=['omFx','ovStart','ovPause','ovEnd','ovCn','ovPick','ovReward','ovRoom','ovMap'];
+const STAGE=['omFx','ovKeep','ovStart','ovPause','ovEnd','ovCn','ovPick','ovReward','ovRoom','ovMap'];
 let STG=null,STGT=0,SCRT=0;
 // the light of each screen: [hue, strength]; the rest take the run's own sky
-const ROOMLIT={deity:[228,.75],oracle:[262,.75],omen:[236,.6],rest:[26,.95],merchant:[198,.9],treasure:[44,1],event:[288,.7],forge:[18,.95],gate:[272,.95],devour:[282,1]};
+const ROOMLIT={deity:[228,.75],oracle:[262,.75],omen:[236,.6],rest:[26,.95],merchant:[198,.9],treasure:[44,1],chest:[44,1],event:[288,.7],forge:[18,.95],gate:[272,.95],devour:[282,1]};
 function sceneLit(id){if(id==='ovRoom'&&R&&R.room)return ROOMLIT[R.room.t];if(id==='ovReward')return R&&R.spoils&&R.spoils.node==='elite'?[16,.95]:[43,1];if(id==='ovCn')return[232,.78];if(id==='ovEnd')return $('ovEnd').dataset.win==='1'?[43,1]:[352,.42];
   if(id==='ovPick'&&R&&R.picks&&RELIC[R.picks[0]])return[[212,.7],[212,.7],[43,1],[286,.85],[12,.95]][RELIC[R.picks[0]].t]||[43,1];return null}
 // a screen covers the board completely, so nobody draws the board behind it (the menu's first tab is the exception)

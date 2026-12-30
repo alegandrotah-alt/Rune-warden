@@ -2,7 +2,8 @@ name: Build, test and release
 
 on:
   push:
-    branches: [main]
+    # main releases. app-check does everything except releasing: push there to try the app on an emulator
+    branches: [main, app-check]
   workflow_dispatch:
 
 permissions:
@@ -14,9 +15,23 @@ jobs:
   checks:
     name: Checks (balance sims + browser test)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    outputs:
+      no: ${{ steps.no.outputs.no }}
     steps:
       - uses: actions/checkout@v5
+
+      # the number of this build: always higher than the last released one, or phones refuse the update
+      - id: no
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LAST=""
+          if TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null); then LAST=$(echo "$TAG" | tr -dc '0-9'); fi
+          NO=$GITHUB_RUN_NUMBER
+          if [ -n "$LAST" ] && [ "$NO" -le "$LAST" ]; then NO=$((LAST+1)); fi
+          echo "no=$NO" >> "$GITHUB_OUTPUT"
+          echo "Build $NO (last released: ${LAST:-none})"
 
       - uses: actions/setup-node@v5
         with:
@@ -38,7 +53,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Browser check (script errors, tutorial, frame times on a slowed CPU)
-        run: node tools/browser-check.js
+        run: |
+          node tools/browser-check.js
+          node tools/keep-check.js
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -52,6 +69,10 @@ jobs:
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      BUILD_NUMBER: ${{ needs.checks.outputs.no }}
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v5
 
@@ -104,43 +125,115 @@ jobs:
           npx cap sync android
           python3 tools/android_setup.py
 
-      - name: Build APK (signed release if the signing secrets are set, otherwise debug)
+      # never a debug app: its key is another one on every machine, so players could only install the next version after removing this one
+      - name: Build the signed app
         working-directory: android
         env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ env.KEY_ALIAS_USE || secrets.ANDROID_KEY_ALIAS }}
         run: |
+          [ -n "$KEYSTORE_FILE" ] || { echo "::error::The signing key is missing (secret ANDROID_KEYSTORE_B64)."; exit 1; }
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           chmod +x gradlew
-          if [ -n "$KEYSTORE_FILE" ]; then
-            ./gradlew assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk ../RuneWarden-${{ github.run_number }}.apk
-          else
-            echo "::warning::No signing secrets set, building a debug APK. Updates may need an uninstall first."
-            ./gradlew assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk ../RuneWarden-${{ github.run_number }}.apk
-          fi
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon && break; sleep 20; done
+          cp app/build/outputs/apk/release/app-release.apk ../RuneWarden-$BUILD_NUMBER.apk
           ls -la ../RuneWarden-*.apk
+
+      - name: Fetch the app that phones have now
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p old
+          if ! gh api "repos/$GITHUB_REPOSITORY/releases/latest" > old/latest.json 2>/dev/null; then echo "Nothing released yet."; exit 0; fi
+          URL=$(jq -r '[.assets[] | select(.name | endswith(".apk")) | .url][0] // ""' old/latest.json)
+          if [ -n "$URL" ]; then gh api -H "Accept: application/octet-stream" "$URL" > old/old.apk; ls -la old; fi
+
+      - name: The new app must go over the old one (same key, higher number)
+        run: bash tools/ci_same_app.sh RuneWarden-$BUILD_NUMBER.apk old/old.apk
+
+      - run: |
+          mkdir -p apks
+          cp RuneWarden-$BUILD_NUMBER.apk apks/
+          if [ -f old/old.apk ]; then cp old/old.apk apks/old.apk; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rune-warden-apk
+          path: apks/
+          retention-days: 30
+
+  update:
+    name: Update test (old app, new one over it, progress still there)
+    needs: [checks, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: rune-warden-apk
+          path: apks
+
+      - name: Let the emulator use the machine's own speed
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          [ -f apks/old.apk ] || cp apks/RuneWarden-${{ needs.checks.outputs.no }}.apk apks/old.apk
+
+      - id: once
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/update_test.sh apks/old.apk apks/RuneWarden-${{ needs.checks.outputs.no }}.apk update-test
+
+      # emulators have bad days: one more try before it counts
+      - if: steps.once.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/update_test.sh apks/old.apk apks/RuneWarden-${{ needs.checks.outputs.no }}.apk update-test
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-test
+          path: update-test/
+          retention-days: 14
+
+  release:
+    name: Release
+    if: github.ref == 'refs/heads/main'
+    needs: [checks, build, update]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: rune-warden-apk
+          path: apks
 
       - name: Publish to Releases (direct download link for your phone)
         env:
           GH_TOKEN: ${{ github.token }}
+          NO: ${{ needs.checks.outputs.no }}
         run: |
-          gh release create "build-${{ github.run_number }}" RuneWarden-${{ github.run_number }}.apk \
-            --title "Rune Warden build ${{ github.run_number }}" \
-            --notes "Tap RuneWarden-${{ github.run_number }}.apk to download, then open it on your phone to install." \
-            --latest
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rune-warden-apk
-          path: RuneWarden-*.apk
-          retention-days: 30
+          { echo "Tap **RuneWarden-$NO.apk** to download it, then open it on your phone. If you already have the game, tap Update: your progress stays. Don't remove the old app first."; echo; echo "New in this version:"; echo; cat NEWS.md; } > notes.md
+          gh release create "build-$NO" "apks/RuneWarden-$NO.apk" --title "Rune Warden build $NO" --notes-file notes.md --latest
 
   web:
     name: Web version (GitHub Pages)
+    if: github.ref == 'refs/heads/main'
     needs: checks
     runs-on: ubuntu-24.04
     environment:
@@ -149,6 +242,8 @@ jobs:
     concurrency:
       group: pages
       cancel-in-progress: true
+    env:
+      BUILD_NUMBER: ${{ needs.checks.outputs.no }}
     steps:
       - uses: actions/checkout@v5
 
@@ -161,8 +256,8 @@ jobs:
 
       - name: Stamp the offline cache with this build
         run: |
-          sed -i -E "s/const CACHE = 'rune-warden-[^']*'/const CACHE = 'rune-warden-${{ github.run_number }}'/" www/sw.js
-          grep -q "rune-warden-${{ github.run_number }}'" www/sw.js
+          sed -i -E "s/const CACHE = 'rune-warden-[^']*'/const CACHE = 'rune-warden-$BUILD_NUMBER'/" www/sw.js
+          grep -q "rune-warden-$BUILD_NUMBER'" www/sw.js
 
       - uses: actions/configure-pages@v5
 

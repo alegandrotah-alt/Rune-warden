@@ -21,6 +21,8 @@ A fantasy roguelite tower defense for phones held either way: sideways, monsters
 - Frontline and backline roles: frontliners tank, slow, taunt, sleep and buff neighbours; backliners deal damage. Range lights up on the hexes while you drag. 5-cost Legends each have a unique power.
 - Monsters that hunt heroes, rush the keep or phase out; nine keep guardians unlocked through deeds or gems and trained to level 5, gifted at random during a run (start, every act, Guardian altars), with duplicates levelling up; an expanded research tree.
 - The Constellation: a web of stars bought with points from levels and bosses, with six keystones that trade a great power for a price (in the spirit of Path of Exile's passive tree).
+- Chests that ride on: every act boss leaves one; open it, or seal it and let the next boss drag it along, tougher for it, until it is worth more than twice as much or lies under your ruins.
+- Your own best run as a companion: its flag on the keep's health bar and on the map, and a page after every loss that says how near it was.
 - Pacts: before any fight, sign up to two curses for the coming fight, each with a reward.
 - Attuned rune stones (Ember, Frost, Twin, Midas, Keen, Void, Wellspring) that change every shot crossing them; marked shop heroes (Gilded, Savage, Fleet, Arcane, Hollow); relics that grow over the run; a kill combo.
 - Six challenge runs with their own rules, unlocked by the first win.
@@ -28,6 +30,7 @@ A fantasy roguelite tower defense for phones held either way: sideways, monsters
 - Elite champions carry one of ten twists (two in the Rift and in endless); room screens are illustrated with scenes built from the game's sprites, and some events run over several steps.
 - An interface lit by the sky you fight under: the omen over the act gives every screen, button and light its colour, with hexagons for everything you can count or choose and soft light drifting behind the words (embers at a campfire, stars for the gods, mist at an event). Screens take turns and never cover each other, and messages find an empty place to stand.
 - Monsters have attack and death animations; big blows freeze the fight for a blink, and bosses telegraph their signature move.
+- Progress kept in several places (twice in the page, with Android itself, as a file in Documents), copies to take to another phone, and a word from the app when a new version is ready.
 - A run history with a copyable plain-text summary of every run (Records tab and end screen), and an optional frame-rate display.
 - Three acts, three bosses, then act IV: the Rift (five floors of void-born monsters and the Rift Herald) leading to an optional brutal final boss (the Rune Devourer: damage cap, regeneration, immune shells, an escalating heartbeat, rune eating and breaches), then endless mode. Ten ascension levels, a seeded daily challenge, hero unlocks and keep skins.
 
@@ -46,12 +49,13 @@ node tools/sim.js --runs 6     # headless balance bot (traits, interest, mazing,
                                # --trait T builds around one trait, --uniq a,b starts with those artifacts
                                # --deity solenne|morrow|sylvara|vexis|aurion|korrun|hessa|grakka offers that god first
                                # --challenge glass|zealot|council|pactbound|night|pauper plays a challenge run
+                               # --seal never opens a boss's chest
                                # --nostars / --nopacts turn the bot's use of the Constellation or pacts off
 node tools/rules-check.js      # checks that every omen, bond, grudge and Rift Lord does what its text says (no browser)
 node tools/browser-check.js    # headless Chromium: errors, layout and frame times (needs playwright)
 node tools/tour.js 390 844     # plays a whole run by tapping, photographs every screen and reports clashes (needs playwright)
 ```
-Every push to `main` runs the checks, builds a signed APK (with the `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` secrets) and deploys the web version.
+Every push to `main` runs the checks, builds a signed APK (with the `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` secrets), puts it over the released one in an emulator to see that progress survives, releases it with the lines of `NEWS.md` and deploys the web version. A push to the branch `app-check` does all of that except releasing.
 
 ## Credits
 Heroes, skeletons, keep and nature models by Kay Lousberg (KayKit, CC0); monsters from Quaternius Ultimate Monsters and beasts from Quaternius Ultimate Animated Animals (CC0); the Frost Colossus and Orc Raider from KayKit Mystery Monthly (CC0); biome props from the Kenney Nature Kit (CC0); graveyard props, particles and sound effects by Kenney (CC0); spell sounds from Ninja Adventure by Pixel-boy and AAA (CC0). Typeface: Bricolage Grotesque by Mathieu Triay (SIL Open Font License, see `src/assets/fonts/OFL.txt`). Music from Generic RPG Pack by Estúdio Vaca Roxa (CC0, see `www/music/CREDITS.txt`).

@@ -1,0 +1,5 @@
+- Every act boss now leaves a chest of gems. Open it, or seal it: the next boss drags it along on a chain, is tougher for it, and the chest more than doubles when it falls. If your keep falls first, the chest stays in the ruins.
+- You race your own best run: a flag on the keep's health bar shows what it had left on this floor, a chalk line on the map shows where it fell.
+- When the keep falls, you see how near it was: three acts as one road, your best run marked on it, and how much health the boss had left.
+- Your progress is kept in more places: with Android itself, in your phone's backup, and as a file in Documents. Under Settings you can take a copy to another phone.
+- The app tells you when a new version is ready.

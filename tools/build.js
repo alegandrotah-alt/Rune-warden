@@ -25,7 +25,7 @@ function gameScript() {
     let t = read('src/game/' + f);
     if (t.includes('/*@@ASSETS@@*/\n')) t = t.replace('/*@@ASSETS@@*/\n', assetsJs());
     // the release number (CI's run number, the same as the APK's) shows in Settings; local builds have none
-    if (t.includes('/*@@BUILD@@*/\n')) t = t.replace('/*@@BUILD@@*/\n', `const BUILD_NO=${JSON.stringify(process.env.GITHUB_RUN_NUMBER || '')};\n`);
+    if (t.includes('/*@@BUILD@@*/\n')) t = t.replace('/*@@BUILD@@*/\n', `const BUILD_NO=${JSON.stringify(process.env.BUILD_NUMBER || process.env.GITHUB_RUN_NUMBER || '')};\n`);
     js += t;
   }
   return js;

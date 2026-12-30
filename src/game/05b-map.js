@@ -19,6 +19,7 @@ function genMap(){if(R.endless||R.final||R.wave>30&&!R.rift){R.map=null;R.node='
   // every act has at least one elite to hunt
   if(!N.some(row=>row.some(n=>n&&n.t==='elite'))){const c=[];for(let f=FN<MAPF?1:3;f<FN-2;f++)for(let l=0;l<MAPL;l++)if(N[f][l]&&N[f][l].t==='battle')c.push(N[f][l]);if(c.length)rndS(c).t='elite'}
   R.map={act:R.act,nodes:N,pos:null,next:null,seen:[],w0:R.rift?R.wave:0};R.node=null;grudgeMap()}
+let GHF=-1;// the row of the map where your best run fell (-1: not in this act)
 const mapFloor=()=>R.map&&R.map.w0?R.wave-R.map.w0:(R.wave-1)%MAPF;
 function mapOptions(){const M=R.map;if(!M||!M.nodes||R.endless)return[];const f=mapFloor(),row=M.nodes[f];if(!row)return[];
   let ls=M.pos&&M.pos.f===f-1&&M.nodes[f-1][M.pos.l]?M.nodes[f-1][M.pos.l].nx.slice():row.map((n,l)=>n?l:-1).filter(l=>l>=0);
@@ -44,7 +45,7 @@ function nodeQ(q){q=q.slice();const add=(R.node==='elite'?2:0)+(R.hoard?2:0);
 // floors always lie along the long side.
 function showMap(){if(!DOM||!R.map||!R.map.nodes)return;$('ovMap').classList.add('wide');$('ovMap').hidden=false;turn();const M=R.map,FN=M.nodes.length,box=$('mapGrid'),opts=R.phase==='plan'?mapOptions():[],cur=mapFloor(),pick=opts.length>0,B=actD(R.act).boss;
   {const o=OM(),e=$('mapT');e.textContent=R.rift?'The Rift':`Act ${ACTR[R.act]}, ${actD(R.act).n}`;const G=!R.grDone&&M.nodes.some(row=>row.some(n=>n&&n.gr))?grudge():null;
-    $('mapS').innerHTML='<span id="mapN">'+(pick?M.next?`Next: <b>${NODES[R.node].n}</b>. ${NODES[R.node].d} Tap another lit room to change your mind.`:'Choose your next room.':'Your road through this act.')+(G?` <b>${grudgeName(G)}</b> waits in the red one.`:'')+'</span>'+(o?`<span class="omc" style="${lit(o.col)}">${icon(o.ic)}${o.n}: ${o.s}</span>`:'')}
+    const gh_=ghostOf(),gf=gh_?gh_.f+1-(R.wave-cur):-1;$('mapS').innerHTML='<span id="mapN">'+(pick?M.next?`Next: <b>${NODES[R.node].n}</b>. ${NODES[R.node].d} Tap another lit room to change your mind.`:'Choose your next room.':'Your road through this act.')+(G?` <b>${grudgeName(G)}</b> waits in the red one.`:'')+'</span>'+(o?`<span class="omc" style="${lit(o.col)}">${icon(o.ic)}${o.n}: ${o.s}</span>`:'')+(sealed()&&!R.endless?`<span class="omc" style="${lit('#ffd76a')}">${icon('chest')}<span>${chestFoe()} guards your chest: ${gemI}${chestNext()}</span></span>`:'')+(gf>=0&&gf<FN?`<span class="omc gh">${icon('flag')}Your best run fell on floor ${gh_.f+1}.</span>`:'');GHF=gf}
   $('mapLeg').innerHTML=Object.keys(NODES).filter(k=>k!=='boss').map(k=>`<span style="${lit(NODES[k].col)}">${hx_(NODES[k].ic)}${NODES[k].n}</span>`).join('');$('mapClose').hidden=needMap();
   const vert=ROT,GW=box.clientWidth||360,GH=box.clientHeight||300,
     // rooms stray a little from their lane, but never onto the room next to them
@@ -52,7 +53,7 @@ function showMap(){if(!DOM||!R.map||!R.map.nodes)return;$('ovMap').classList.add
   const T_=M.tr||[],been=(f,l)=>T_[f]===l;let svg=`<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`;
   for(let f=0;f<FN-1;f++)for(let l=0;l<MAPL;l++){const n=M.nodes[f][l];if(!n)continue;for(const b of n.nx){const d=f===FN-2?2:b,x1=X(f,l),y1=Y(f,l),x2=X(f+1,d),y2=Y(f+1,d),live=pick&&(M.pos?M.pos.f===f&&M.pos.l===l:false),gone=been(f,l)&&(been(f+1,d)||M.pos&&M.pos.f===f+1&&M.pos.l===d),k=.45;
     svg+=`<path vector-effect="non-scaling-stroke" d="M${x1} ${y1}C${vert?`${x1} ${y1+(y2-y1)*k},${x2} ${y2-(y2-y1)*k}`:`${x1+(x2-x1)*k} ${y1},${x2-(x2-x1)*k} ${y2}`},${x2} ${y2}" class="${gone?'gone':live?'live':f<cur?'old':''}"/>`}}
-  box.classList.toggle('vert',!!vert);box.innerHTML=svg+'</svg>';
+  box.classList.toggle('vert',!!vert);box.innerHTML=svg+'</svg>';if(GHF>=0&&GHF<FN){const e=document.createElement('i');e.className='ghl';e.innerHTML=icon('flag');e.style[vert?'top':'left']=(vert?100-len(GHF):len(GHF))+'%';box.appendChild(e)}
   for(let f=0;f<FN;f++)for(let l=0;l<MAPL;l++){const n=M.nodes[f][l];if(!n)continue;const N=NODES[n.t],boss=n.t==='boss',can=pick&&opts.some(o=>o.f===f&&o.l===l),here=been(f,l)||M.pos&&M.pos.f===f&&M.pos.l===l,nx=M.next&&M.next.f===f&&M.next.l===l,gr=n.gr&&grudge()&&!R.grDone;
     const b=document.createElement('button');b.type='button';b.className='mn'+(can?' can':'')+(here?' was':'')+(nx?' nx':'')+(f<cur&&!here?' past':'')+(boss?' boss':'')+(gr?' gr':'');litEl(b,gr?'#ff5a4a':N.col);b.style.left=X(f,l)+'%';b.style.top=Y(f,l)+'%';{const x=X(f,l)*GW/100,y=Y(f,l)*GH/100,q=boss?48:can?25:21;HX.push({b,x,y,q,r:[x-q,y-q*1.1,x+q,y+q*1.1]})}
     // the boss shows its face; so does the monster that broke the keep last time, in the room where it waits

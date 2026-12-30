@@ -65,7 +65,9 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(KeepPlugin.class);
         super.onCreate(savedInstanceState);
+        fitLetters();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideSystemBars();
     }
@@ -76,6 +78,13 @@ public class MainActivity extends BridgeActivity {
         if (hasFocus) hideSystemBars();
     }
 
+    // Android enlarges the letters of a page when the owner of the phone has set large ones: the screens hold up to 115%%
+    private void fitLetters() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        float scale = getResources().getConfiguration().fontScale;
+        getBridge().getWebView().getSettings().setTextZoom(Math.round(100 * Math.max(0.85f, Math.min(1.15f, scale))));
+    }
+
     private void hideSystemBars() {
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         c.hide(WindowInsetsCompat.Type.systemBars());
@@ -84,8 +93,25 @@ public class MainActivity extends BridgeActivity {
 }
 ''' % PKG)
 
+# the plugin that keeps the player's progress outside the page
+open(os.path.join(java_dir, 'KeepPlugin.java'), 'w', encoding='utf-8').write(open(os.path.join(ROOT, 'tools', 'android', 'KeepPlugin.java'), encoding='utf-8').read())
+
+# the phone's own backup takes along one small file: Android's copy of the game (not the page's storage, which would not fit)
+x = open(man, encoding='utf-8').read()
+if 'fullBackupContent' not in x:
+    x = x.replace('android:allowBackup="true"', 'android:allowBackup="true"\n        android:fullBackupContent="@xml/backup_rules"\n        android:dataExtractionRules="@xml/data_extraction_rules"\n        android:hasFragileUserData="true"', 1)
+    assert 'fullBackupContent' in x, 'the template has changed: where is allowBackup?'
+open(man, 'w', encoding='utf-8').write(x)
+xml = os.path.join(RES, 'xml')
+os.makedirs(xml, exist_ok=True)
+RULE = '<include domain="sharedpref" path="keep.xml" />'
+open(os.path.join(xml, 'backup_rules.xml'), 'w').write(
+    '<?xml version="1.0" encoding="utf-8"?>\n<full-backup-content>\n    %s\n</full-backup-content>\n' % RULE)
+open(os.path.join(xml, 'data_extraction_rules.xml'), 'w').write(
+    '<?xml version="1.0" encoding="utf-8"?>\n<data-extraction-rules>\n    <cloud-backup>\n        %s\n    </cloud-backup>\n    <device-transfer>\n        %s\n    </device-transfer>\n</data-extraction-rules>\n' % (RULE, RULE))
+
 # version numbers: CI run number, so every build installs over the previous one
-run = os.environ.get('GITHUB_RUN_NUMBER')
+run = os.environ.get('BUILD_NUMBER') or os.environ.get('GITHUB_RUN_NUMBER')
 if run:
     g = os.path.join(AND, 'build.gradle')
     t = open(g, encoding='utf-8').read()
