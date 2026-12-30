@@ -59,11 +59,11 @@ function showMap(){if(!DOM||!R.map||!R.map.nodes)return;$('ovMap').classList.add
     // the boss shows its face; so does the monster that broke the keep last time, in the room where it waits
     const nm=boss?MON[B].n:gr?grudge().n:N.n;b.innerHTML=(boss||gr?'':`<span class="hx${can||here?'':' off'}">${N.ic}</span>`)+(can||boss||gr?`<small>${nm}</small>`:'');b.setAttribute('aria-label',nm);if(boss||gr){const p=pic('m_'+(boss?B:grudge().k),boss?118:62);if(p)b.prepend(p)}
     b.addEventListener('click',()=>{if(!can){mapSay(boss?`${MON[B].n} waits at the end of the act.${MON[B].sig?` ${MON[B].sig.n}: ${MON[B].sig.d}`:''}`:gr?`${grudgeName(grudge())} waits here (${grudge().aff.map(a=>AFFIX[a].n).join(', ')}). Slay it for gems, an item and gold, or go around.`:`${N.n}: ${N.d}`);return}if(chooseNode(f,l)===false){showMap();return}$('ovMap').hidden=true;uiRefresh()});box.appendChild(b)}
-  // a room's name goes to the side where it lies on no other room
+  // a room's name goes to the side where it lies on no other room. Where there is no such side it stays away (until build 46 one in ten lay on a neighbour, on a 360-px phone one in four): the room's sign says it, and the line above the map once it's tapped
   {const put=[],over=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
     for(const h of HX){const t=h.b.querySelector('small');if(!t)continue;const w=t.offsetWidth,q=h.q,B_=h.b.classList.contains('boss'),S={up:[h.x-w/2,h.y-q*(B_?1:1.15)-15],dn:[h.x-w/2,h.y+q*(B_?.85:1.15)+1],rt:[h.x+q+4,h.y-7],lf:[h.x-q-4-w,h.y-7]};let best=null;
       for(const k of B_?['dn','rt','lf','up']:vert?['up','dn','rt','lf']:['dn','up','rt','lf']){const mv=k==='up'||k==='dn'?clamp(S[k][0],-6,GW+6-w)-S[k][0]:0,r=[S[k][0]+mv,S[k][1],S[k][0]+mv+w,S[k][1]+14];let c=(r[0]<-8||r[2]>GW+8?w*50:0)+(r[1]<-4||r[3]>GH+8?w*30:0);for(const o of HX)if(o!==h)c+=over(r,o.r);for(const o of put)c+=over(r,o)*2;if(!best||c<best.c-8)best={c,k,r,mv}}
-      h.b.dataset.s=best.k;if(best.mv)t.style.marginLeft=best.mv+'px';put.push(best.r)}}
+      h.b.dataset.s=best.k;if(best.mv)t.style.marginLeft=best.mv+'px';if(best.c>w*5.5&&!B_&&!h.b.classList.contains('gr'))t.hidden=true;else put.push(best.r)}}
   if(!$('toast').hidden)toastSpot()}
 // a room that is out of reach says what it is in the line above the map, not in a message on top of it
 function mapSay(t){const e=$('mapN');if(!e)return;e.textContent=t;e.className='';void e.offsetWidth;e.className='say';sfx('click',.3)}
