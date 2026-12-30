@@ -12,7 +12,8 @@ pic(){ $ADB exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
 # an emulator that has died keeps every command waiting for ever: say so and stop, there is a second try
 alive(){ timeout 30 $ADB shell true >/dev/null 2>&1 || { echo "::warning::The emulator is gone after: $1"; exit 1; }; }
 die(){ pic failed; $ADB logcat -d 2>/dev/null | tail -400 > "$OUT/log.txt"; echo "::error::$1"; exit 1; }
-page(){ $ADB shell "cat '$DATA/app_webview/Default/Local Storage/leveldb/'*.log '$DATA/app_webview/Default/Local Storage/leveldb/'*.ldb 2>/dev/null" | tr -d '\0' | grep -ac 'runewarden-meta'; }
+# in how many places the page's storage holds something (a number, never the exit code: cat complains when there is no .ldb yet, and pipefail hands that on)
+page(){ $ADB shell "cat '$DATA/app_webview/Default/Local Storage/leveldb/'*.log '$DATA/app_webview/Default/Local Storage/leveldb/'*.ldb 2>/dev/null" | tr -d '\0' | grep -ac "${1:-runewarden-meta}"; }
 $ADB uninstall $PKG >/dev/null 2>&1
 timeout 240 $ADB install -r "$1" || die "The old app can't be installed."
 start; sleep 45; alive "starting the old app"; pic 1-old-app; a=$(page); echo "old app: its page holds the game in $a places"
@@ -23,7 +24,9 @@ start; sleep 10; until_ '[ -n "$(born)" ]' || die "The new app kept no game with
 alive "starting the new app"; sleep 8; one=$(born); pic 2-new-app; echo "new app: game $one"
 $ADB shell am force-stop $PKG; $ADB shell rm -rf $DATA/app_webview; start; sleep 25; until_ '[ -n "$(born)" ]' || die "Nothing came back."
 two=$(born); pic 3-page-emptied; echo "after the page lost everything: game $two"
-[ "$one" = "$two" ] || die "Android's copy didn't bring the game back."
+[ "$one" = "$two" ] || die "A new game went over the one Android kept."
+until_ '[ "$(page "born.:$one")" -gt 0 ]' || die "Android's copy didn't bring the game back."
+echo "and the page goes on with it"
 $ADB logcat -d 2>/dev/null | grep -iE "fatal|AndroidRuntime" | tail -20 > "$OUT/crashes.txt"
 if grep -q "$PKG" "$OUT/crashes.txt"; then die "The app crashed."; fi
 echo "Progress survives the update, and an emptied page too."
