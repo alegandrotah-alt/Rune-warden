@@ -3,10 +3,13 @@ const DOM=typeof document!=='undefined'&&!!document.body&&!!$('app');
 const ACTR=['I','II','III','IV'],coin='<i class="coin"></i>',gemI='<i class="gm"></i>';
 // short messages take turns: a new one waits until the last has been up for a moment, long ones stay long enough to read, and
 // none of them shows while an omen reveals itself
-let TOQ=[],TOAT=0,TOEND=0,TOREM='';
+let TOQ=[],TOAT=0,TOEND=0,TOREM='',TOH=0,TOF=0;
+// somebody is reading a panel over the field: a message that finds no empty place waits until it is closed (20 seconds at most)
+const reading=()=>['info','traitP','dmgP'].some(i=>{const e=$(i);return e&&!e.hidden&&e.offsetParent});
 // rem: a reminder about the board; it goes when a screen comes up or the player has done something about it
 function toast(t,rem){if(!DOM||!t||TOQ[TOQ.length-1]===t)return;const el=$('toast');if(!TOQ.length&&!el.hidden&&el.textContent===t){TOEND=Math.max(TOEND,performance.now()+1500);return}if(rem)TOREM=t;TOQ.push(t);if(TOQ.length>3)TOQ.shift();toastTick()}
 function toastTick(){if(!DOM)return;const el=$('toast'),now=performance.now(),up=!el.hidden;if(!$('omFx').hidden||CUTON()){if(TOREM)remOff();if(!el.hidden){TOQ.unshift(el.textContent);el.hidden=true}return}
+  if(TOH){if(now<TOH&&reading())return;TOF=now>=TOH?1:0;TOH=0}
   if(up&&now<TOEND&&(!TOQ.length||now-TOAT<900))return;if(!TOQ.length){if(up)el.hidden=true;return}
   const t=TOQ.shift();el.hidden=true;el.textContent=t;void el.offsetWidth;el.hidden=false;TOAT=now;TOEND=now+Math.min(8000,1800+t.length*42);toastSpot(1)}
 // where a message goes: the first empty place from the top down, narrower if that helps. It never lies on words, buttons or panels
@@ -22,6 +25,7 @@ function toastSpot(fresh){if(!DOM)return;const el=$('toast');if(el.hidden)return
   const VW=vw-(scr?0:UI.shopW||0),max=Math.min(vw*.92,460,VW-16);let best=null;for(const mw of [max,320,230,190]){if(mw>max)continue;el.style.maxWidth=mw+'px';const w=el.offsetWidth,h=el.offsetHeight,end=vh-h-8-(scr?0:UI.shopH||0);
     const X=[(VW-w)/2];for(let d=26;d<(VW-w)/2-14;d+=26)X.push(X[0]-d,X[0]+d);X.push(14,VW-w-14);
     for(let y=y0;y<=end&&!(best&&!best.c);y+=6)for(const x of X){const c=cost(x,y,w,h);if(!best||c<best.c-1)best={c,x,y,mw};if(!c)break}if(best&&!best.c)break}
+  if(best&&best.c>40&&!scr&&!TOF&&reading()){TOQ.unshift(el.textContent);el.hidden=true;TOH=performance.now()+20000;return}
   if(best){el.style.maxWidth=best.mw+'px';el.style.left=Math.round(best.x)+'px';el.style.top=Math.round(best.y)+'px'}}
 function remOff(){if(!DOM||!TOREM)return;TOQ=TOQ.filter(t=>t!==TOREM);if($('toast').textContent===TOREM)$('toast').hidden=true;TOREM=''}
 // big moments have the field to themselves: words over the board step aside until they are over
