@@ -30,4 +30,6 @@ function scrimSnap(){const c=$('scrimC');if(!c||!cv||!cv.width)return;if(CVNEW&&
     o.globalAlpha=.34;for(const [x,y] of [[3,0],[-3,0],[0,3],[0,-3],[2,2],[-2,-2]])o.drawImage(b,x,y,w*4,h*4);o.globalAlpha=1}catch(e){}}
 // the phone was turned (or the window resized) while a screen is open: pictures and the map are laid out for the new shape
 function turned(){if(!STG||!R)return;if(STG==='ovMap')showMap();else if(STG==='ovRoom'&&!$('roomArt').hidden)drawRoomArt();else if(STG==='omFx')omenResize();if(!$('toast').hidden)toastSpot(1)}
-function bindStage(){if(!DOM||typeof MutationObserver==='undefined')return;const mo=new MutationObserver(turn);for(const id of STAGE){const e=$(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden','data-tab']})}turn()}
+function bindStage(){if(!DOM||typeof MutationObserver==='undefined')return;const mo=new MutationObserver(turn);for(const id of STAGE){const e=$(id);if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden','data-tab']})}
+  // a panel over the field opens: a message standing there moves over at once, or waits
+  const po=new MutationObserver(()=>toastSpot());for(const id of['info','traitP','dmgP']){const e=$(id);if(e)po.observe(e,{attributes:true,attributeFilter:['hidden'],childList:true})}turn()}

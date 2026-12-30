@@ -22,7 +22,7 @@ const AURAR=1.8;
 function reachOf(k){const st=styleOf(k);if(st==='strike'||st==='swipe'||st==='push'||st==='aura')return'vanguard';return HEROES[k].rng>=2.75?'artillery':null}
 function pathPick(h,i){if(!h||h.star<2||h.path!=null||(i!==0&&i!==1))return false;h.path=i;if(typeof fx==='function'&&h.c>=0)fx({k:'ring',x:heroPos(h).x,y:heroPos(h).y,r:T*.8,col:'#ffd76a',dur:.5});return true}
 // heroes still waiting for a path when a fight starts take the first one
-function pathAuto(){const L=allHeroes().filter(h=>h.star>=2&&h.path==null);for(const h of L)pathPick(h,0);if(L.length&&typeof toast==='function')toast(L.map(h=>`${HEROES[h.k].n}: ${STYLE[styleOf(h.k)].p[0].n}`).join(', ')+' (no path was chosen, so the first one was taken).')}
+function pathAuto(){const L=allHeroes().filter(h=>h.star>=2&&h.path==null);for(const h of L)pathPick(h,0);if(L.length&&typeof toast==='function')toast('First path taken: '+L.slice(0,2).map(h=>`${HEROES[h.k].n}, ${STYLE[styleOf(h.k)].p[0].n}`).join('; ')+(L.length>2?`; and ${L.length-2} more`:''))}
 // stat changes from the style, the path and the reach traits; called from heroStats
 function styleStats(h,s){const st=styleOf(h.k),P=h.path,rc=reachOf(h.k);
   if((st==='shot'||st==='strike')&&P===0)s.as*=1.4;if((st==='shot'||st==='strike')&&P===1){s.dmg*=1.6;s.as*=.85}
