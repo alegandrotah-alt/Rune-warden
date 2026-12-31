@@ -119,10 +119,11 @@ function drawGround(){if(!LANDOK()){plainGround();return}
   if(!rest||!ISL){if(SKYB)ctx.drawImage(SKYB.c,0,0,W,H);const w=!ISL&&now-LWAIT<1200;if(ISL)layIsland(ctx);else if(!w)plainIsland(ctx);veil(ctx);if(ISL&&!LQ())softly(ctx);return w?false:undefined}
   if(!BGOK){if(!BGC||BGC.width!==cv.width||BGC.height!==cv.height)BGC=mk(cv.width,cv.height);const g=BGC.getContext('2d',{alpha:false});g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(SKYB)g.drawImage(SKYB.c,0,0,W,H);layIsland(g);veil(g);BGOK=1;BGN++}
   if(LQ()){ctx.drawImage(BGC,0,0,W,H);return}
-  // clouds pass and mist drifts so slowly that eleven times a second is enough: in between even they are part of the still picture
-  if(!BGS||BGS.width!==cv.width||BGS.height!==cv.height||BGSN!==BGN||!RM&&now-BGST>90){BGST=now;BGSN=BGN;if(!BGS||BGS.width!==cv.width||BGS.height!==cv.height)BGS=mk(cv.width,cv.height);const g=BGS.getContext('2d',{alpha:false});g.setTransform(1,0,0,1,0,0);g.drawImage(BGC,0,0);g.setTransform(DPR,0,0,DPR,0,0);softly(g)}
+  // clouds pass and mist drifts so slowly that eleven times a second is enough: in between even they are part of the still picture.
+  // (never more often than every fifth picture, or a phone that is slow anyway would do it for each)
+  BGSF++;if(!BGS||BGS.width!==cv.width||BGS.height!==cv.height||BGSN!==BGN||!RM&&now-BGST>90&&BGSF>4){BGST=now;BGSN=BGN;BGSF=0;if(!BGS||BGS.width!==cv.width||BGS.height!==cv.height)BGS=mk(cv.width,cv.height);const g=BGS.getContext('2d',{alpha:false});g.setTransform(1,0,0,1,0,0);g.drawImage(BGC,0,0);g.setTransform(DPR,0,0,DPR,0,0);softly(g)}
   ctx.drawImage(BGS,0,0,W,H)}
-let BGS=null,BGST=0,BGSN=0,SOFTB=null;const CQ=3;
+let BGS=null,BGST=0,BGSN=0,BGSF=0,SOFTB=null;const CQ=3;
 // everything that is only soft light and shade, gathered in a picture a third of a point fine and stretched over the board
 function softly(t){const w=Math.ceil(W/CQ),h=Math.ceil(H/CQ);if(!SOFTB||SOFTB.width!==w||SOFTB.height!==h)SOFTB=mk(w,h);const g=SOFTB&&SOFTB.getContext('2d');if(!g||!g.setTransform)return;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.setTransform(1/CQ,0,0,1/CQ,0,0);cloudShade(g);drawMist(g);t.drawImage(SOFTB,0,0,w*CQ,h*CQ)}
 function veil(g){const A=actD(R.act);g.fillStyle=A.fog;g.globalAlpha=.6;g.fillRect(0,0,W,H);g.globalAlpha=1;if(VIG&&(VIG.W!==W||VIG.H!==H))VIG=null;const n=!VIG;drawVignette(g);if(n&&VIG){VIG.W=W;VIG.H=H}}

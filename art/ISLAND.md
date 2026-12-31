@@ -24,10 +24,13 @@ Made on 31 December 2026, after the owner wrote: "The map looks extremely low qu
 - `buildIsland()` lays one picture of the whole island at exactly the sharpness of the screen, but never finer than the tiles are (`isleK`); `buildSky()` the sky; both together are one copy a frame. While the view moves the picture is only pushed about and is laid again once the fingers rest.
 - `cutOut()` for pictures painted once (map, rooms, cards), `putP()` for what is drawn every frame.
 - Land that rises or falls is a tile of its own (`loneTile`), and what stands in front of it hides it.
-- Mist and the shadows of clouds (`softly`) are gathered in a small picture and stretched over the board eleven times a second; in between they are part of the still picture. Stretching anything over the whole screen in every frame costs as much as all heroes together.
-- Whoever stands on the land throws a shadow away from the sun the land was rendered under (`castShadow`): the figure's own picture of a moment ago, dark, soft, laid on its side, short beside the rim so that none lies on the open sky. Plinths come first, then all shadows, then the figures.
+- Mist and the shadows of clouds (`softly`) are gathered in a small picture and stretched over the board eleven times a second, never more often than every fifth picture (a phone that is slow anyway did it for each); in between they are part of the still picture. Stretching anything over the whole screen in every frame costs as much as all heroes together.
+- Whoever stands on the land throws a shadow away from the sun the land was rendered under (`castShadow`): the figure's own picture of a moment ago, dark, soft, laid on its side. It ends where the land does (`castRoom` feels along it), so that none lies on the open sky. Plinths come first, then all shadows, then the figures.
+- The numbers on runes, portals and gates (`SIGNS`, `drawSign`) are drawn among whoever stands about, from back to front: what stands behind a rune never covers its number, and a tree in front of it doesn't either.
+- Water that goes over the edge gets thinner until nothing is left of it (`falling()`: one small picture of streaks for all falls), and it ends exactly at the land in front of it.
+- Under the act map stands what its signs mean: the rock of the lowest isles fades out before it gets there.
 - Heroes too big for their cell (an axe, a hood) fade at that edge (`HCUT` in `00-core.js`) instead of being cut with a ruler: with the sharper picture it showed.
-- Time for one picture in this container (no graphics chip, both at two pixels a point): the board 7.5 ms in build 52 and 9.3 now, a busy fight 9.5 and 11.6.
+- Time for one picture in this container (no graphics chip, both at two pixels a point, upright): the board 7.5 ms in build 52 and 9.5 now, a busy fight 11.8 and 13.9; sideways 6.3 and 8.0, 9.5 and 10.3. What the processor does by itself (without painting) is the same. The check's busy wave, slowed four times, with the sharpness fixed: 82 ms and 78 sideways, 91 and 106 upright. (Its own number on `Auto` can't be compared: build 52 went blurry in the middle of it.)
 - If a picture is missing the board is plain but still shows everything (`plainGround`). `browser-check.js` plays that too.
 
 ## Sharpness (`pace()` in `src/game/00-core.js`)
@@ -38,6 +41,7 @@ Made on 31 December 2026, after the owner wrote: "The map looks extremely low qu
 - The same noise in every tile: a pattern across the whole board. `shift(q)` lets every tile look at another spot of it.
 - Rim light that throws shadows made a second shadow under everything. It throws none now.
 - Things that glow were far too bright next to ground lit by a sun: lava at a quarter of the first try.
+- The round skull on a pole that stood for an elite looked like somebody's head with a bloody face as soon as it was small. It's a beast's skull now, long and horned, with embers in its sockets.
 - A hooded statue looked like a cartoon ghost, a horned idol like something people pray to, an altar with cup and candles like a church, ghosts with pointed heads like something much worse, a helmet with a ridge and a brow like a cross. All gone: a small house for the dead, a golden serpent, a slab with cold fire, warriors with spear and axe (no swords there: a hilt is a cross). The rune on the rack was a letter from a real alphabet and is now a stone with a light in it; the thief's moon had a star in its crescent.
 - Adding light to a coloured sky turns its colour: a moon over the bog had a lilac ring. `screen` keeps it.
 - Water at the rim falls behind the land in front of it. Drawn over it, it looked like a curtain on the grass.
