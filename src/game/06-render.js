@@ -33,9 +33,10 @@ const TIERCOL=['','#b8c2cc','#5fd17a','#4aa8ff','#c77dff','#ffcf2e'];
 function benchSlot(i){const B=bottomLayout(),n=R.bench.length;return{x:B.cx+(i-(n-1)/2)*B.w,y:B.y,w:B.w}}
 let BGN=0;
 // ---- floating island helpers ----
-const VLAND=[[16,3],[16,4],[16,5],[16,6],[17,4],[17,5]];// the keep's own rock, past the last column
-function landish(c,r){if(r<0||r>=ROWS||c<0)return false;if(c>=COLS)return VLAND.some(p=>p[0]===c&&p[1]===r);if(!R||!R.field)return true;const F=R.field;if(F.rise&&F.rise.some(q=>q.c===c&&q.r===r))return false;return isLand(c,r)}
-function landCells(){const o=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(landish(c,r))o.push([c,r]);return o.concat(VLAND)}
+// the keep's own rock, past the last column. Sideways its court is wider: the guards stand in front of it and beside it
+const VLANDS=[[[16,3],[16,4],[16,5],[16,6],[17,4],[17,5]],[[16,3],[16,4],[16,5],[16,6],[17,3],[17,4],[17,5],[17,6]]],vland=()=>VLANDS[ROT?0:1];
+function landish(c,r){if(r<0||r>=ROWS||c<0)return false;if(c>=COLS)return vland().some(p=>p[0]===c&&p[1]===r);if(!R||!R.field)return true;const F=R.field;if(F.rise&&F.rise.some(q=>q.c===c&&q.r===r))return false;return isLand(c,r)}
+function landCells(){const o=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(landish(c,r))o.push([c,r]);return o.concat(vland())}
 // the hex across edge i (between corners i and i+1)
 function edgeNb(c,r,i){const a=(-60+60*i)*Math.PI/180,x=hx(c,r)+Math.cos(a)*T,y=hy(r)+Math.sin(a)*T,rr_=Math.round((y-T/2)/RS);return[Math.round(x/T-.5-(rr_&1)*.5),rr_]}
 const mixHex=(a,b,t)=>{const p=parseInt(a.slice(1),16),q=parseInt(b.slice(1),16),f=(s)=>Math.round(((p>>s)&255)*(1-t)+((q>>s)&255)*t);return'#'+((1<<24)|(f(16)<<16)|(f(8)<<8)|f(0)).toString(16).slice(1)};
@@ -149,7 +150,7 @@ function drawSpawnAndKeep(){const NEW=LANDOK()&&!!ISL;
   if(!NEW||!drawKeep_(kx,ky)){ctx.fillStyle='#6a7080';ctx.fillRect(kx-ks*.2,ky-ks*.6,ks*.4,ks*.6);ctx.fillStyle='#8a90a0';ctx.fillRect(kx-ks*.24,ky-ks*.66,ks*.48,ks*.1)}
   drawGuards(kx,ky,ks);
   // keep health under the castle
-  if(UI.menu)return;const p=clamp(R.hp/R.hpMax,0,1),bw=ss(T*1.6),by=ky-ss(T*.07);hpBar(KBAR,kx,by,bw,Math.max(6,ss(9)),p,p>.5?'#7de08a':p>.25?'#ffc04a':'#ff5a52');ghostMark(kx,by,bw,Math.max(6,ss(9)));ink(String(Math.ceil(R.hp)),kx,by+Math.max(6,ss(9))+Math.max(8,ss(11)),Math.max(12,ss(15)),'#fff')}
+  if(UI.menu)return;const p=clamp(R.hp/R.hpMax,0,1),bw=ss(T*1.6),by=ky+ss(T*(ROT?-.07:.88));hpBar(KBAR,kx,by,bw,Math.max(6,ss(9)),p,p>.5?'#7de08a':p>.25?'#ffc04a':'#ff5a52');ghostMark(kx,by,bw,Math.max(6,ss(9)));ink(String(Math.ceil(R.hp)),kx,by+Math.max(6,ss(9))+Math.max(8,ss(11)),Math.max(12,ss(15)),'#fff')}
 const KBAR={};
 // a stone plinth under every fielded hero: the hex is raised, with its front faces showing
 function drawPlatform(h){const lift=ss(T*.17),c=h.c,r=h.r,x=hx(c,r),y=hy(r),R_=HR*.93,pts=[],up=hillOf(h);for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180,p=scr(x+Math.cos(a)*R_,y+Math.sin(a)*R_);pts.push([p[0],p[1]-up])}const [X0,Y1]=scr(x,y),Y0=Y1-up,STONE=LANDOK()&&!!ISL&&!!piece('works','plinth_Pn');

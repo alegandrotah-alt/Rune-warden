@@ -36,7 +36,7 @@ static F ridge(F a,int l){F s=0,w=.6f,f=k->pf*(1+.35f*l);for(int i=0;i<6;i++){F 
 static V sky(V d,F u,F v){F h=cl(d.y*2.6f,0,1);V c=h<.38f?mx3(ch,cm,ss(0,1,h/.38f)):mx3(cm,cz,ss(0,1,(h-.38f)/.62f));F s=cl(dt(d,LD),0,1);c=ad(c,sc(cs,.16f*powf(s,7)+.12f*powf(s,46))); // the sun or moon itself is drawn by the game, because an omen hangs another one there
 
  F ci=ss(.02f,.42f,fbm(d.x/(d.y+.16f)*.9f,k->sd,d.z/(d.y+.16f)*2.6f,6)+.08f)*k->cir*ss(.0f,.16f,d.y);c=mx3(c,ad(sc(ch,.75f),sc(cs,.10f+.5f*powf(s,9))),ci*.55f);
- if(k->stars>0&&d.y>.02f){F X=u*230,Y=v*230;int i=(int)floorf(X),j=(int)floorf(Y);for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){uint32_t q=(uint32_t)(i+a)*73856093u^(uint32_t)(j+b)*19349663u;q^=q>>13;q*=0x5bd1e995u;q^=q>>15;if((q&1023)>38*k->stars)continue;F sx=i+a+((q>>10&255)/255.f),sy=j+b+((q>>18&255)/255.f),r=(X-sx)*(X-sx)+(Y-sy)*(Y-sy),m=.25f+((q>>3&63)/63.f);c=ad(c,sc(v3(.85f,.92f,1.1f),m*m*1.1f*expf(-r*(9-5*m))*ss(.02f,.3f,d.y)*(1-ci)));}}
+ // (the stars are sown afterwards, by sky.py)
  if(k->ex==1){F a=0;for(int l=0;l<3;l++){F y=.30f+.10f*l+.10f*fbm(u*1.7f+l*4,9+l,.3f,4),e=(d.y-y);F cu=.55f+.45f*vn(u*26+l*9+8*fbm(u*3,2,l,2),l*2.f,4);a+=cu*(e>0?expf(-e*7):expf(e*46))*(.8f-.2f*l);}c=ad(c,sc(mx3(v3(.10f,.85f,.60f),v3(.30f,.35f,1.f),ss(.25f,.75f,d.y)),a*.30f));}
  if(k->ex==2){F n=ss(-.10f,.65f,fbm(u*1.6f,5,v*1.6f+3,7)+.25f*fbm(u*5,8,v*5,4)),m=ss(.0f,.6f,fbm(u*1.1f+9,2,v*1.3f,6));c=ad(c,ad(sc(v3(.55f,.10f,.62f),n*n*.55f),sc(v3(.10f,.18f,.75f),m*m*.42f)));}
  if(k->ex==3){F n=ss(-.05f,.6f,fbm(d.x/(d.y+.25f)*1.2f,k->sd+4,d.z/(d.y+.25f)*1.4f,7));c=mx3(c,mx3(v3(.018f,.010f,.012f),sc(cs,.20f),powf(s,5)),n*.82f);}

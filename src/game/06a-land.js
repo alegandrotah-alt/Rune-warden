@@ -31,7 +31,7 @@ function waterTop(){const id='~water'+landSh();if(SC[id])return SC[id];const s=p
 // how far a hex reaches up on the screen, dx hexes beside its middle (-1: it isn't there any more)
 const hexTop=dx=>ROT?dx>.577?-1:VY*(dx<.289?.5:.5*(.577-dx)/.288):dx>.5?-1:VY*.577*(1-dx);
 function buildIsland(){const sh=landSh(),b=landOf(R.act),im=sheet(sh);if(!im)return false;const F=R.field,sd=R.seed||0;let K=VIEW.s*DPR;LK=K*T/PPT;SC={};LCUT={};
-  const cells=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(landish(c,r))cells.push([c,r]);for(const q of VLAND)cells.push(q);if(!UI.menu||1)for(const q of PORTR)cells.push(q);
+  const cells=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(landish(c,r))cells.push([c,r]);for(const q of vland())cells.push(q);if(!UI.menu||1)for(const q of PORTR)cells.push(q);
   const at=(c,r)=>ROT?[hy(r)*K,hx(c,r)*K*VY]:[hx(c,r)*K,hy(r)*K*VY],P=cells.map(([c,r])=>{const p=at(c,r);return{c,r,x:p[0],y:p[1],h:hh(c+3,r+5,sd)}});let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
   const U=T*K;x0=Math.floor(x0-U*1.1);x1=Math.ceil(x1+U*1.1);y0=Math.floor(y0-U*1.0);y1=Math.ceil(y1+U*3.1);const w=x1-x0,h=y1-y0,c=mk(w,h),g=c&&c.getContext('2d');if(!g||!g.createLinearGradient)return false;
   P.sort((p,q)=>p.y-q.y||p.x-q.x);const set=new Set(cells.map(([a,b])=>a*100+b)),dist=new Map(),nb=([a,b])=>[0,1,2,3,4,5].map(i=>edgeNb(a,b,i));

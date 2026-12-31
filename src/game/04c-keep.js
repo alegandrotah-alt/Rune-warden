@@ -41,7 +41,7 @@ function priestessSave(h){if(!hasGuard('priestess')||R.b.revived)return false;R.
 // ---------- drawing: guardian badges on the battlements, the sentinel at the gate, frozen time ----------
 const GFIG={archers:'archer',banner:'squire',priestess:'druid',trebuchet:'tinker',sentinel:'warlord',oracle:'apprentice',reaper:'nightblade',dragon:'wyrm',chrono:'frostmage'};
 // where they stand, in hexes from the middle of the castle's ground: beside it on the paving, never in front of its towers
-const GSPOT=[[[-1.04,.20],[1.06,.17],[-1.42,.03],[1.56,-.04],[-1.79,-.13]],[[-.34,.80],[.22,.90],[.76,.74],[1.16,.44],[-.80,.62]]];
+const GSPOT=[[[-1.04,.20],[1.06,.17],[-1.42,.03],[1.56,-.04],[-1.79,-.13]],[[-.76,.80],[1.06,.50],[.46,.92],[1.0,-.80],[-.86,-.50]]];
 function drawGuards(kx,ky,ks){if(!R.guards)return;const B=R.b,S=ss(T),y0=ky-S*(ROT?.75:.5),L=R.guards.map((g,i)=>{const q=GSPOT[ROT?0:1][i%5];return{g,i,x:kx+q[0]*S,y:y0+q[1]*S}}).sort((a,b)=>a.y-b.y);
   for(const {g,i,x:fx,y:fy} of L){const st=g.k==='sentinel',fs=S*(st?1.0:1.12),busy=g.fire>0,[gi,ga]=st?[monCells('golem')[0],0]:heroCells(GFIG[g.k]),fi=busy&&ga?gi+Math.min(ga-1,((1-g.fire/.5)*ga)|0):((TIME*gi*(st?.5:1)+i*2)|0)%gi;
     // the sentinel leaves its place when it stands at the gate
