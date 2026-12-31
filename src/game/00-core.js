@@ -31,13 +31,30 @@ const keepB=()=>{try{localStorage.setItem('runewarden-meta-b',JSON.stringify(MET
 const saveMeta=()=>{META.t=Date.now();try{const s=JSON.stringify(META);localStorage.setItem('runewarden-meta',s);toVault('game',s)}catch(e){}};
 const rank=id=>META.res[id]||0;
 const LQ=()=>SET.quality==='low'||(SET.quality==='auto'&&PERF.low);
-const PERF={low:false,acc:0,n:0};let FPSV=60;
+// ---------- how sharp the board is drawn, and whether it keeps its effects ----------
+// On Auto the game finds out by itself what the phone can hold (until build 52 one slow stretch, even while loading, left the board
+// at a third of the phone's sharpness without any effects for the rest of the evening). pace() looks at 90 pictures in a row, only while the board is
+// drawn and nothing is loading, and goes by the middle one. Too slow: less sharp, step by step; if that gains nothing, the phone simply shows no more
+// pictures than that (a battery saver holds it at 30), and it goes back to sharp. Effects go last. When all is smooth for a while it tries one step up.
+const QSHARP=[3,2.5,2,1.5],PERF={low:false,lv:0,b:[],s:0,t0:0,good:0,max:0};let FPSV=60;
+const sharpest=()=>SET.quality==='low'?1.5:SET.quality==='high'?3:QSHARP[PERF.lv];
+function paceStart(){const n=typeof navigator!=='undefined'?navigator:{};PERF.lv=clamp(SET.ql??((n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=3?2:0),0,3);PERF.low=!!SET.qe}
+function paceTo(lv,low){const P=PERF,was=P.lv;P.lv=lv;P.low=!!low;P.b.length=0;P.s=0;P.t0=performance.now();if(was!==lv||low!==undefined)resize()}
+function paceKeep(){if(SET.ql!==PERF.lv||!!SET.qe!==PERF.low){SET.ql=PERF.lv;SET.qe=PERF.low?1:0;saveSet()}}
+function pace(dt,now){const P=PERF;if(SET.quality!=='auto'||!(dt>0))return;if(now-SPR.t<1500||now-P.t0<1200){P.b.length=0;P.s=0;return}
+  P.b.push(dt);P.s+=dt;if(P.b.length<90&&!(P.s>4&&P.b.length>=24))return;const m=P.b.sort((a,b)=>a-b)[P.b.length>>1]*1000,q=P.try;P.b=[];P.s=0;
+  if(q){if(q.k==='up'){P.try=null;if(m>q.m*1.2){P.max=q.lv;if(q.low)P.fx=1;paceTo(q.lv,q.low)}else paceKeep();return}
+    if(m<=q.m*.88){P.try=null;paceKeep()}else if(q.k==='down'){if(q.n<2&&P.lv<3){q.n++;paceTo(P.lv+1,P.low);return}P.try=null;P.flat=q.m;paceTo(q.lv,P.low);if(q.m>38&&!P.low){P.try={k:'fx',m:q.m};paceTo(q.lv,true)}return}
+    else{P.try=null;P.flat=q.m;paceTo(P.lv,false);return}}
+  if(m>25){P.good=0;if(P.flat&&m<P.flat*1.2)return;if(P.lv<3){P.try={k:'down',lv:P.lv,m,n:1};paceTo(P.lv+1,P.low)}else if(!P.low){P.try={k:'fx',m};paceTo(P.lv,true)}}
+  else if(m<18.2){if(++P.good>=4&&!(R&&R.phase==='wave')){P.good=0;if(P.low&&!P.fx){P.try={k:'up',lv:P.lv,m,low:true};paceTo(P.lv,false)}else if(P.lv>P.max){P.try={k:'up',lv:P.lv,m,low:P.low};paceTo(P.lv-1,P.low)}}}
+  else P.good=0}
 // Two layouts. Landscape: the road runs left to right. Portrait (ROT): the same field turned so monsters come in at the top
 // and the keep stands at the bottom. Field coordinates never change; only the view does.
 // sx/sy map field x/y into "layout space"; in landscape that is the screen. In portrait, ground art (hexes, rings, roads) is drawn
 // in layout space through gnd(), which swaps the axes; anything that stands upright (sprites, text, bars) uses scr() for its
 // anchor and is drawn with upr(), so it never turns sideways.
-function resize(){if(!cv)return;W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;DPR=Math.min(LQ()?1:2,window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);CVNEW=1;
+function resize(){if(!cv)return;W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;DPR=Math.min(sharpest(),window.devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);CVNEW=1;
   const rot=H>W*1.05?1:0;if(rot!==ROT){ROT=rot;ZM.z=0;ZM.u=0;if(typeof document!=='undefined'&&document.body)document.body.classList.toggle('port',!!ROT)}
   // a phone held sideways: the shop moves to a column on the right, so the board gets the full height and nothing lies on top of it
   const sd=!ROT&&H<=480;if(typeof document!=='undefined'&&document.body&&document.body.classList.contains('side')!==sd)document.body.classList.toggle('side',sd);
@@ -91,17 +108,19 @@ function centreZoom(){if(ZM.z<=1)return;const z=ZM.z;ZM.z=1;applyZoom();const c=
 function panBy(dx,dy){if(ZM.z<=1)return;ZM.u=1;ZM.x+=dx;ZM.y+=dy;applyZoom()}
 const UI={shopH:150,topH:80,shopW:0,topB:80,menu:0};
 // ---------- sprite sheets rendered offline from CC0 3D models (gfx/) ----------
-const SPR={img:{},st:{},cache:{}};
+const SPR={img:{},st:{},cache:{},t:-1e9};
 function sheet(name){const s=SPR.st[name];if(s===1)return SPR.img[name];if(s!==undefined)return null;if(typeof Image==='undefined'||!document.createElement){SPR.st[name]=-1;return null}
-  SPR.st[name]=0;const im=new Image();im.onload=()=>{SPR.st[name]=1;if(typeof onSheet==='function')onSheet(name)};im.onerror=()=>{SPR.st[name]=-1};im.src='gfx/'+name+'.png';SPR.img[name]=im;return null}
+  SPR.st[name]=0;SPR.t=performance.now();const im=new Image();im.onload=()=>{SPR.st[name]=1;SPR.t=performance.now();if(typeof onSheet==='function')onSheet(name)};im.onerror=()=>{SPR.st[name]=-1};im.src='gfx/'+name+(LANDF[name]||name.startsWith('sky_')?'.webp':'.png');SPR.img[name]=im;return null}
+// heroes too big for their cell (an axe, a hood, a tail runs off its edge): that edge fades instead of being cut with a ruler. l, r, t: which one
+const HCUT={h_archmage:'t',h_berserker:'rt',h_bull:'lr',h_destrier:'l',h_druid:'rt',h_duelist:'lrt',h_husky:'lr',h_orcraider:'rt',h_rotking:'rt',h_storm:'rt',h_thorn:'t',h_tiefling:'rt',h_warlord:'rt',h_wyrm:'lt'};
 // a frame, downscaled once to the size it is drawn at (cached per 8px bucket)
 // how many cells a character sheet has (0 until it loads)
 function cells(name){const im=sheet(name);return im&&im.naturalHeight?Math.round(im.naturalWidth/im.naturalHeight):0}
 // character sheets are square cells in one row, so the cell size is the sheet's height (older 160px sheets still work)
-function frame(name,cell,i,want){const im=sheet(name);if(!im)return null;if(im.naturalHeight&&(name[1]==='_'||name==='props3'))cell=im.naturalHeight;const b=Math.max(16,Math.min(cell,Math.ceil(want/8)*8)),key=name+'|'+i+'|'+b;let c=SPR.cache[key];if(c)return c;
+function frame(name,cell,i,want){const im=sheet(name);if(!im)return null;if(im.naturalHeight&&name[1]==='_')cell=im.naturalHeight;const b=Math.max(16,Math.min(cell,Math.ceil(want/8)*8)),key=name+'|'+i+'|'+b;let c=SPR.cache[key];if(c)return c;
   c=mk(b,b);if(!c)return null;const g=c.getContext('2d');if(!g||!g.drawImage)return null;g.imageSmoothingQuality='high';
   let src=im,sx0=i*cell,sw=cell;while(sw/2>=b*1.3){const h=Math.round(sw/2),t=mk(h,h),tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(src,sx0,0,sw,sw,0,0,h,h);src=t;sx0=0;sw=h}
-  g.drawImage(src,sx0,0,sw,sw,0,0,b,b);if(Object.keys(SPR.cache).length>900)SPR.cache={};return SPR.cache[key]=c}
+  g.drawImage(src,sx0,0,sw,sw,0,0,b,b);{const e=HCUT[name];if(e&&g.createLinearGradient){const k=b*.06;g.globalCompositeOperation='destination-out';for(const [q,x0,y0,x1,y1,X,Y,w_,h_] of [['l',0,0,k,0,0,0,k,b],['r',b,0,b-k,0,b-k,0,k,b],['t',0,0,0,k,0,0,b,k]])if(e.includes(q)){const m=g.createLinearGradient(x0,y0,x1,y1);m.addColorStop(0,'#000');m.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=m;g.fillRect(X,Y,w_,h_)}g.globalCompositeOperation='source-over'}}if(Object.keys(SPR.cache).length>900)SPR.cache={};return SPR.cache[key]=c}
 // ---------- Kenney CC0 particle textures, tinted on demand ----------
 /*@@ASSETS@@*/
 const AT={};let ATOK=0;

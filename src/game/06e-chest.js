@@ -7,7 +7,7 @@ function dragChest(m,late){if(!guardsChest(m))return;const [x0,y0,x,y]=chestSpot
   drawChest(x,y,s,sealed(),chestNow())}
 // the chest itself, with a sign for what is in it (v) once there is room to read it
 function drawChest(x,y,s,seals,v){const gl=glow('255,205,90');if(gl){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4+.14*Math.sin(TIME*3);ctx.drawImage(gl,x-s*.75,y-s*1.02,s*1.5,s*1.3);ctx.restore()}
-  const f=frame('props4',192,0,s*DPR);if(f)ctx.drawImage(f,x-s/2,y-s*.86,s,s);else{ctx.fillStyle='#8a5a2a';rr(x-s*.3,y-s*.45,s*.6,s*.42,s*.06);ctx.fill()}
+  if(!putP('rooms',seals?'coffer':'chest',x,y-s*.10,Math.round(s/ss(T)*14)/20)){ctx.fillStyle='#8a5a2a';rr(x-s*.3,y-s*.45,s*.6,s*.42,s*.06);ctx.fill()}
   const r=Math.max(5,s*.1);for(let i=0;i<Math.min(4,seals);i++){const X=x+(i-(Math.min(4,seals)-1)/2)*r*2.1,Y=y-s*.12;hexI(X,Y,r);ctx.fillStyle='#c0263a';ctx.fill();ctx.strokeStyle='#ffb8a8';ctx.lineWidth=Math.max(1,r*.2);ctx.stroke();drawIcon('link',X,Y,r*1.2,'#fff')}
   if(v)gemSign(v,x,y-s*.98,Math.max(13,s*.24))}
 // the gem that buys things between runs, as the page draws it (.gm): ice blue, so nobody takes it for a rift shard

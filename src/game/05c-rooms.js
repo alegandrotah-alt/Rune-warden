@@ -175,57 +175,62 @@ function startRift(){endOmen();R.rift=1;R.act=3;R.leakAct=0;R.calm=0;award('gate
   genMap();R.nextQ=waveList(R.wave);autoNode();bgDirty=1;banner('Act IV, the Rift','#d6a8ff');if(fix>0)floatText(FW+T*.2,FH/2-T*1.2,'+'+fix,'#7dff9a',1.3);enterPlan()}
 // the Devourer itself, with an escort from the Rift
 function enterFinal(){R.final=1;R.node='final';R.map=null;R.nextQ=tagGates([{k:'devourer'}].concat(Array.from({length:16},(_,i)=>({k:rndS(actD(R.act).roster),elite:i%4===3?1:0}))),30);enterPlan()}
-// ---------- room pictures: a small scene at the top of every room, built from the game's own sprites ----------
-// each piece: [sheet, cell, x across (0..1), height (share of the picture), flip]. 'H:key' is a hero, 'M:key' a monster, 'TEAM' your two strongest heroes.
+// ---------- room pictures: a small scene at the top of every room, on an isle of the act's own land ----------
+// each piece: [what, x, depth, size, flip]. x and depth in hexes from the middle of the isle (a negative depth lies further back). 'H:key' is a hero,
+// 'M:key' a monster, 'TEAM' your two strongest heroes, 'KEEP' your castle, 'GATE' the monsters' gate, 'L:n' something that grows or stands on this land
+// ('bog:0' on another one), everything else a piece of furniture (tools/land/marks.py)
 const SCENES={
-  oracle:[['props4',12,.36,.5],['H:hexwitch',0,.6,.92,1],['props4',20,.82,.42]],
-  rest:[['props4',15,.76,.95],['props4',8,.18,.5],['TEAM',0,.36,.8],['props4',14,.56,.36]],
-  merchant:[['props4',0,.16,.5],['props4',2,.64,.98],['H:tinker',0,.4,.86],['props4',7,.86,.5]],
-  treasure:[['props4',20,.26,.32],['props4',0,.5,.84],['props4',6,.74,.36]],
-  chest:[['props4',17,.16,.6],['props4',0,.5,.95],['TEAM',0,.8,.7]],
-  omen:[['props4',12,.2,.42],['H:hexwitch',0,.42,.86],['props4',12,.62,.36],['TEAM',0,.84,.7]],
-  gate:[['props4',17,.14,.7],['props4',16,.3,.5],['M:devourer',0,.64,1.3,1],['props4',20,.9,.4]],
-  devour:[['props4',16,.12,.5],['M:devourer',0,.56,1.6,1],['props4',17,.92,.7]],
-  armory:[['props4',5,.3,.6],['props4',0,.56,.6],['props4',7,.8,.5]],
-  well:[['props4',9,.7,.9],['props4',1,.42,.62],['props4',12,.18,.45]],
-  gambler:[['props4',5,.56,.6],['props4',13,.36,.6],['props4',6,.62,.26],['props4',0,.84,.45]],
-  pilgrim:[['props4',17,.2,.8],['H:druid',0,.5,.9,1],['props4',12,.76,.45]],
-  drill:[['H:squire',0,.3,.82],['H:berserker',0,.62,.95,1],['props4',8,.88,.5]],
-  altar:[['props4',10,.22,.45],['props4',4,.5,.95],['props4',10,.78,.45]],
-  bard:[['props4',8,.2,.5],['H:archer',0,.46,.88],['props4',14,.72,.36]],
-  fey:[['props3',2,.2,.55],['props3',3,.42,.5],['props3',2,.66,.6],['props3',3,.86,.5]],
-  hoard:[['props4',0,.2,.5],['M:dragon',0,.58,1.25,1],['props4',6,.34,.3],['props4',20,.88,.34]],
-  library:[['props4',5,.3,.6],['H:apprentice',0,.56,.86],['props4',11,.82,.6]],
-  smithy:[['props4',10,.24,.5],['H:berserker',0,.5,.92],['props4',5,.76,.6]],
-  forge:[['props4',10,.2,.5],['props4',17,.5,.85],['props4',5,.8,.6]],
-  mirror:[['props4',20,.5,.95],['props4',12,.2,.45],['props4',11,.82,.55]],
-  merchant2:[['props4',7,.34,.6],['H:cutpurse',0,.56,.86,1],['props4',0,.82,.5]],
-  beastmaster:[['props4',15,.78,.95],['H:wolf',0,.24,.7],['H:fox',0,.44,.6],['H:scout',0,.6,.84,1]],
-  surveyor:[['props4',17,.2,.85],['H:scout',0,.5,.86],['props4',8,.8,.5]],
-  sealedgate:[['props4',16,.2,.45],['props4',9,.54,1.05],['props4',17,.86,.75]],
-  moonshrine:[['props4',12,.2,.45],['props4',4,.5,.9],['props4',12,.8,.45]],
-  tower:[['props4',18,.16,.55],['keep',0,.52,1.5],['props4',0,.84,.42]],
-  duel:[['TEAM',0,.24,.82],['H:blackknight',0,.68,.98,1]],
-  sphinx:[['props4',10,.22,.45],['props4',4,.5,1.05],['props4',19,.82,.8]],
+  oracle:[['orb',.5,.05,1.2],['H:hexwitch',-.6,.0,1.1],['urn',1.45,-.3,.8],['L:4',-1.5,-.4]],
+  rest:[['tent',.95,-.34,1.1],['fire',.05,.22,.75],['TEAM',-.72,.0],['pack',1.55,.30,.6]],
+  merchant:[['stall',.45,-.15,1.15],['H:tinker',-.75,.1],['chest',-1.5,-.15,.65]],
+  treasure:[['chest',.0,.05,1.25],['gem',1.15,.0,.75],['urn',-1.2,-.12,.8],['L:0',1.75,-.5]],
+  chest:[['chest',.35,.0,1.35],['TEAM',-.9,.12],['L:0',1.7,-.45]],
+  omen:[['orb',0,0,1.2],['TEAM',-1.1,.1]],
+  gate:[['GATE',.45,-.30,1.15],['TEAM',-.70,.20],['L:3',1.6,-.1],['L:1',-1.6,-.4]],
+  devour:[['M:devourer',.55,.05,1.55,1],['TEAM',-.85,.22,.95]],
+  armory:[['rack',.15,-.18,1.3],['chest',1.35,.12,.75],['anvil',-1.2,.08,.85]],
+  well:[['well',.1,.0,1.35],['urn',-1.1,.1,.65],['L:4',1.3,-.35]],
+  gambler:[['dice',.25,.12,1.1],['H:cutpurse',-.6,.0,1.05],['chest',1.25,-.12,.7]],
+  pilgrim:[['H:druid',-.25,.0,1.12,1],['pack',.75,.18,.85],['shrine',-1.35,-.30,.95],['L:4',1.55,-.4]],
+  drill:[['H:squire',-.95,.08],['H:berserker',.08,.0,1.08,1],['rack',1.18,-.28,.95]],
+  altar:[['altar',.0,.0,1.25],['L:3',-1.35,-.35],['L:0',1.4,-.35]],
+  bard:[['fire',.55,.18,.75],['H:archer',-.35,.0,1.05],['tent',1.22,-.40,.82]],
+  fey:[['bog:0',-.62,.0,.62],['bog:0',-.28,-.36,.52],['bog:0',.30,-.38,.55],['bog:0',.68,-.04,.64],['bog:0',.36,.26,.55],['bog:0',-.24,.30,.6],['wood:2',-1.55,-.45],['wood:0',1.55,-.45]],
+  hoard:[['M:dragon',.50,.18,1.45,1],['chest',-.85,.15,.95],['gem',-1.62,-.05,.6],['urn',1.65,.18,.6]],
+  library:[['books',.40,.05,1.2],['H:apprentice',-.65,.0,1.05],['urn',1.45,-.22,.7]],
+  smithy:[['anvil',.22,.15,1.05],['H:berserker',-.72,.0,1.08],['rack',1.18,-.28,.95]],
+  forge:[['anvil',.05,.12,1.3],['gem',1.15,.0,.8],['cauldron',-1.15,-.08,.95]],
+  mirror:[['mirror',.05,.0,1.4],['L:3',-1.3,-.3],['L:0',1.35,-.3]],
+  merchant2:[['stall',.95,-.30,1.0],['H:cutpurse',-.10,.05,1.05,1],['chest',-1.05,.12,.7]],
+  beastmaster:[['tent',1.15,-.38,1.0],['H:wolf',-1.15,.12,.95],['H:fox',-.45,.28,.8],['H:scout',.20,.0,1.05,1]],
+  surveyor:[['H:scout',-.35,.05,1.05],['pack',.75,.16,.9],['L:2',1.55,-.35],['L:0',-1.5,-.35]],
+  sealedgate:[['GATE',.0,-.25,1.25],['L:4',-1.45,-.1],['L:3',1.45,-.1]],
+  moonshrine:[['shrine',.0,.0,1.35],['L:4',-1.25,-.35],['L:2',1.3,-.3]],
+  tower:[['KEEP',.45,-.18,.80],['chest',-1.1,.15,.75]],
+  duel:[['TEAM',-.70,.05],['H:blackknight',.75,.0,1.45,1]],
+  sphinx:[['face',.05,.0,1.45],['L:0',-1.65,-.35],['L:4',1.65,-.35]],
 };
-const NIGHT={rest:1,oracle:1,omen:1,moonshrine:1,bard:1,gate:1,devour:1,hoard:1,forge:1};
+// lights of their own: [x, height, size, colour]
+const SCLIT={rest:[.05,.25,1.5,'255,140,60'],bard:[.55,.25,1.5,'255,140,60'],smithy:[.22,.55,1.0,'255,120,40'],forge:[.05,.65,1.2,'255,120,40'],altar:[0,.65,1.3,'170,90,255'],oracle:[.5,.8,1.2,'160,120,255'],moonshrine:[0,.75,1.2,'140,200,255'],sphinx:[.2,.6,.9,'255,170,60'],well:[.1,.4,1.0,'90,180,255'],mirror:[.05,.7,1.2,'90,130,255'],treasure:[0,.4,1.2,'255,200,90'],chest:[.35,.4,1.2,'255,200,90'],hoard:[-.85,.4,1.0,'255,200,90'],gate:[.45,.6,1.3,'180,80,255'],sealedgate:[0,.6,1.2,'150,90,255'],devour:[.45,.8,1.7,'190,70,255'],fey:[0,.35,1.2,'90,255,220']};
 // (upright the picture is nearly square and fills the top of the screen; sideways it stands tall on the left)
 function drawRoomArt(tries){if(!DOM||!R||!R.room)return;const cvs=$('roomArt');if(!cvs||!cvs.getContext||cvs.hidden)return;const o=R.room,key=o.t==='event'?o.id:o.t,S=SCENES[key];if(!S)return;
-  const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(Math.max(200,cvs.clientWidth)*dpr),h=Math.round(Math.max(120,cvs.clientHeight)*dpr);if(cvs.width!==w||cvs.height!==h){cvs.width=w;cvs.height=h}const g=cvs.getContext('2d');if(!g||!g.createLinearGradient)return;
-  const A=actD(R.act),bk=A.obs??R.act,Bk=backOf(bk),night=NIGHT[key],u=Math.min(h*.62,w*.34),base=h*(ROT?.63:.74),hz=base-u*.34;
-  // sky, a big low sun or moon, two ridges in the haze, the ground
-  const sky=g.createLinearGradient(0,0,0,hz);sky.addColorStop(0,night?'#0b0d20':shade(A.sky[0],-.1));sky.addColorStop(1,night?shade(A.sky[0],.14):A.sky[1]);g.fillStyle=sky;g.fillRect(0,0,w,h);
-  const mx=w*.72,my=hz-u*.62,gl=g.createRadialGradient(mx,my,0,mx,my,u*1.9),gc=night?'200,214,255':Bk.glow;gl.addColorStop(0,`rgba(${gc},${night?.5:.62})`);gl.addColorStop(.4,`rgba(${gc},.18)`);gl.addColorStop(1,`rgba(${gc},0)`);g.fillStyle=gl;g.fillRect(0,0,w,h);
-  if(night){g.fillStyle='#fff';for(let i=0;i<46;i++){const a=(i*97%101)/101*w,b=(i*53%103)/103*hz*.86;g.globalAlpha=.2+.6*((i*31%10)/10);g.beginPath();g.arc(a,b,dpr*(.5+(i%4)*.28),0,6.283);g.fill()}g.globalAlpha=.94;const md=g.createRadialGradient(mx-u*.05,my-u*.06,0,mx,my,u*.2);md.addColorStop(0,'#fffdf4');md.addColorStop(1,'#c8d4f4');g.fillStyle=md;g.beginPath();g.arc(mx,my,u*.19,0,6.283);g.fill();g.globalAlpha=1}
-  const ridge=(y,amp,col,k)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,h);for(let i=0;i<=40;i++){const x=i/40;g.lineTo(x*w,y-amp*(.5+.5*Math.sin(x*7.1+k)*Math.sin(x*3.3+k*2)+.22*Math.sin(x*17+k)))}g.lineTo(w,h);g.closePath();g.fill()};
-  ridge(hz-u*.06,u*.42,night?shade(Bk.a,-.28):mixHex(Bk.b,A.sky[1],.45),bk+1);ridge(hz+u*.02,u*.24,night?shade(Bk.a,-.5):mixHex(Bk.b,'#0c1018',.18),bk+4);
-  const gr=g.createLinearGradient(0,hz,0,h);gr.addColorStop(0,shade(A.ground[1],night?-.4:0));gr.addColorStop(1,shade(A.ground[2],night?-.75:-.55));g.fillStyle=gr;g.beginPath();g.moveTo(0,h);g.lineTo(0,hz+u*.05);g.quadraticCurveTo(w*.5,hz-u*.09,w,hz+u*.05);g.lineTo(w,h);g.closePath();g.fill();
-  // the pieces, standing on the ground, each on its own soft shadow
-  let missing=0;const put=(f,x,s,flip)=>{if(!f){missing++;return}const sh=g.createRadialGradient(0,0,0,0,0,1);sh.addColorStop(0,'rgba(0,0,0,.5)');sh.addColorStop(1,'rgba(0,0,0,0)');g.save();g.translate(x,base);g.scale(s*.36,s*.09);g.fillStyle=sh;g.fillRect(-1,-1,2,2);g.restore();g.save();g.translate(x,base);if(flip)g.scale(-1,1);g.imageSmoothingQuality='high';g.drawImage(f,-s/2,-s*.86,s,s);g.restore()};
-  const sw=Math.min(w*1.06,u*3.5),X=p=>w/2+(p-.5)*sw;for(const [sh,cell,px,sz,flip] of S){const s=u*sz*1.22;if(sh==='TEAM'){const tm=R.board.concat(R.bench.filter(Boolean)).sort((a,b)=>HEROES[b.k].c*b.star-HEROES[a.k].c*a.star).slice(0,2);tm.forEach((q,i)=>put(frame('h_'+q.k,160,0,s),X(px-.13*i),s*(HEROES[q.k].sz||1),flip))}
-    else if(sh[1]===':')put(frame((sh[0]==='H'?'h_':'m_')+sh.slice(2),160,0,s),X(px),s,flip);else put(frame(sh,sh==='keep'?320:192,cell,s),X(px),s,flip)}
-  // firelight
-  if(['rest','bard','smithy','altar','forge'].includes(key)){g.save();g.globalCompositeOperation='lighter';const x0=X(key==='rest'?.56:key==='bard'?.72:key==='smithy'||key==='forge'?.24:.5),f2=g.createRadialGradient(x0,base-u*.14,0,x0,base-u*.14,u*1.25);f2.addColorStop(0,'rgba(255,150,60,.55)');f2.addColorStop(.5,'rgba(255,110,40,.16)');f2.addColorStop(1,'rgba(255,100,30,0)');g.fillStyle=f2;g.fillRect(0,0,w,h);g.restore()}
+  const dpr=Math.min(3,window.devicePixelRatio||1),w=Math.round(Math.max(200,cvs.clientWidth)*dpr),h=Math.round(Math.max(120,cvs.clientHeight)*dpr);if(cvs.width!==w||cvs.height!==h){cvs.width=w;cvs.height=h}const g=cvs.getContext('2d');if(!g||!g.createLinearGradient)return;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.imageSmoothingQuality='high';
+  // u: a hex on this picture; the middle of the isle lies at (cx, base)
+  const b=landOf(R.act),u=Math.min(w*.262,h*(ROT?.40:.34)),cx=w*(ROT?.5:.46),base=h*(ROT?.555:.70),hz=base-u*(ROT?.72:.95),D=Math.max(w*1.3,hz/.30,(h-hz)/.66),q=u/PPT,sh=landSh(),sd=(R.seed||0)+R.wave*13;let missing=skyOn(g,w,h,D,(w-D)/2-D*.04,hz-D*.325,0,0)?0:1;
+  const K_={},cut=(s,k,z,op)=>{const id=s+k+z.toFixed(4);if(!K_[id])K_[id]=cutOut(s,k,z,1,op);if(!K_[id])missing++;return K_[id]},put=(c,x,y)=>{if(c)g.drawImage(c.c,Math.round(x-c.ax),Math.round(y-c.ay))},hz_=hexRGB(hazeOf());
+  // the isle: hexes of the land, from back to front, their cliffs lost in the haze
+  if(LANDOK()){const L=[];for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const x=ROT?i*.866:i+(j&1?.5:0),y=ROT?j+(i&1?.5:0):j*.866,e=(x/2.35)**2+(y/1.35)**2+((hh(i+5,j+7,sd)%100)/100-.5)*.35;if(e<1.12)L.push([x,y,i,j])}L.sort((a,b)=>a[1]-b[1]);for(const [x,y,i,j] of L)put(cut(sh,'g'+hh(i+9,j+3,sd)%6,q,{hz:hz_,haze:.55,from:.42}),cx+x*u,base+y*u*VY)}
+  const TM=R.board.concat(R.bench.filter(Boolean)).sort((a,b)=>HEROES[b.k].c*b.star-HEROES[a.k].c*a.star).slice(0,2),P=[];
+  for(const [k,x,d,z,f] of S){if(k==='TEAM')TM.forEach((t,i)=>P.push(['H:'+t.k,x-.55*i,d-.16*i,(z||1)*(HEROES[t.k].sz||1),f]));else P.push([k,x,d,z||1,f])}P.sort((a,b)=>a[2]-b[2]);
+  const soft=glow('0,0,0'),dark=(x,y,r)=>{if(soft){g.globalAlpha=.55;g.drawImage(soft,x-r*.85,y-r*.34,r*2,r*.72);g.globalAlpha=1}};
+  for(const [k,x,d,z,f] of P){const X=cx+x*u,Y=base+d*u*VY;if(k[1]===':'&&(k[0]==='H'||k[0]==='M')){const s=u*1.62*z,im=frame((k[0]==='H'?'h_':'m_')+k.slice(2),160,0,s);if(!im){missing++;continue}dark(X,Y,s*.24);g.save();g.translate(X,Y);if(f)g.scale(-1,1);g.drawImage(im,-s/2,-s*.86,s,s);g.restore();continue}
+    if(k==='KEEP'){dark(X,Y,u*z*.95);put(cut(sheet('keep_'+SET.skin)?'keep_'+SET.skin:'keep_blue','k',q*z,{}),X,Y);continue}
+    if(k==='GATE'){put(cut('works','gate_'+(ROT?'P':'L'),q*z,{}),X,Y);const e=u*z,gl=glow('150,70,255');if(gl){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.55;g.drawImage(gl,X-e*.62,Y-e*1.15,e*1.24,e*1.3);g.restore()}continue}
+    const m=/^(L|bog|wood|crypt|frost|ember|dunes|rift):(\d)$/.exec(k);if(m){const l='obs_'+(m[1]==='L'?b:m[1]);put(cut(l,'s'+m[2],q*z,{}),X,Y);put(cut(l,m[2],q*z,{}),X,Y);continue}
+    dark(X,Y,u*z*.5);put(cut('rooms',k,q*z,{}),X,Y)}
+  const lt=SCLIT[key],gl=lt&&glow(lt[3]);if(gl){g.save();g.globalCompositeOperation='lighter';const r=u*lt[2],X=cx+lt[0]*u,Y=base-lt[1]*u;g.globalAlpha=.30;g.drawImage(gl,X-r,Y-r,r*2,r*2);g.globalAlpha=.24;g.drawImage(gl,X-r*2,Y-r*1.7,r*4,r*3.6);g.restore()}
+  // mist at the foot of the isle
+  {const mc=OM()?hexRGB(mixHex(OM().sky[1],'#ffffff',.35)):MISTC[b];for(let i=0;i<3;i++){const pf=puff(mc,i);if(!pf)break;const z=w*(.55+.12*i);g.globalAlpha=.6;g.drawImage(pf,cx+(i-1)*w*.32-z/2,base+u*(1.05+.12*i)-z*.25,z,z*.5)}g.globalAlpha=1}
   // sprites still loading: paint again shortly (onSheet does it too, the moment one arrives)
   if(missing&&(tries||0)<16)setTimeout(()=>{if(R&&R.room===o&&!$('ovRoom').hidden)drawRoomArt((tries||0)+1)},260)}
 // ---------- potions ----------

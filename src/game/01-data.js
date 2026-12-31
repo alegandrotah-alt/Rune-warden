@@ -494,19 +494,7 @@ const ASC=['Monsters have 15% more health.','An extra elite monster every wave f
 // heroes you unlock with gems; the others are in the shop from the start
 const UNLOCK={duelist:60,frostmage:90,plague:90,warlord:140,necromancer:140};
 // keep skins unlocked by achievements
-const SKINS=[{id:'blue',n:'Azure Keep',sh:'keep'},{id:'red',n:'Crimson Keep',sh:'keep_red',ach:'act1'},{id:'green',n:'Verdant Keep',sh:'keep_green',ach:'act2'},{id:'yellow',n:'Golden Keep',sh:'keep_yellow',ach:'win'}];
-// decorations: obstacles on the field and props along the far edge, per act. [sheet, cell, scale]
-const OBS_SETS=[
-  [['props2',3,1.12],['props2',0,.9],['props2',1,.95],['props',2,.95],['props2',13,.95],['props2',7,1.1]],
-  [['props',0,1.25],['props',1,1.2],['props2',10,.85],['props2',7,1.15],['props',3,.75],['props2',8,.95]],
-  [['props2',12,1.05],['props2',13,.95],['props2',11,.85],['props',4,.85],['props2',14,.8],['props',2,.95]],
-];
-OBS_SETS.push([['props3',0,1.05],['props3',1,1.1],['props3',2,.95],['props3',3,1],['props3',4,.95],['props3',5,1.2]],
-  [['props3',6,1.3],['props3',7,1],['props3',8,1.05],['props3',9,1],['props3',10,1.05],['props3',11,1.05]],
-  [['props3',12,1.1],['props3',13,.95],['props3',14,1.3],['props3',15,1],['props3',16,1.05],['props3',17,.95]]);
-OBS_SETS.push([['props4',16,1.05],['props4',17,1.2],['props4',18,1],['props4',20,.9],['props4',21,1.15],['props4',22,1.2]]);
-const EDGE_SETS=[[['props2',4,.8],['props2',5,.55],['props2',6,.6],['props2',0,.7],['props2',1,.75],['props2',7,.9]],[['props2',9,.6],['props2',10,.7],['props',5,.7],['props2',8,.7],['props2',7,.9]],[['props2',11,.7],['props2',12,.8],['props2',13,.8],['props2',14,.65]]];
-EDGE_SETS.push([['props3',21,.7],['props3',22,.7],['props3',23,.7],['props3',5,.9],['props3',2,.7]],[['props3',6,.95],['props3',8,.85],['props3',10,.8],['props3',7,.7]],[['props3',18,.9],['props3',19,.8],['props3',20,.6],['props3',13,.7],['props3',14,.95]],[['props4',17,.9],['props4',19,.9],['props4',16,.7],['props4',23,.7],['props4',22,.85],['props4',18,.8]]);
+const SKINS=[{id:'blue',n:'Azure Keep'},{id:'red',n:'Crimson Keep',ach:'act1'},{id:'green',n:'Verdant Keep',ach:'act2'},{id:'yellow',n:'Golden Keep',ach:'win'}];
 // ---------- keep guardians: they man the keep, unlock through deeds, and level up with gems ----------
 // cd = seconds between actions at level 1; p(l) = power multiplier per level
 const GUARDS={

@@ -7,3 +7,4 @@ www/index.html
 dist/
 check-output/
 sim-results.json
+__pycache__/
