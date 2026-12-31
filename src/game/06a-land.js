@@ -108,9 +108,15 @@ function drawGround(){if(!LANDOK()){plainGround();return}
   const rest=now-BGT>150;if(!ISL||rest&&Math.abs(ISL.K/(VIEW.s*DPR)-1)>.002){if(buildIsland())BGOK=0}
   if(!SKYB||!SKYB.ok&&SKYNEW){SKYNEW=0;buildSky();BGOK=0}
   if(ISL){if(LWAIT){LFADE=RM?0:now;LWAIT=0}}else if(!LWAIT)LWAIT=now;
-  if(!rest||!ISL){if(SKYB)ctx.drawImage(SKYB.c,0,0,W,H);const w=!ISL&&now-LWAIT<1200;if(ISL)layIsland(ctx);else if(!w)plainIsland(ctx);veil(ctx);return w?false:undefined}
-  if(!BGOK){if(!BGC||BGC.width!==cv.width||BGC.height!==cv.height)BGC=mk(cv.width,cv.height);const g=BGC.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(SKYB)g.drawImage(SKYB.c,0,0,W,H);layIsland(g);veil(g);BGOK=1;BGN++}
-  ctx.drawImage(BGC,0,0,W,H)}
+  if(!rest||!ISL){if(SKYB)ctx.drawImage(SKYB.c,0,0,W,H);const w=!ISL&&now-LWAIT<1200;if(ISL)layIsland(ctx);else if(!w)plainIsland(ctx);veil(ctx);if(ISL&&!LQ())softly(ctx);return w?false:undefined}
+  if(!BGOK){if(!BGC||BGC.width!==cv.width||BGC.height!==cv.height)BGC=mk(cv.width,cv.height);const g=BGC.getContext('2d',{alpha:false});g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';if(SKYB)g.drawImage(SKYB.c,0,0,W,H);layIsland(g);veil(g);BGOK=1;BGN++}
+  if(LQ()){ctx.drawImage(BGC,0,0,W,H);return}
+  // clouds pass and mist drifts so slowly that eleven times a second is enough: in between even they are part of the still picture
+  if(!BGS||BGS.width!==cv.width||BGS.height!==cv.height||BGSN!==BGN||!RM&&now-BGST>90){BGST=now;BGSN=BGN;if(!BGS||BGS.width!==cv.width||BGS.height!==cv.height)BGS=mk(cv.width,cv.height);const g=BGS.getContext('2d',{alpha:false});g.setTransform(1,0,0,1,0,0);g.drawImage(BGC,0,0);g.setTransform(DPR,0,0,DPR,0,0);softly(g)}
+  ctx.drawImage(BGS,0,0,W,H)}
+let BGS=null,BGST=0,BGSN=0,SOFTB=null;const CQ=3;
+// everything that is only soft light and shade, gathered in a picture a third of a point fine and stretched over the board
+function softly(t){const w=Math.ceil(W/CQ),h=Math.ceil(H/CQ);if(!SOFTB||SOFTB.width!==w||SOFTB.height!==h)SOFTB=mk(w,h);const g=SOFTB&&SOFTB.getContext('2d');if(!g||!g.setTransform)return;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.setTransform(1/CQ,0,0,1/CQ,0,0);cloudShade(g);drawMist(g);t.drawImage(SOFTB,0,0,w*CQ,h*CQ)}
 function veil(g){const A=actD(R.act);g.fillStyle=A.fog;g.globalAlpha=.6;g.fillRect(0,0,W,H);g.globalAlpha=1;if(VIG&&(VIG.W!==W||VIG.H!==H))VIG=null;const n=!VIG;drawVignette(g);if(n&&VIG){VIG.W=W;VIG.H=H}}
 // a tile that is not part of the island yet, or no longer: dy is how far below its place it hangs (in field units). Whatever stands in front hides it
 let LONE=null;function loneTile(c,r,dy,rot,sc){const sh=landSh();if(!LANDOK()||!ISL||!ISL.P)return false;const s=hazed(sh,tileKey(c,r,hh(c+3,r+5,R.seed||0)))||hazed(sh,'g0');if(!s)return false;const K=ISL.K,U=T*K,x0=(ROT?hy(r):hx(c,r))*K,y0=(ROT?hx(c,r):hy(r))*K*VY,w=Math.ceil(s.c.width*1.35),h=Math.ceil(s.c.height*1.2),cx=w/2,cy=s.ay*1.2;
@@ -119,14 +125,11 @@ let LONE=null;function loneTile(c,r,dy,rot,sc){const sh=landSh();if(!LANDOK()||!
   const z=VIEW.s/K,[X,Y]=scr(hx(c,r),hy(r));ctx.drawImage(LONE,0,0,w,h,X-cx*z,Y+ss(dy)-cy*z,w*z,h*z);return true}
 // ---- what moves: mist at the island's foot, the shadows of clouds, water ----
 const PUFF={};function puff(rgb,i){const id=rgb+i;if(PUFF[id])return PUFF[id];const c=mk(256,128),g=c&&c.getContext('2d');if(!g||!g.createRadialGradient)return null;for(let k=0;k<34;k++){const h=hh(k,i*7+3,91),a=(h%1000)/1000,u=((h>>>10)%100)/100,r=16+30*u*(1-Math.abs(a*2-1)*.6),x=30+196*a,y=74-22*Math.sin(a*3.14)*(.4+u)+8*((h>>>17)%10)/10,q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${rgb},.16)`);q.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)}return PUFF[id]=c}
-// (gathered in a small picture first: eight wide veils laid straight onto the screen took a quarter of a frame's time)
 const LT=()=>RM?0:TIME;// whoever asks their phone for less movement gets water and mist that stand still
-let MISTB=null;const MQ=3;function drawMist(){if(LQ()||!ISL)return;const o=OM(),b=landOf(R.act),rgb=o?hexRGB(mixHex(o.sky[1],'#ffffff',.35)):{crypt:'150,186,220',wood:'196,214,196',ember:'150,74,44',bog:'132,176,150',frost:'196,216,240',dunes:'226,190,164',rift:'140,104,216'}[b],z=VIEW.s*DPR/ISL.K,lo=((ROT?VIEW.py:VIEW.oy)*DPR+ISL.lo*z)/DPR,S=ss(T),L=[],end=H-(ROT?(UI.shopH||0)*.6:0);let t=1e9,u=-1e9;
-  for(let i=0;i<8;i++){const h=hh(i,77,3),w=W*(ROT?.75:.42)*(.8+((h>>>4)%20)/30),sp=(4+h%7)*(i%2?1:-1)*.8,D=W+w*2,x=(((h%997)/997*D+LT()*sp)%D+D)%D-w,y=lo+S*(.9+((h>>>9)%100)/100*2.6);if(y-w*.25>end||x+w/2<0||x-w/2>W)continue;L.push([x,y,w,i]);t=Math.min(t,y-w*.25);u=Math.max(u,y+w*.25)}
-  t=Math.max(0,Math.floor(t));const h=Math.ceil((Math.min(u,end)-t)/MQ),cw=Math.ceil(W/MQ);if(!L.length||h<2)return;if(!MISTB||MISTB.width!==cw||MISTB.height<h)MISTB=mk(cw,Math.max(h,Math.ceil(H/MQ/2)));const g=MISTB&&MISTB.getContext('2d');if(!g||!g.setTransform)return;
-  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,cw,h);g.setTransform(1/MQ,0,0,1/MQ,0,-t/MQ);for(const [x,y,w,i] of L){const p=puff(rgb,i%3);if(!p)return;g.globalAlpha=.55+.2*Math.sin(TIME*.2+i);g.drawImage(p,x-w/2,y-w*.25,w,w*.5)}ctx.drawImage(MISTB,0,0,cw,h,0,t,cw*MQ,h*MQ)}
-let CSH=null;function cloudShade(){if(LQ()||RM||!ISL)return;if(!CSH){CSH=mk(128,128);const g=CSH&&CSH.getContext('2d');if(!g||!g.createRadialGradient)return;for(let i=0;i<9;i++){const a=i*.7,x=64+Math.cos(a)*24*(.4+(i%3)*.3),y=64+Math.sin(a)*20,r=26+(i%4)*6,q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(6,10,26,.22)');q.addColorStop(1,'rgba(6,10,26,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}}
-  const S=ss(T);ctx.save();for(let i=0;i<2;i++){const w=S*(i?5:6.5),L=(ROT?W:W-(UI.shopW||0))+w*2,x=((TIME*S*.10+i*L*.53)%L)-w,y=H*(i?.62:.36)+Math.sin(TIME*.05+i*2)*S;ctx.drawImage(CSH,x-w/2,y-w*.32,w,w*.64)}ctx.restore()}
+function drawMist(g){const o=OM(),b=landOf(R.act),rgb=o?hexRGB(mixHex(o.sky[1],'#ffffff',.35)):{crypt:'150,186,220',wood:'196,214,196',ember:'150,74,44',bog:'132,176,150',frost:'196,216,240',dunes:'226,190,164',rift:'140,104,216'}[b],z=VIEW.s/ISL.K,lo=(ROT?VIEW.py:VIEW.oy)+ISL.lo*z,S=ss(T),end=H-(ROT?(UI.shopH||0)*.6:0);
+  for(let i=0;i<8;i++){const h=hh(i,77,3),w=W*(ROT?.75:.42)*(.8+((h>>>4)%20)/30),sp=(4+h%7)*(i%2?1:-1)*.8,D=W+w*2,x=(((h%997)/997*D+LT()*sp)%D+D)%D-w,y=lo+S*(.9+((h>>>9)%100)/100*2.6);if(y-w*.25>end||x+w/2<0||x-w/2>W)continue;const p=puff(rgb,i%3);if(!p)break;g.globalAlpha=.55+.2*Math.sin(LT()*.2+i);g.drawImage(p,x-w/2,y-w*.25,w,w*.5)}}
+let CSH=null;function cloudShade(g){if(RM)return;if(!CSH){CSH=mk(128,128);const g=CSH&&CSH.getContext('2d');if(!g||!g.createRadialGradient)return;for(let i=0;i<9;i++){const a=i*.7,x=64+Math.cos(a)*24*(.4+(i%3)*.3),y=64+Math.sin(a)*20,r=26+(i%4)*6,q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(6,10,26,.22)');q.addColorStop(1,'rgba(6,10,26,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}}
+  const S=ss(T);g.globalAlpha=1;for(let i=0;i<2;i++){const w=S*(i?5:6.5),L=(ROT?W:W-(UI.shopW||0))+w*2,x=((TIME*S*.10+i*L*.53)%L)-w,y=H*(i?.62:.36)+Math.sin(TIME*.05+i*2)*S;g.drawImage(CSH,x-w/2,y-w*.32,w,w*.64)}}
 function liveWater(){const F=R.field;if(!F.ter||LQ()||!ISL)return;const L=[];for(let i=0;i<F.ter.length;i++)if(F.ter[i]===4&&(!F.land||F.land[i]))L.push([i%COLS,(i/COLS)|0]);if(!L.length)return;const S=ss(T),dy=S*.062,s=waterTop();if(!s)return;ctx.save();ctx.beginPath();
   for(const [c,r] of L){const x=hx(c,r),y=hy(r);for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180,p=scr(x+Math.cos(a)*HR*.97,y+Math.sin(a)*HR*.97);i?ctx.lineTo(p[0],p[1]+dy):ctx.moveTo(p[0],p[1]+dy)}ctx.closePath()}ctx.clip();
   ctx.globalAlpha=.40;const z=ZRT()/DPR,mx=Math.sin(LT()*.7)*S*.07,my=Math.cos(LT()*.53)*S*.045;for(const [c,r] of L){const [x,y]=scr(hx(c,r),hy(r));ctx.drawImage(s.c,x-s.ax*z+mx,y-s.ay*z+my,s.c.width*z,s.c.height*z)}
@@ -137,6 +140,14 @@ let STREAK=null;function fallAt(xa,ya,xb,yb,la,lb,S){if(!STREAK){STREAK=mk(64,12
   const t=(LT()*S*1.7)%(S*1.2);for(let k=-1;k<2;k++){ctx.globalAlpha=k<0?.62:k<1?.5:.2;ctx.drawImage(STREAK,0,k*S*1.2+t-1,w,S*1.2)}ctx.restore();
   // spray where it goes over the edge
   const pf=puff('226,244,255',1);if(pf){ctx.save();ctx.globalAlpha=.45;ctx.transform(1,(yb-ya)/w,0,1,xa,ya);ctx.drawImage(pf,-w*.10,-S*.09,w*1.2,S*.22);ctx.restore()}}
+// ---- whoever stands on the land throws a shadow, away from the sun the land was rendered under ----
+// A figure leaves what it was drawn with in CASTF; its shadow is that picture of a moment ago, dark, soft and laid on its side. Beside the rim it is
+// short, so that none lies on the open sky.
+const CASTF=new WeakMap(),SILH=new WeakMap(),CASTK=[.80,.29];
+function silh(f){let c=SILH.get(f);if(c)return c;c=mk(44,44);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(f,0,0,44,44);g.globalCompositeOperation='source-in';g.fillStyle='#04060e';g.fillRect(0,0,44,44);SILH.set(f,c);return c}
+const casts=()=>!LQ()&&!!ISL&&LANDOK();
+function castShadow(o,x,y,fx,fy){const q=CASTF.get(o);if(!q||!q.f||o.ko)return;const C=cellOf(fx,fy),c=C?C[0]:0,r=C?C[1]:0,far=!!C&&(ROT?[[c,r+1],[c-1,r+1]]:[[c+1,r],[c+1,r-1]]).every(([a,b])=>landish(a,b)),kx=CASTK[0]*(far?1:.34),ky=CASTK[1]*(far?1:.5),fl=q.fly||0;
+  ctx.save();ctx.globalAlpha=.40;ctx.imageSmoothingQuality='low';ctx.transform(1,0,-kx,ky,x+kx*fl,y-ky*fl);ctx.scale(q.sx,q.sy);ctx.drawImage(silh(q.f),q.x0,q.y0,q.s,q.s);ctx.restore()}
 // the light that lives between the two horns of the monsters' gate
 function gateLight(on){const G=gateSpot(),[x,y0]=scr(G[0],G[1]),S=ss(T)*GATEK,y=y0-S*.52,rx=S*(ROT?.60:.30),ry=S*.66;ctx.save();ctx.translate(x,y);if(!ROT)ctx.rotate(.10);ctx.globalAlpha=on?1:.35;
   const q=ctx.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(14,2,30,.95)');q.addColorStop(.55,'rgba(74,18,130,.80)');q.addColorStop(.86,'rgba(190,80,255,.42)');q.addColorStop(1,'rgba(190,80,255,0)');ctx.save();ctx.scale(rx,ry);ctx.fillStyle=q;ctx.beginPath();ctx.arc(0,0,1,0,6.283);ctx.fill();ctx.restore();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';

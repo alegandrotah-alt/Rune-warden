@@ -111,6 +111,8 @@ const UI={shopH:150,topH:80,shopW:0,topB:80,menu:0};
 const SPR={img:{},st:{},cache:{},t:-1e9};
 function sheet(name){const s=SPR.st[name];if(s===1)return SPR.img[name];if(s!==undefined)return null;if(typeof Image==='undefined'||!document.createElement){SPR.st[name]=-1;return null}
   SPR.st[name]=0;SPR.t=performance.now();const im=new Image();im.onload=()=>{SPR.st[name]=1;SPR.t=performance.now();if(typeof onSheet==='function')onSheet(name)};im.onerror=()=>{SPR.st[name]=-1};im.src='gfx/'+name+(LANDF[name]||name.startsWith('sky_')?'.webp':'.png');SPR.img[name]=im;return null}
+// heroes too big for their cell (an axe, a hood, a tail runs off its edge): that edge fades instead of being cut with a ruler. l, r, t: which one
+const HCUT={h_archmage:'t',h_berserker:'rt',h_bull:'lr',h_destrier:'l',h_druid:'rt',h_duelist:'lrt',h_husky:'lr',h_orcraider:'rt',h_rotking:'rt',h_storm:'rt',h_thorn:'t',h_tiefling:'rt',h_warlord:'rt',h_wyrm:'lt'};
 // a frame, downscaled once to the size it is drawn at (cached per 8px bucket)
 // how many cells a character sheet has (0 until it loads)
 function cells(name){const im=sheet(name);return im&&im.naturalHeight?Math.round(im.naturalWidth/im.naturalHeight):0}
@@ -118,7 +120,7 @@ function cells(name){const im=sheet(name);return im&&im.naturalHeight?Math.round
 function frame(name,cell,i,want){const im=sheet(name);if(!im)return null;if(im.naturalHeight&&name[1]==='_')cell=im.naturalHeight;const b=Math.max(16,Math.min(cell,Math.ceil(want/8)*8)),key=name+'|'+i+'|'+b;let c=SPR.cache[key];if(c)return c;
   c=mk(b,b);if(!c)return null;const g=c.getContext('2d');if(!g||!g.drawImage)return null;g.imageSmoothingQuality='high';
   let src=im,sx0=i*cell,sw=cell;while(sw/2>=b*1.3){const h=Math.round(sw/2),t=mk(h,h),tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(src,sx0,0,sw,sw,0,0,h,h);src=t;sx0=0;sw=h}
-  g.drawImage(src,sx0,0,sw,sw,0,0,b,b);if(Object.keys(SPR.cache).length>900)SPR.cache={};return SPR.cache[key]=c}
+  g.drawImage(src,sx0,0,sw,sw,0,0,b,b);{const e=HCUT[name];if(e&&g.createLinearGradient){const k=b*.06;g.globalCompositeOperation='destination-out';for(const [q,x0,y0,x1,y1,X,Y,w_,h_] of [['l',0,0,k,0,0,0,k,b],['r',b,0,b-k,0,b-k,0,k,b],['t',0,0,0,k,0,0,b,k]])if(e.includes(q)){const m=g.createLinearGradient(x0,y0,x1,y1);m.addColorStop(0,'#000');m.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=m;g.fillRect(X,Y,w_,h_)}g.globalCompositeOperation='source-over'}}if(Object.keys(SPR.cache).length>900)SPR.cache={};return SPR.cache[key]=c}
 // ---------- Kenney CC0 particle textures, tinted on demand ----------
 /*@@ASSETS@@*/
 const AT={};let ATOK=0;
