@@ -60,7 +60,7 @@ function openPanel(el,p){el.classList.add('sheet');if(p.col)litEl(el,p.col);else
   if(p.name){const c=p.name[0]==='h'?portrait(p.name.slice(2),120):pic(p.name,120);if(c)el.querySelector('.ph').prepend(c)}
   // one panel at a time
   for(const id of ['info','traitP'])if(id!==el.id&&$(id)!==el)$(id).hidden=true;
-  el.querySelector('.x').addEventListener('click',()=>{if(p.close)p.close();el.hidden=true});el.hidden=false;return el}
+  el.querySelector('.x').addEventListener('click',()=>{if(p.close)p.close();el.hidden=true});el.hidden=false;hintAway();return el}
 // a number in the bar that changes gives a little jump
 function bumpT(id,txt,v){const e=$(id);if(!e||e.textContent===String(txt))return;const o=e._v;e.textContent=txt;e._v=v;if(o!==undefined&&o!==v){const el=e.closest&&e.closest('.st')||e;el.classList.remove('up1','dn1');void el.offsetWidth;el.classList.add(v>o?'up1':'dn1')}}
 // Expand: raise land at the island's edge between fights

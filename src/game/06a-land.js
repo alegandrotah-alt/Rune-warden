@@ -207,6 +207,8 @@ function mapArt(box,N,E,vert,u){const b=landOf(R.act),L=ISLL(b),is=LANDF.isles&&
   for(const n of N.slice().sort((p,r)=>p.y-r.y)){const f=far(n.y),z=u*f*(n.boss?1.72:n.can?1.12:1),dim=n.past?.62:n.can||n.here||n.nx||n.boss||n.gr?0:.10,y=n.y+(n.boss?22:9)*k0,W_=60*z/.27;
     if(n.can||n.nx||n.here)shine(n.x,y+2,W_*.95,W_*.62,n.here?'255,226,150':'200,232,255',n.nx?.95:n.here?.4:.7);if(n.boss||n.gr)shine(n.x,y-8,W_*.9,W_*.75,'255,80,60',.75);
     put(cut('isles',L+n.h%3,z,n.boss?{haze:.7,from:.3,fade:[.62,1]}:{haze:.75,from:.28,dim,fade:[.42,.86]}),n.x,y);
+    // a ring of light on the ground of every isle you can go to, a white one where you have already said you will
+    if(n.can||n.nx){g.save();g.strokeStyle=n.nx?'#ffffff':hsk(84,.95);g.lineWidth=(n.nx?3:2)*k0;g.shadowColor=hsk(74);g.shadowBlur=(n.nx?12:9)*q;g.beginPath();g.ellipse(n.x,y+1.5*k0,W_*.43,W_*.43*VY,0,0,6.283);g.stroke();g.shadowBlur=0;g.globalAlpha=n.nx?.24:.12;g.fillStyle=hsk(80);g.fill();g.restore()}
     if(n.boss){// what stands about on this land also stands at the boss's door
       const ob='obs_'+b;if(LANDF[ob]&&sheet(ob)){const p=[[-.42,-.10],[.43,-.07]];p.forEach(([dx,dy],i)=>put(cut(ob,String((n.h+i*2)%6),z*.62,{hz}),n.x+dx*W_,y+dy*W_))}}
     const pf=puff(mc,n.h%3);if(pf&&!n.boss){g.globalAlpha=n.past?.35:.55;g.drawImage(pf,n.x-W_*.72,y+W_*.20,W_*1.44,W_*.52);g.globalAlpha=1}else if(pf){g.globalAlpha=.6;g.drawImage(pf,n.x-W_*.75,y+W_*.42,W_*1.5,W_*.55);g.globalAlpha=1}
@@ -218,4 +220,4 @@ function mapArt(box,N,E,vert,u){const b=landOf(R.act),L=ISLL(b),is=LANDF.isles&&
   {const y0=box.clientHeight-8,y1=box.clientHeight+16,v=g.createLinearGradient(0,y0,0,y1);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.9)');g.globalCompositeOperation='destination-out';g.fillStyle=v;g.fillRect(-M,y0,w,M+10);g.globalCompositeOperation='source-over'}
   box.prepend(c);
   // what stands where, for the names that look for a free place
-  const k=k0,B=N.map(n=>n.boss?[[n.x-58*k,n.y-60*k,n.x+58*k,n.y+36*k]]:n.past||n.here&&!n.at?[[n.x-11,n.y-6,n.x+11,n.y+16]]:n.at?[[n.x-16*k,n.y-46*k,n.x+16*k,n.y+10*k],[n.x+5,n.y+3,n.x+26,n.y+25]]:[[n.x-20*k,n.y-32*k,n.x+20*k,n.y+10*k],[n.x+5,n.y+3,n.x+26,n.y+25]]);B.k=k;return B}
+  const k=k0,B=N.map(n=>n.boss?[[n.x-58*k,n.y-60*k,n.x+58*k,n.y+36*k]]:n.past||n.here&&!n.at?[[n.x-11,n.y-6,n.x+11,n.y+16]]:n.at?[[n.x-16*k,n.y-46*k,n.x+16*k,n.y+10*k],[n.x+5,n.y+3,n.x+26,n.y+25]]:[[n.x-20*k,n.y-32*k,n.x+20*k,n.y+10*k],n.can||n.nx?[n.x+5,n.y+2,n.x+31,n.y+32]:[n.x+4,n.y+2,n.x+26,n.y+26]]);B.k=k;return B}

@@ -41,9 +41,12 @@ function tip(id){if(!DOM||!TIPS[id]||TIPS[id].in||tipSeen(id)||TIPQ.includes(id)
 // a hint in the head of a screen: it stays as long as that screen does, and the next one of its kind has none
 function hintIn(slot,id,key){const e=$(slot);if(!e)return;const k=id+'|'+(key==null?R.wave:key);if(e.dataset.k===k&&!e.hidden)return;const show=TIPS[id]&&!tipSeen(id)&&!TUT&&!noTips();e.dataset.k=k;e.hidden=!show;if(show){e.textContent=TIPS[id].d;tipMark(id)}}
 // a hint on the field: between fights, when nothing else asks for attention
-function hintTick(){if(!DOM||!R)return;const box=$('hint');if(R.phase!=='plan'||TUT){if(HINTON)hintOff();return}if(HINTON||!TIPQ.length||noTips())return;
-  if(STG||DRAG||UI.expand||CUTON()||!$('info').hidden||!$('traitP').hidden||!$('toast').hidden||performance.now()-STGT<700)return;if(HINTC.w!==R.wave)HINTC={w:R.wave,n:0};if(HINTC.n>=2)return;
-  const id=TIPQ.shift();if(tipSeen(id))return;const T_=TIPS[id];HINTON=id;HINTC.n++;HINTT=performance.now();$('hintI').innerHTML=icon(T_.icn);$('hintT').textContent=T_.t;$('hintD').textContent=T_.d;box.hidden=false;sfx('pick',.3)}
+function hintTick(){if(!DOM||!R)return;const box=$('hint');if(R.phase!=='plan'||TUT){if(HINTON)hintOff();return}if(HINTON){hintAway();return}if(!TIPQ.length||noTips())return;
+  if(STG||DRAG||UI.expand||CUTON()||reading()||!$('toast').hidden||performance.now()-STGT<700)return;if(HINTC.w!==R.wave)HINTC={w:R.wave,n:0};if(HINTC.n>=2)return;
+  // (one that waited so long that it speaks of something no longer there goes back; tipWatch asks for it again when it is)
+  const id=TIPQ.shift();if(tipSeen(id)||id==='omen'&&!R.omen||id==='lord'&&!R.lord||id==='guards'&&!(R.guards&&R.guards.length)||id==='potion'&&!R.potions.length)return;const T_=TIPS[id];HINTON=id;HINTC.n++;HINTT=performance.now();$('hintI').innerHTML=icon(T_.icn);$('hintT').textContent=T_.t;$('hintD').textContent=T_.d;box.hidden=false;sfx('pick',.3)}
+// it makes room for whatever the player opens, and comes back afterwards
+function hintAway(){if(HINTON)$('hint').hidden=reading()}
 // closed by its button, the back button or the start of a fight; a hint that was barely up comes back another time
 function hintOff(){if(!DOM||!HINTON)return;const id=HINTON;HINTON=null;$('hint').hidden=true;if(performance.now()-HINTT>1500||R.phase==='plan')tipMark(id);else TIPQ.unshift(id)}
 function bindTips(){if(!DOM)return;$('hintOk').addEventListener('click',hintOff)}

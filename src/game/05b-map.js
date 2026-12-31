@@ -71,9 +71,9 @@ function showMap(){if(!DOM||!R.map||!R.map.nodes)return;MAPAT=null;$('ovMap').cl
       on=(r,o)=>{if(LND)return LND[HX.indexOf(o)].reduce((n,q)=>n+over(r,q),0);const e=o.b.querySelector('.hx');if(!e)return over(r,o.r);const W=e.offsetWidth/2+1,H=e.offsetHeight/2+1;let n=0;for(let i=0;i<9;i++)for(let j=0;j<3;j++){const x=Math.abs(r[0]+2+(r[2]-r[0]-4)*i/8-o.x),y=Math.abs(r[1]+2+j*5-o.y);if(x<W&&y<H*(1-x/W/2))n++}return n/27*(r[2]-r[0])*14};
     for(const h of HX){const t=h.b.querySelector('small');if(!t)continue;const w=t.offsetWidth,q=h.q,B_=h.b.classList.contains('boss'),S={up:[h.x-w/2,h.y-q*(B_?1:1.15)-15],dn:[h.x-w/2,h.y+q*(B_?.85:1.15)+1],rt:[h.x+q+4,h.y-7],lf:[h.x-q-4-w,h.y-7]};let best=null;
       // on the isles a name lies at the foot of its rock, or beside it
-      if(LND&&!B_){const k=LND.k;S.dn[1]=h.y+27*k+2;S.up[1]=h.y-50*k;S.rt=[h.x+33*k,h.y+3];S.lf=[h.x-31*k-w,h.y+3]}
+      if(LND&&!B_){const k=LND.k;S.dn[1]=h.y+Math.max(27*k+2,33);S.up[1]=h.y-50*k;S.rt=[h.x+Math.max(33*k,36),h.y+8];S.lf=[h.x-31*k-w,h.y+3]}
       for(const k of B_?['dn','rt','lf','up']:LND?['dn','rt','lf','up']:vert?['up','dn','rt','lf']:['dn','up','rt','lf']){const mv=k==='up'||k==='dn'?clamp(S[k][0],-6,GW+6-w)-S[k][0]:0,r=[S[k][0]+mv,S[k][1],S[k][0]+mv+w,S[k][1]+14];let c=(r[0]<-8||r[2]>GW+8?w*50:0)+(r[1]<-4||r[3]>GH+8?w*30:0);for(const o of HX)if(o!==h)c+=on(r,o);for(const o of put)c+=over(r,o)*2;if(!best||c<best.c-8)best={c,k,r,mv}}
-      h.b.dataset.s=best.k;if(best.mv)t.style.marginLeft=best.mv+'px';if(LND&&!B_){t.style.left=S[best.k][0]+w/2-h.x+h.b.offsetWidth/2+'px';t.style.top=S[best.k][1]-h.y+h.b.offsetHeight/2+'px'}if(best.c>w*1.2&&!B_&&!h.b.classList.contains('gr'))t.hidden=true;else put.push(best.r)}}
+      h.b.dataset.s=best.k;if(best.mv)t.style.marginLeft=best.mv+'px';if(LND&&!B_){t.style.left=S[best.k][0]+w/2-h.x+h.b.offsetWidth/2+'px';t.style.top=S[best.k][1]-h.y+h.b.offsetHeight/2+'px'}if(best.c>w*(LND?.7:1.2)&&!B_&&!h.b.classList.contains('gr'))t.hidden=true;else put.push(best.r)}}
   // the sky is painted now, since an omen hangs behind the boss, wherever that is
   {const a=box.getBoundingClientRect(),b=$('ovMap').getBoundingClientRect();MAPAT={x:a.left-b.left+X(FN-1,2)*GW/100,y:a.top-b.top+Y(FN-1,2)*GH/100};if($('scrim').classList.contains('air'))scrimSky()}
   if(!$('toast').hidden)toastSpot()}

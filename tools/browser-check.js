@@ -35,7 +35,7 @@ function serve() {
   await page.click('#playB'); await page.waitForTimeout(800);
   const tut = await page.evaluate(() => !document.getElementById('coach').hidden);
   // first tap shows the hero (with a Buy button), the second tap buys it
-  await page.click('#cards .hc:not(.empty)'); await page.waitForTimeout(150); const shopInfo = await page.evaluate(() => !document.getElementById('info').hidden && !!document.querySelector('#info .buy button')); await page.click('#cards .hc.sel');
+  await page.click('#cards .hc:not(.empty)'); await page.waitForTimeout(150); const shopInfo = await page.evaluate(() => !document.getElementById('info').hidden && !!document.querySelector('#info .buy button')), guideAway = await page.evaluate(() => document.getElementById('coach').hidden); await page.click('#cards .hc.sel');
   const drag = await page.evaluate(() => { const R = window.__RW.R, h = R.bench.find(Boolean); return h ? true : false; });
   const placed = await page.evaluate(() => { const G = window.__RW, R = G.R; for (const h of R.bench.filter(Boolean)) { for (let c = 3; c < 12; c++) { if (G.placeHero(h, c, 2)) break; } } G.uiRefresh(); return R.board.length; });
   await page.screenshot({ path: path.join(OUT, '2-plan.png') });
@@ -91,7 +91,7 @@ function serve() {
       return off.length || over || need.length ? { off, over, need } : null; });
     if (r) bar.push(`${w}x${h} ${JSON.stringify(r)}`);
   }
-  const nextW = await sp.evaluate(() => { const G = window.__RW, el = document.getElementById('info'), rows = () => el.hidden ? 0 : el.querySelectorAll('.nx>div').length; el.hidden = true; document.getElementById('waveP').click(); const n = rows(); document.getElementById('coach').hidden = true; G.backPress(); return n > 0 && el.hidden; });
+  const nextW = await sp.evaluate(() => { const G = window.__RW, el = document.getElementById('info'), rows = () => el.hidden ? 0 : el.querySelectorAll('.wvl>div').length; el.hidden = true; document.getElementById('waveP').click(); const n = rows(); document.getElementById('coach').hidden = true; G.backPress(); return n > 0 && el.hidden; });
   await small.close();
   // 6. a phone held upright: portrait layout, a fight, then turned sideways and back mid-wave
   const port = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const pp = await port.newPage(); pp.on('pageerror', (e) => errors.push('portrait: ' + e.message));
@@ -163,11 +163,18 @@ function serve() {
     const bad = await op.evaluate(async () => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); R.room = null; const out = []; for (let s = 0; s < 4; s++) { R.phase = 'plan'; R.act = s % 3; R.wave = 1 + R.act * 10; G.genMap(); const M = R.map; M.pos = null; M.next = null;
       for (let f = 0; f < 9; f++) { R.wave = 1 + R.act * 10 + f; const o = G.mapOptions(); if (!o.length) break; G.showMap(); if (!s && !f) await new Promise((r) => setTimeout(r, 700)); for (const e of document.querySelectorAll('.mn.can')) { const r = e.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); if (!t || !e.contains(t)) out.push(e.getAttribute('aria-label') + ' on floor ' + (f + 1));
           const n = e.querySelector('small'); if (n && !n.hidden) { const a = n.getBoundingClientRect(); for (const x of document.querySelectorAll('#mapGrid .mn .hx')) { if (e.contains(x)) continue; const q = x.getBoundingClientRect(), W = q.width / 2, H = q.height / 2; let on = 0; for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { const X = Math.abs(a.left + 2 + (a.width - 4) * i / 8 - q.left - W), Y = Math.abs(a.top + 2 + (a.height - 4) * j / 2 - q.top - H); if (X < W && Y < H * (1 - X / W / 2)) on++; } if (on > 2) out.push('the name ' + n.textContent + ' lies on a room, floor ' + (f + 1)); } } }
-        const c = o[(f * 7 + s) % o.length]; M.pos = { f: c.f, l: c.l }; M.tr = M.tr || []; M.tr[c.f] = c.l; } } return out; });
+        const c = o[(f * 7 + s) % o.length]; M.next = { f: c.f, l: c.l }; R.node = M.nodes[c.f][c.l].t; G.showMap(); for (const e of document.querySelectorAll('#ovMap .hx')) { const v = e.querySelector(':scope>svg'), a = e.getBoundingClientRect(), b = v && v.getBoundingClientRect(); if (b && a.width && (Math.abs(b.left + b.right - a.left - a.right) > 3 || Math.abs(b.top + b.bottom - a.top - a.bottom) > 4)) out.push('a drawing off the middle of its hexagon in ' + e.parentElement.className); }
+        M.next = null; R.node = null; M.pos = { f: c.f, l: c.l }; M.tr = M.tr || []; M.tr[c.f] = c.l; } } return out; });
     if (bad.length) turns.push(`rooms on the map at ${w}x${h}: ${bad.slice(0, 3).join(', ')}`); }
   await op.setViewportSize({ width: 390, height: 844 }); await op.waitForTimeout(400); await op.evaluate(() => window.__RW.toast('Achievement: Crypt Breaker  +40 gems')); await op.waitForTimeout(500);
   if (await op.evaluate(() => { const t = document.getElementById('toast'), a = t.getBoundingClientRect(); if (t.hidden) return true; return [...document.querySelectorAll('.overlay.on h2,.overlay.on p')].some((e) => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()].some((r) => r.width && Math.min(a.right, r.right) - Math.max(a.left, r.left) > 4 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 3); }); })) turns.push('a message lies on the words of the map');
   await op.screenshot({ path: path.join(OUT, '12-map-message.png') });
+  // the guide of the first run and the hints make room for a panel the player opens, and hints come back afterwards
+  if (!guideAway) turns.push('the guide stands on the hero panel');
+  { const hc = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }), hp = await hc.newPage(); hp.on('pageerror', (e) => errors.push('hints: ' + e.message)); await hp.goto(url); await hp.waitForTimeout(1200);
+    await hp.evaluate(() => { const G = window.__RW, R = G.R; G.META.tut = 1; G.META.runs = 6; G.META.newsSeen = 999; G.newRun({}); document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); const N = G.R; N.live = 1; N.room = null; N.queue = []; N.phase = 'plan'; G.uiRefresh(); G.turn(); G.ev("META.tips={};TIPQ=[];tip('terrain')"); });
+    const up = await hp.waitForFunction(() => !document.getElementById('hint').hidden, null, { timeout: 9000 }).then(() => 1, () => 0); if (!up) turns.push('no hint ever comes'); else { await hp.click('#cards .hc:not(.empty)'); if (!(await hp.evaluate(() => document.getElementById('hint').hidden && !document.getElementById('info').hidden))) turns.push('a hint stands on the hero panel'); await hp.evaluate(() => document.querySelector('#info .x').click()); await hp.waitForTimeout(700); if (await hp.evaluate(() => document.getElementById('hint').hidden)) turns.push('the hint is gone for good after a panel was closed'); }
+    await hc.close(); }
   await op.evaluate(() => { const G = window.__RW; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); G.turn(); G.toast('A message on the field'); G.cutIn({ a: 'wyrm', t1: 'Wyrmling', t2: 'A legend takes the field', col: '#ffcf2e' }); }); await op.waitForTimeout(350);
   if (!(await op.evaluate(() => document.getElementById('toast').hidden))) turns.push('a message lies on a cut-in');
   await one.close();

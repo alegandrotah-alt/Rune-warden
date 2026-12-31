@@ -25,7 +25,8 @@ function tutNext(){TUT.i++;if(TUT.i>=TUTS.length){tutEnd();return}tutShow()}
 function tutTick(dt){if(!TUT||!DOM)return;const s=TUTS[TUT.i],co=$('coach'),ring=$('coachRing');
   const blocked=!!STG||PAUSED,wrongPhase=s.wave&&R.phase!=='wave'||s.plan&&R.phase!=='plan';
   if(s.wave&&R.phase!=='wave'&&TUT.t>0){tutNext();return}
-  co.hidden=blocked||wrongPhase;ring.hidden=co.hidden;if(co.hidden)return;
+  // (while a panel is open the guide waits: it stood on the very panel it had asked for)
+  co.hidden=blocked||wrongPhase||reading();ring.hidden=blocked||wrongPhase;if(ring.hidden)return;
   TUT.t+=dt;if(s.done&&s.done()){tutNext();return}if(s.auto&&TUT.t>s.auto){tutNext();return}
   const r=s.tg();if(!r){ring.hidden=true;return}
   const key=[r.l,r.t,r.r,r.b].map(Math.round).join();if(key!==TUT.rk){TUT.rk=key;Object.assign(ring.style,{left:(r.l-6)+'px',top:(r.t-6)+'px',width:(r.r-r.l+12)+'px',height:(r.b-r.t+12)+'px'})}

@@ -3,7 +3,7 @@
 // (monsters die fast and the keep is held up, so it takes about four minutes), and looks for the things that spoil a screen:
 //   - two screens open at once, a panel or a message lying on another one, a message lying on somebody's words
 //   - a button whose middle lies under something else, and places where the run gets stuck
-//   node tools/build.js && node tools/tour.js [width] [height] [out folder] [seed]
+//   node tools/build.js && node tools/tour.js [width] [height] [out folder] [seed]        (TIPS=1 in front of it: with the hints a new player gets)
 // It photographs every kind of screen it meets (and every clash as HIT-...): look at them after changing anything visual.
 const fs = require('fs');
 const path = require('path');
@@ -47,7 +47,7 @@ function look() {
   await new Promise((res) => srv.listen(0, '127.0.0.1', res));
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
   const page = await (await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 })).newPage(), errors = new Set(); page.on('pageerror', (e) => errors.add(e.message));
-  await page.goto(`http://127.0.0.1:${srv.address().port}/?debug&notips`); await page.waitForTimeout(1000);
+  await page.goto(`http://127.0.0.1:${srv.address().port}/?debug${process.env.TIPS ? '' : '&notips'}`); await page.waitForTimeout(1000);
   await page.evaluate(() => { const G = window.__RW; Object.assign(G.META, { tut: 1, runs: 6, best: 20, wins: 1, asc: 1, newsSeen: 999, stageSeen: 9 }); G.showStart(); });
   let s = seed * 9973, shots = 0, last = '', stuck = 0; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, seen = new Set(), hits = new Set(), notes = [], t0 = Date.now();
   const shot = (n) => page.screenshot({ path: path.join(OUT, `${String(++shots).padStart(3, '0')}_${n.replace(/[^a-zA-Z0-9]+/g, '-')}.jpg`), type: 'jpeg', quality: 72 });
@@ -69,6 +69,8 @@ function look() {
     if (st.on) { await tap('.overlay.on .btn'); await wait(300); continue; }
     if (st.phase === 'reward') { await page.evaluate(() => { const R = window.__RW.R; for (let i = 0; i < 3; i++) { const k = R.bench.findIndex(Boolean); if (k >= 0) R.bench[k] = null; } window.__RW.uiRefresh(); }); await tap('#fightB'); await wait(300); continue; }
     if (st.phase === 'plan') {
+      const hint = await page.evaluate(() => { const e = document.getElementById('hint'); return e.hidden ? '' : document.getElementById('hintT').textContent; });
+      if (hint && !seen.has('hint ' + hint)) { seen.add('hint ' + hint); await wait(500); await shot(`f${st.wave}-hint-${hint}`); } if (hint && rnd() < .3) await tap('#hintOk');
       await page.evaluate(() => { const G = window.__RW, R = G.R; if (R.gold < 20) R.gold = 20; for (const x of R.bench.slice()) { if (!x) continue; if (x.star > 1 && x.path == null) x.path = 0; for (let n = 0; n < 40; n++) if (G.placeHero(x, 3 + Math.random() * 10 | 0, 1 + Math.random() * 8 | 0)) break; } G.calcTraits(); G.uiRefresh(); });
       for (const [p, sel] of [[.45, '#cards .hc:not(.empty)'], [.3, '#cards .hc:not(.empty)'], [.12, '#traits .tr8'], [.1, '#waveP'], [.08, '#dmgB'], [.55, '#fightB']]) if (rnd() < p) await tap(sel);
       await wait(250); continue;
