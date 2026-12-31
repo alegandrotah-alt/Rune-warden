@@ -12,6 +12,8 @@ pic(){ $ADB exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
 # an emulator that has died keeps every command waiting for ever: say so and stop, there is a second try
 alive(){ timeout 30 $ADB shell true >/dev/null 2>&1 || { echo "::warning::The emulator is gone after: $1"; exit 1; }; }
 die(){ pic failed; $ADB logcat -d 2>/dev/null | tail -400 > "$OUT/log.txt"; echo "::error::$1"; exit 1; }
+# tap somewhere and photograph what comes; the back key closes it again. (This web view is years older than the browser the checks run in: these pictures showed names in the corner of their cards)
+look(){ $ADB shell input tap $2 $3; sleep 3; pic "$1"; }; back(){ $ADB shell input keyevent 4; sleep 2; }
 # in how many places the page's storage holds something (a number, never the exit code: cat complains when there is no .ldb yet, and pipefail hands that on)
 page(){ $ADB shell "cat '$DATA/app_webview/Default/Local Storage/leveldb/'*.log '$DATA/app_webview/Default/Local Storage/leveldb/'*.ldb 2>/dev/null" | tr -d '\0' | grep -ac "${1:-runewarden-meta}"; }
 $ADB uninstall $PKG >/dev/null 2>&1
@@ -30,8 +32,8 @@ echo "and the page goes on with it"
 # a run in the app, as sharp as on a real phone: the land is many pictures, and they have only ever been seen in a browser on a computer.
 # (1080x1920 is as big as this emulator gets; where to tap was measured in a browser of exactly that size, 411x731 points)
 $ADB shell settings put secure immersive_mode_confirmations confirmed; $ADB shell am force-stop $PKG; $ADB shell wm size 1080x1920; $ADB shell wm density 420; sleep 8; alive "asking for a bigger screen"
-start; sleep 25; pic 4-menu; $ADB shell input tap 540 1404; until_ '[ "$(page runewarden-run)" -gt 0 ]' || die "New run was tapped and no run is going on."
-sleep 6; pic 5-a-run; $ADB shell input tap 243 865; sleep 3; $ADB shell input swipe 173 1315 418 754 1500; sleep 3; pic 6-the-land; $ADB shell input tap 819 1828; sleep 14; alive "a fight"; pic 7-a-fight
+start; sleep 25; pic 4-menu; look 4a-research 410 1815; look 4b-collection 668 1815; look 4c-records 929 1815; $ADB shell input tap 150 1815; sleep 2; $ADB shell input tap 540 1404; until_ '[ "$(page runewarden-run)" -gt 0 ]' || die "New run was tapped and no run is going on."
+sleep 6; pic 5-a-run; $ADB shell input tap 243 865; sleep 3; $ADB shell input swipe 173 1315 418 754 1500; sleep 3; pic 6-the-land; look 6a-map 757 68; back; look 6b-hero 122 1634; back; look 6c-stars 633 68; back; look 6d-pause 1002 68; back; $ADB shell input tap 819 1828; sleep 14; alive "a fight"; pic 7-a-fight
 { echo "memory: $($ADB shell dumpsys meminfo $PKG 2>/dev/null | tr -d '\r' | grep -m1 -E 'TOTAL( PSS)?:' | tr -s ' ')"; $ADB shell dumpsys meminfo 2>/dev/null | tr -d '\r' | grep -iE "runewarden|webview" | sort -u | head -6; } | tee "$OUT/memory.txt"
 $ADB logcat -d 2>/dev/null | grep -iE "chromium|GL_|webview" | grep -iE "error|warn|lost|fail" | grep -viE "ReadPixels" | tail -30 > "$OUT/web-view.txt"; $ADB shell wm size reset; $ADB shell wm density reset
 $ADB logcat -d 2>/dev/null | grep -iE "fatal|AndroidRuntime" | tail -20 > "$OUT/crashes.txt"

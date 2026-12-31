@@ -95,11 +95,13 @@ function serve() {
   await small.close();
   // 6. a phone held upright: portrait layout, a fight, then turned sideways and back mid-wave
   const port = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); const pp = await port.newPage(); pp.on('pageerror', (e) => errors.push('portrait: ' + e.message));
+  // (this page also stands in for the web view of an older phone, where every button comes with align-items:flex-start: until build 52 the names on the cards stood in a corner there)
+  await pp.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = ':where(button){align-items:flex-start}'; document.head.prepend(s); }));
   await pp.goto(url); await pp.waitForTimeout(1200); await pp.click('#playB'); await pp.waitForTimeout(600);
   await pp.evaluate(() => { const G = window.__RW, R = G.R; document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); if (G.needMap()) { const o = G.mapOptions()[0]; G.chooseNode(o.f, o.l); } for (const k of ['archer', 'squire']) G.addHero(k, 1, true); for (const h of R.bench.filter(Boolean)) { for (let c = 4; c < 12; c++) { if (G.placeHero(h, c, 3)) break; } } G.uiRefresh(); G.startWave(); });
   await pp.waitForTimeout(2500);
   const portrait = await pp.evaluate(() => { const v = window.__RW.dbgView(), W = innerWidth, H = innerHeight, sh = document.getElementById('shop').getBoundingClientRect(), b = window.__RW.benchSlot(0);
-    return { rot: v.ROT, fits: document.documentElement.scrollWidth <= W + 1 && ![...document.querySelectorAll('#top button,#top .st,#shop button')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.bottom > H + 1); }), benchClear: b.y + b.w * .3 < sh.top }; });
+    return { rot: v.ROT, caps: [...document.querySelectorAll('.hc .cap')].every((c) => c.offsetWidth >= c.parentElement.clientWidth - 3), fits: document.documentElement.scrollWidth <= W + 1 && ![...document.querySelectorAll('#top button,#top .st,#shop button')].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.bottom > H + 1); }), benchClear: b.y + b.w * .3 < sh.top }; });
   await pp.screenshot({ path: path.join(OUT, '7-portrait.png') });
   await pp.setViewportSize({ width: 667, height: 375 }); await pp.waitForTimeout(500); const turned = await pp.evaluate(() => window.__RW.dbgView().ROT);
   await pp.setViewportSize({ width: 375, height: 667 }); await pp.waitForTimeout(500); const back = await pp.evaluate(() => window.__RW.dbgView().ROT);
@@ -120,7 +122,7 @@ function serve() {
   await pp.waitForTimeout(6000); await pp.screenshot({ path: path.join(OUT, '9-rift.png') }); await pp.click('#pwB'); await pp.waitForTimeout(300);
   const power = await pp.evaluate(() => ({ used: !!(window.__RW.R.b && window.__RW.R.b.pw), cls: document.getElementById('pwB').className }));
   const riftOk = rift.floors === 5 && rift.act === 3 && rift.rift && rift.elite && art > 40 && power.used && /used/.test(power.cls); await port.close();
-  const portOk = portrait.rot === 1 && portrait.fits && portrait.benchClear && turned === 0 && back === 1;
+  const portOk = portrait.rot === 1 && portrait.fits && portrait.caps && portrait.benchClear && turned === 0 && back === 1;
   // 7. the Android back button, through a stand-in for Capacitor's App plugin: panels close first, a run pauses, only the menu leaves
   const andr = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await andr.addInitScript(() => { window.__cb = {}; window.Capacitor = { Plugins: { App: { addListener: (ev, cb) => { window.__cb[ev] = cb; return { remove() {} }; }, exitApp: () => { window.__exited = (window.__exited || 0) + 1; } } } }; });
