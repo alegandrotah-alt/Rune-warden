@@ -30,7 +30,11 @@ function hazed(sh,k){const id='~'+sh+k;let s=SC[id];if(s)return s;const p=piece(
 function waterTop(){const id='~water'+landSh();if(SC[id])return SC[id];const s=piece(landSh(),'w0');if(!s)return null;const U=PPT*LK,cy=s.ay+U*.062,c=mk(s.c.width,Math.min(s.c.height,Math.ceil(cy+U*.40))),g=c.getContext('2d');g.beginPath();for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180,u=Math.cos(a)*U*.5774*.985,v=Math.sin(a)*U*.5774*.985;ROT?g.lineTo(s.ax+v,cy+u*VY):g.lineTo(s.ax+u,cy+v*VY)}g.closePath();g.clip();g.drawImage(s.c,0,0);return SC[id]={c,ax:s.ax,ay:s.ay}}
 // how far a hex reaches up on the screen, dx hexes beside its middle (-1: it isn't there any more)
 const hexTop=dx=>ROT?dx>.577?-1:VY*(dx<.289?.5:.5*(.577-dx)/.288):dx>.5?-1:VY*.577*(1-dx);
-function buildIsland(){const sh=landSh(),b=landOf(R.act),im=sheet(sh);if(!im)return false;const F=R.field,sd=R.seed||0;let K=VIEW.s*DPR;LK=K*T/PPT;SC={};LCUT={};
+// how fine the island is laid: as the screen shows it, but never finer than its tiles are (zoomed in all the way that was 50 MB for nothing)
+const isleK=()=>Math.min(VIEW.s*DPR,PPT/T);
+// a big picture gives its memory back at once instead of whenever the browser cleans up
+const letGo=c=>{if(c)c.width=c.height=0};
+function buildIsland(){const sh=landSh(),b=landOf(R.act),im=sheet(sh);if(!im)return false;const F=R.field,sd=R.seed||0;let K=isleK();LK=K*T/PPT;SC={};LCUT={};
   const cells=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(landish(c,r))cells.push([c,r]);for(const q of vland())cells.push(q);if(!UI.menu||1)for(const q of PORTR)cells.push(q);
   const at=(c,r)=>ROT?[hy(r)*K,hx(c,r)*K*VY]:[hx(c,r)*K,hy(r)*K*VY],P=cells.map(([c,r])=>{const p=at(c,r);return{c,r,x:p[0],y:p[1],h:hh(c+3,r+5,sd)}});let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
   const U=T*K;x0=Math.floor(x0-U*1.1);x1=Math.ceil(x1+U*1.1);y0=Math.floor(y0-U*1.0);y1=Math.ceil(y1+U*3.1);const w=x1-x0,h=y1-y0,c=mk(w,h),g=c&&c.getContext('2d');if(!g||!g.createLinearGradient)return false;
@@ -49,6 +53,7 @@ function buildIsland(){const sh=landSh(),b=landOf(R.act),im=sheet(sh);if(!im)ret
   {const q=g.createLinearGradient(0,0,w*.7,h*.75);q.addColorStop(0,'rgba(255,240,205,.10)');q.addColorStop(.45,'rgba(255,240,205,0)');q.addColorStop(1,'rgba(4,8,24,.20)');g.fillStyle=q;g.fillRect(0,0,w,h)}
   const o=OM();if(o){// (an omen colours the land; only the moonless one also takes its light)
     const t=hexRGB(mixHex('#ffffff',o.sky[1],.55)).split(',').map(Number),k=R.omen==='moonless'?1:248/Math.max(...t);g.globalCompositeOperation='multiply';g.globalAlpha=.62;g.fillStyle=`rgb(${t.map(v=>Math.min(255,Math.round(v*k))).join()})`;g.fillRect(0,0,w,h);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);g.globalCompositeOperation='source-atop'}
+  letGo(m);
   // water: the sky lies on it, the bank throws a soft shadow on it, and a thin line of foam runs along the bank
   const WP=P.filter(p=>p.k==='w0').map(p=>{const pts=[];for(let i=0;i<6;i++){const a=(-90+60*i)*Math.PI/180,vx=hx(p.c,p.r)+Math.cos(a)*HR,vy=hy(p.r)+Math.sin(a)*HR;pts.push(ROT?[vy*K-x0,vx*K*VY-y0+U*.062]:[vx*K-x0,vy*K*VY-y0+U*.062])}return{p,pts,cx:p.x-x0,cy:p.y-y0+U*.062}});
   if(WP.length){const E=[[],[]],sk=hexRGB(mixHex((o||actD(R.act)).sky[1],'#dff2ff',.42));g.save();g.beginPath();for(const w_ of WP){w_.pts.forEach((v,i)=>{const X=w_.cx+(v[0]-w_.cx)*1.01,Y=w_.cy+(v[1]-w_.cy)*1.01;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath()}g.save();g.clip();{const wt=waterTop(),k=1.035;if(wt)for(const w_ of WP)g.drawImage(wt.c,w_.p.x-x0-wt.ax*k,w_.p.y-y0-U*.062*(k-1)-wt.ay*k,wt.c.width*k,wt.c.height*k)}g.restore();g.fillStyle=`rgba(${sk},.21)`;g.fill();g.clip();
@@ -102,11 +107,11 @@ let LWAIT=0,LFADE=0;const landIn=()=>{if(!LFADE)return;const p=(performance.now(
 function drawGround(){if(!LANDOK()){plainGround();return}
   const b=landOf(R.act),now=performance.now(),v=[VIEW.s,VIEW.ox,VIEW.oy,VIEW.px,VIEW.py,W,H,DPR].join();
   {const k=landSh()+(R.omen||'');if(k!==LWAS){LWAS=k;clearTimeout(LTIDY);LTIDY=setTimeout(()=>{if(R)tidyLand()},6000)}}
-  if(bgDirty){bgDirty=0;const s=[landSh(),R.seed,R.act,R.omen||'',landSum(),!!sheet(landSh())].join('|');if(s!==ISIG){ISIG=s;ISL=null;BGOK=0}
+  if(bgDirty){bgDirty=0;const s=[landSh(),R.seed,R.act,R.omen||'',landSum(),!!sheet(landSh())].join('|');if(s!==ISIG){ISIG=s;if(ISL)letGo(ISL.c);ISL=null;BGOK=0}
     const k=[b,W,H,DPR,ROT,R.omen||'',R.seed,UI.menu?1:0,ROT?0:Math.round(fieldBox().t/8)].join('|');if(k!==SSIG){SSIG=k;SKYB=null;BGOK=0}}
-  if(ISL&&!ISL.all&&sheet('works')&&sheet('obs_'+b)&&sheet('keep_blue')){ISL=null;BGOK=0}
+  if(ISL&&!ISL.all&&sheet('works')&&sheet('obs_'+b)&&sheet('keep_blue')){letGo(ISL.c);ISL=null;BGOK=0}
   if(v!==BGV){BGT=BGV?now:0;BGV=v;BGOK=0}
-  const rest=now-BGT>150;if(!ISL||rest&&Math.abs(ISL.K/(VIEW.s*DPR)-1)>.002){if(buildIsland())BGOK=0}
+  const rest=now-BGT>150;if(!ISL||rest&&Math.abs(ISL.K/isleK()-1)>.002){const old=ISL;if(buildIsland()){BGOK=0;if(old&&old!==ISL)letGo(old.c)}}
   if(!SKYB||!SKYB.ok&&SKYNEW){SKYNEW=0;buildSky();BGOK=0}
   if(ISL){if(LWAIT){LFADE=RM?0:now;LWAIT=0}}else if(!LWAIT)LWAIT=now;
   if(!rest||!ISL){if(SKYB)ctx.drawImage(SKYB.c,0,0,W,H);const w=!ISL&&now-LWAIT<1200;if(ISL)layIsland(ctx);else if(!w)plainIsland(ctx);veil(ctx);if(ISL&&!LQ())softly(ctx);return w?false:undefined}
