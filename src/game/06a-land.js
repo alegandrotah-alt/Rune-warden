@@ -213,6 +213,8 @@ function mapArt(box,N,E,vert,u){const b=landOf(R.act),L=ISLL(b),is=LANDF.isles&&
     if(n.boss||n.gr||n.past||n.here&&!n.at)continue;const sh=glow('0,0,0'),mz=z*(n.can||n.nx?1.10:.98);if(sh){g.globalAlpha=.5;g.drawImage(sh,n.x-15*mz/.27,y-7*mz/.27,36*mz/.27,15*mz/.27);g.globalAlpha=1}
     if(n.at){const H_=R.board.concat(R.bench||[]).filter(Boolean).sort((p,r)=>r.star-p.star||(HEROES[r.k]||{}).cost-(HEROES[p.k]||{}).cost)[0],fr=H_&&frame('h_'+H_.k,160,0,Math.round(70*k0*q));if(fr){const v=62*k0;g.drawImage(fr,n.x-v/2,y+5*k0-v*.9,v,v)}continue}
     if(mk_)put(cut('marks',MARKK[n.t]||'event',mz,{}),n.x-1,y+3*k0)}
+  // below the map stands what the signs mean: the rock of the lowest isles is gone by there
+  {const y0=box.clientHeight-8,y1=box.clientHeight+16,v=g.createLinearGradient(0,y0,0,y1);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.9)');g.globalCompositeOperation='destination-out';g.fillStyle=v;g.fillRect(-M,y0,w,M+10);g.globalCompositeOperation='source-over'}
   box.prepend(c);
   // what stands where, for the names that look for a free place
   const k=k0,B=N.map(n=>n.boss?[[n.x-58*k,n.y-60*k,n.x+58*k,n.y+36*k]]:n.past||n.here&&!n.at?[[n.x-11,n.y-6,n.x+11,n.y+16]]:n.at?[[n.x-16*k,n.y-46*k,n.x+16*k,n.y+10*k],[n.x+5,n.y+3,n.x+26,n.y+25]]:[[n.x-20*k,n.y-32*k,n.x+20*k,n.y+10*k],[n.x+5,n.y+3,n.x+26,n.y+25]]);B.k=k;return B}
