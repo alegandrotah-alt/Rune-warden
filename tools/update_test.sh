@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # On an Android device or emulator with root: installs the app that is out there, starts it, puts the new one over it, and looks whether the new one starts and keeps a game with Android itself.
-# Then it empties the page's own storage and looks whether the same game comes back from Android's copy.
+# Then it empties the page's own storage and looks whether the same game comes back from Android's copy, and begins a run in the app itself.
 # usage: tools/update_test.sh old.apk new.apk [folder for pictures]
 set -uo pipefail
 PKG=com.runewarden.game; DATA=/data/data/$PKG; KEPT=$DATA/shared_prefs/keep.xml; OUT="${3:-update-test}"; WAIT="${WAIT:-90}"; mkdir -p "$OUT"
@@ -27,6 +27,12 @@ two=$(born); pic 3-page-emptied; echo "after the page lost everything: game $two
 [ "$one" = "$two" ] || die "A new game went over the one Android kept."
 until_ '[ "$(page "born.:$one")" -gt 0 ]' || die "Android's copy didn't bring the game back."
 echo "and the page goes on with it"
+# a run in the app, as sharp as on a real phone: the land is many pictures, and they have only ever been seen in a browser on a computer
+$ADB shell settings put secure immersive_mode_confirmations confirmed; $ADB shell am force-stop $PKG; $ADB shell wm size 1080x2280; $ADB shell wm density 420; sleep 8; alive "asking for a bigger screen"
+start; sleep 25; pic 4-menu; $ADB shell input tap 540 1760; until_ '[ "$(page runewarden-run)" -gt 0 ]' || die "New run was tapped and no run is going on."
+sleep 6; pic 5-a-run; $ADB shell input tap 242 1731; sleep 3; for y in 1050 1200; do $ADB shell input draganddrop 102 1590 380 $y 1200; sleep 1; done; pic 6-the-land; $ADB shell input tap 819 2187; sleep 14; alive "a fight"; pic 7-a-fight
+{ echo "memory: $($ADB shell dumpsys meminfo $PKG 2>/dev/null | tr -d '\r' | grep -m1 -E 'TOTAL( PSS)?:' | tr -s ' ')"; $ADB shell dumpsys meminfo 2>/dev/null | tr -d '\r' | grep -iE "runewarden|webview" | sort -u | head -6; } | tee "$OUT/memory.txt"
+$ADB logcat -d 2>/dev/null | grep -iE "chromium|GL_|webview" | grep -iE "error|warn|lost|fail" | grep -viE "ReadPixels" | tail -30 > "$OUT/web-view.txt"; $ADB shell wm size reset; $ADB shell wm density reset
 $ADB logcat -d 2>/dev/null | grep -iE "fatal|AndroidRuntime" | tail -20 > "$OUT/crashes.txt"
 if grep -q "$PKG" "$OUT/crashes.txt"; then die "The app crashed."; fi
-echo "Progress survives the update, and an emptied page too."
+echo "Progress survives the update, and an emptied page too. A run goes on in the app."
