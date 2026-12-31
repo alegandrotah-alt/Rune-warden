@@ -48,7 +48,7 @@ function portrait(k,px){const c=pic('h_'+k,px);if(!c)return c;c._k=k;c._ph=Math.
 function portTick(dt){if(!DOM||!PORTS.size)return;portT+=dt;portAcc+=dt;if(portAcc<.1)return;portAcc=0;
   // a new frame has to be scaled once before it is cached: spend at most ~3ms a tick, so a fresh shop never hitches
   const t0=performance.now();for(const c of PORTS){if(!c.isConnected){PORTS.delete(c);continue}if(!c.offsetParent)continue;const n=heroCells(c._k)[0]||1,i=Math.floor(portT*9+c._ph)%n;if(i!==c._f)picDraw(c,i);if(performance.now()-t0>3)break}}
-function onSheet(name){if(!DOM)return;const w=PWAIT[name];if(w){delete PWAIT[name];for(const c of w)if(c.isConnected)picDraw(c,c._f||0)}if(/^props|^keep/.test(name))bgDirty=1;if(/^props|^keep|^[hm]_/.test(name)&&R&&R.room&&!$('ovRoom').hidden)drawRoomArt()}
+function onSheet(name){if(!DOM)return;const w=PWAIT[name];if(w){delete PWAIT[name];for(const c of w)if(c.isConnected)picDraw(c,c._f||0)}if(/^keep|^land_|^obs_|^sky_|^works|^isles|^om_/.test(name)){bgDirty=1;SKYNEW=1;omenLate()}if(/^isles|^marks|^sky_|^om_/.test(name)&&STG==='ovMap'&&R&&R.map){if($('scrim').classList.contains('air')||scrimSky())$('scrim').classList.add('air');showMap()}if(/^keep|^[hm]_|^land_|^obs_|^sky_|^works|^rooms/.test(name)&&R&&R.room&&!$('ovRoom').hidden)drawRoomArt()}
 // little building blocks: stars, a trait or an icon in its hexagon
 const starsH=n=>`<span class="stars" title="${n} star${n>1?'s':''}">${icon('star').repeat(n)}</span>`;
 const hx_=(ic,col,cls)=>`<span class="hx${cls?' '+cls:''}"${col?` style="${lit(col)}"`:''}>${ic}</span>`;

@@ -15,6 +15,8 @@ function assetsJs() {
   const atlas = JSON.parse(read('src/assets/atlas.json'));
   const sfx = fs.readdirSync(path.join(ROOT, 'src/assets/sfx')).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)).sort();
   return 'const ATLAS=' + JSON.stringify(atlas) + ';\n' +
+    // where every piece of the land lies in its sheet (tools/land/pack.py)
+    'const LANDF=' + read('src/assets/land.json').trim() + ';\n' +
     `const ATLIMG={fx:'data:image/png;base64,${b64('src/assets/fx.png')}'};\n` +
     'const SFXDATA={' + sfx.map((k) => `${k}:'${b64('src/assets/sfx/' + k + '.mp3')}'`).join(',') + '};\n';
 }

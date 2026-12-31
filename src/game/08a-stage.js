@@ -20,7 +20,7 @@ function turn(){if(!DOM)return;let on=null;for(const id of STAGE){const e=$(id);
       // words that were floating over the board when it was covered would only finish their sentence minutes later
       if(BANNER&&BANNER.life<1.9)BANNER=null;TXT.length=0}
     if((on==='ovStart')!==(was==='ovStart')){measure();resize();fitTop(true)}}
-  const need=covered();const s=$('scrim');clearTimeout(SCRT);if(need){if(s.hidden||s.classList.contains('bye')){if(s.hidden)scrimSnap();s.classList.remove('bye');s.hidden=false}}else if(!s.hidden){s.classList.add('bye');SCRT=setTimeout(()=>{if(!covered()){s.hidden=true;s.classList.remove('bye')}},170)}
+  const need=covered();const s=$('scrim');clearTimeout(SCRT);const air=on==='ovMap';if(need){if(s.hidden||s.classList.contains('bye')||air!==s.classList.contains('air')){if(air&&scrimSky())s.classList.add('air');else if(s.hidden||s.classList.contains('air')){s.classList.remove('air');scrimSnap()}s.classList.remove('bye');s.hidden=false}}else if(!s.hidden){s.classList.add('bye');SCRT=setTimeout(()=>{if(!covered()){s.hidden=true;s.classList.remove('bye')}},170)}
   moteTheme()}
 // the frosted picture behind a screen: the board as it was, shrunk to a few pixels and blown up again
 function scrimSnap(){const c=$('scrimC');if(!c||!cv||!cv.width)return;if(CVNEW&&R)try{render(.001)}catch(e){}

@@ -26,9 +26,8 @@ const ICON={
   bio:['F:M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z','M12 2.5a5.5 5.5 0 0 1 4.2 9','M12 2.5a5.5 5.5 0 0 0-4.2 9','M4 15.5a5.5 5.5 0 0 0 8.5 5.6','M20 15.5a5.5 5.5 0 0 1-8.5 5.6'],
   arrow:['M4 20L20 4','M20 4h-7','M20 4v7','M4 20l4-1','M4 20l1-4'],
   flag:['M5 22V3','F:M5 3h13l-3.5 4.5L18 12H5z'],
-  cross:['F:M10 2.5h4v7h7v4h-7v8h-4v-8H3v-4h7z'],
   boulder:['F:M4.5 16.5c-2-3.5.5-8.5 4.5-9.5 2.5-3 7.5-3 9.5.5 3 1.5 3.5 6 1.5 9-2.5 3.5-12.5 4-15.5 0z'],
-  rune:['M8 2.5v19','M8 3.5l8 4.5-8 4.5','M8 12.5l8 9'],
+  rune:['M12 2.2l8.500 4.900v9.800L12 21.800l-8.500-4.900V7.100z','F:M12 6.800l3.700 5.200-3.700 5.200-3.700-5.200z'],// a stone with a light in it: our own sign, no letter
   scythe:['M6 22L14 3','F:M14 3c4.5 0 8 2.5 9 6-3.5-1.5-7-1.5-10 .5z'],
   flame:['F:M12 2c3 4 7 7 7 12.5a7 7 0 0 1-14 0c0-3 2-5 3-6.5 0 2.5 1 4 3 5-1-4 0-7.5 1-11z'],
   hourglass:['M6 2.5h12','M6 21.5h12','M7 2.5c0 6.5 10 6 10 9.5s-10 3-10 9.5','M17 2.5c0 6.5-10 6-10 9.5s10 3 10 9.5'],
@@ -67,6 +66,6 @@ function applyIcons(){const set=(o,n)=>{if(!o)return;o.glyph=o.glyph||o.ic;o.icn
   for(const k in ITEMS){const I=ITEMS[k];if(I.c){I.glyph=ITEMS[I.c[0]].glyph+ITEMS[I.c[1]].glyph;I.ic=ITEMS[I.c[0]].ic+ITEMS[I.c[1]].ic}}
   const ND={battle:'swords',elite:'skull',event:'question',rest:'fire',merchant:'scales',treasure:'chest',boss:'crown'};for(const k in ND)set(NODES[k],ND[k]);
   for(const k in POTIONS)set(POTIONS[k],'flask');
-  const GD={archers:'bow',banner:'flag',priestess:'cross',trebuchet:'boulder',sentinel:'shield',oracle:'rune',reaper:'scythe',dragon:'flame',chrono:'hourglass'};for(const k in GD)set(GUARDS[k],GD[k]);
-  const EV={beastmaster:'paw',surveyor:'flag',sealedgate:'rune',moonshrine:'moon',armory:'swords',well:'drop',gambler:'dice',pilgrim:'rune',drill:'flag',altar:'cross',bard:'note',fey:'leaf',hoard:'chest',library:'eye',smithy:'hammer',mirror:'moon',merchant2:'scales'};
+  const GD={archers:'bow',banner:'flag',priestess:'heart',trebuchet:'boulder',sentinel:'shield',oracle:'rune',reaper:'scythe',dragon:'flame',chrono:'hourglass'};for(const k in GD)set(GUARDS[k],GD[k]);
+  const EV={beastmaster:'paw',surveyor:'flag',sealedgate:'rune',moonshrine:'moon',armory:'swords',well:'drop',gambler:'dice',pilgrim:'rune',drill:'flag',altar:'flame',bard:'note',fey:'leaf',hoard:'chest',library:'eye',smithy:'hammer',mirror:'moon',merchant2:'scales'};
   if(typeof EVENTS!=='undefined')for(const k in EVENTS)if(EV[k]){EVENTS[k].ic=icon(EV[k])}}

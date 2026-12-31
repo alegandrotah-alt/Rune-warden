@@ -56,7 +56,14 @@ body.port #ovRoom.art .card{padding-top:calc(27vh + var(--st))}#ovRoom.art .sh .
 
 /* the map: hexagons on a road, the boss at the end of it */
 #ovMap .card{gap:8px}#ovMap .sh h2{font-size:32px}#ovMap .omc{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:14.5px;font-weight:650;line-height:1.3;color:var(--sky)}#ovMap .omc svg{font-size:17px}
-#mapGrid{position:relative;flex:1;min-height:0}#mapGrid svg.ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#mapGrid{position:relative;flex:1;min-height:0}#mapArt{position:absolute;pointer-events:none;max-width:none}
+/* the act map lies in the act's own sky: every room is an isle with what waits there on it, its sign hangs at the front of the rock */
+#scrim.air #scrimC{inset:0;width:100%;height:100%;filter:none}#scrim.air::before{background:linear-gradient(180deg,hsl(var(--g) calc(var(--s)*62%) 7%/.62),hsl(var(--g) calc(var(--s)*62%) 7%/.10) 26%,hsl(var(--g) calc(var(--s)*62%) 6%/.16) 62%,hsl(var(--g) calc(var(--s)*62%) 6%/.80))}#scrim.air::after{display:none}
+#mapGrid.land .ln path{display:none}#mapGrid.land .ln path.live{display:block;stroke-width:3;opacity:.85}
+#mapGrid.land .mn:not(.boss):not(.gr) .hx{--z:21px;font-size:12px;transform:translate(15px,14px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}#mapGrid.land .mn.can:not(.boss):not(.gr) .hx{--z:26px;font-size:15px;transform:translate(18px,17px)}#mapGrid.land .mn.past:not(.gr) .hx,#mapGrid.land .mn.was:not(.at):not(.can):not(.gr) .hx{transform:translate(0,5px)}#mapGrid.land .mn.past{opacity:.6}#mapGrid.land .mn.was{opacity:1}
+/* a ring of light lies on the ground of every isle you can go to, and its name at the foot of the rock */
+#mapGrid.land .mn.can::before{inset:21px -9px -7px;background:none;border:2.5px solid var(--sky);box-shadow:0 0 12px var(--sky),inset 0 0 10px var(--sky)}#mapGrid.land .mn.nx::after{inset:18px -14px -10px;border-width:3px}#mapGrid.land .mn.boss::before,#mapGrid.land .mn.boss::after{display:none}#mapGrid.land .mn:not(.boss) small{bottom:auto!important;right:auto!important;transform:translateX(-50%)}
+#mapGrid svg.ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #mapGrid .ln path{fill:none;stroke:hsl(var(--h) calc(var(--s)*50%) 80%/.34);stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 9;vector-effect:non-scaling-stroke}#mapGrid .ln path.old{opacity:.35}#mapGrid .ln path.gone{stroke:var(--sky);stroke-dasharray:none;stroke-width:4;opacity:.85}#mapGrid .ln path.live{stroke:#fff;stroke-width:4;animation:run 1s linear infinite}@keyframes run{to{stroke-dashoffset:-18.2}}
 .mn{position:absolute;width:46px;height:52px;margin:-26px 0 0 -23px;display:grid;place-items:center}.mn .hx{--z:42px;font-size:22px}.mn .hx.off{background:hsl(var(--h) calc(var(--s)*26%) 30%/.94);color:hsl(var(--h) calc(var(--s)*60%) 86%)}
 .mn small{position:absolute;pointer-events:none;left:50%;top:calc(100% - 3px);transform:translateX(-50%);white-space:nowrap;font-weight:750;font-size:13px;line-height:1;text-shadow:0 1px 6px var(--ink),0 0 3px var(--ink)}

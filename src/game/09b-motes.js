@@ -25,10 +25,10 @@ function moteSpr(rgb,k){const key=k+rgb;if(MSPR[key])return MSPR[key];const s=k=
 function moteAdd(c,k){if(!c||!MKIND[k])return null;const q={c,k,p:[],w:0,h:0};MO.list.push(q);return q}
 // what fits the screen whose turn it is
 function moteFor(id){if(id==='ovRoom'){const t=R&&R.room&&R.room.t;return{deity:'star',oracle:'star',omen:'star',rest:'fire',merchant:'glint',treasure:'glint',chest:'glint',event:'mist',gate:'void',devour:'void',forge:'forge'}[t]||'mist'}
-  if(id==='ovMap'||id==='ovPause')return MSTY[R?actD(R.act).obs??R.act:0]||'mist';if(id==='ovReward'||id==='ovPick')return'glint';if(id==='ovEnd')return $('ovEnd').dataset.win==='1'?'glint':'ash';return'star'}
+  if(id==='ovMap'||id==='ovPause'){const k=MSTY[R?actD(R.act).obs??R.act:0]||'mist';return id==='ovMap'&&(k==='mist'||OM())?'star':k}if(id==='ovReward'||id==='ovPick')return'glint';if(id==='ovEnd')return $('ovEnd').dataset.win==='1'?'glint':'ash';return'star'}
 function moteTheme(){if(!DOM)return;if(!MO.main){MO.main=moteAdd($('motes'),'star');if(!MO.main)return}const on=covered()&&STG!=='omFx';MO.main.on=on;if(!on)return;const k=moteFor(STG);if(MO.main.k!==k){MO.main.k=k;MO.main.p.length=0}}
 // one mote: born somewhere on the canvas (first=1: anywhere along its path, so a screen never starts empty)
-function moteBorn(q,first){const K=MKIND[q.k],w=q.w,h=q.h,r=Math.random,p={c:K.c[(r()*K.c.length)|0],x:r()*w,y:r()*h,vx:0,vy:0,s:2+r()*3,l:0,L:3+r()*4,ph:r()*6.283};
+function moteBorn(q,first){const K=MKIND[q.k],w=q.w,h=q.h,r=Math.random,om=q===MO.main&&STG==='ovMap'&&OM(),p={c:om?hexRGB(mixHex(om.col,'#ffffff',.35)):K.c[(r()*K.c.length)|0],x:r()*w,y:r()*h,vx:0,vy:0,s:2+r()*3,l:0,L:3+r()*4,ph:r()*6.283};
   switch(q.k){case'fire':case'war':p.y=h+6;p.vy=-(26+r()*44);p.vx=(r()-.5)*12;p.s=3+r()*r()*11;p.L=(h*(.35+r()*.75))/-p.vy;break;
     case'forge':p.x=w*(.12+r()*.5);p.y=h+4;p.vy=-(h*.52+r()*h*.42);p.vx=(r()-.4)*w*.32;p.g=h*.42;p.s=2.4+r()*4;p.L=2.6;break;
     case'glint':p.s=9+r()*r()*24;p.L=1.1+r()*1.5;p.vy=-3;break;case'star':p.s=1.6+r()*r()*r()*9;p.L=2.4+r()*4;p.vx=1.6;break;
