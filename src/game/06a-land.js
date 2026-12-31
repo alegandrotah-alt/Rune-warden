@@ -151,12 +151,16 @@ let STREAK=null;function fallAt(xa,ya,xb,yb,la,lb,S,jl,jr){if(!STREAK){STREAK=mk
   // spray where it goes over the edge
   const pf=puff('226,244,255',1);if(pf){ctx.save();ctx.globalAlpha=.45;ctx.transform(1,(yb-ya)/w,0,1,xa,ya);ctx.drawImage(pf,-w*.10,-S*.09,w*1.2,S*.22);ctx.restore()}}
 // ---- whoever stands on the land throws a shadow, away from the sun the land was rendered under ----
-// A figure leaves what it was drawn with in CASTF; its shadow is that picture of a moment ago, dark, soft and laid on its side. Beside the rim it is
-// short, so that none lies on the open sky.
+// A figure leaves what it was drawn with in CASTF; its shadow is that picture of a moment ago, dark, soft and laid on its side. It ends where the
+// land does (the rest falls past the rim), so that none lies on the open sky.
 const CASTF=new WeakMap(),SILH=new WeakMap(),CASTK=[.80,.29];
 function silh(f){let c=SILH.get(f);if(c)return c;c=mk(44,44);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(f,0,0,44,44);g.globalCompositeOperation='source-in';g.fillStyle='#04060e';g.fillRect(0,0,44,44);SILH.set(f,c);return c}
 const casts=()=>!LQ()&&!!ISL&&LANDOK();
-function castShadow(o,x,y,fx,fy){const q=CASTF.get(o);if(!q||!q.f||o.ko)return;const C=cellOf(fx,fy),c=C?C[0]:0,r=C?C[1]:0,far=!!C&&(ROT?[[c,r+1],[c-1,r+1]]:[[c+1,r],[c+1,r-1]]).every(([a,b])=>landish(a,b)),kx=CASTK[0]*(far?1:.34),ky=CASTK[1]*(far?1:.5),fl=q.fly||0;
+function leave(o,f,x0,y0,s,sx,sy,fly){let q=CASTF.get(o);if(!q)CASTF.set(o,q={k:-1,n:0});q.f=f;q.x0=x0;q.y0=y0;q.s=s;q.sx=sx;q.sy=sy;q.fly=fly}
+const onLand=(x,y)=>{const r=Math.round((y-T/2)/RS);return landish(Math.round(x/T-.5-(r&1)*.5),r)};
+// how much of a shadow's length there is land for, from .12 to 1 (its far end is as wide as a head: .4 hexes)
+function castRoom(fx,fy){let l=.1;const u=CASTK[1]/CASTK[0]/VY;for(let d=.25;d<1.5;d+=.15){const a=d*T,b=a*u;if(!(ROT?onLand(fx-b,fy+a):onLand(fx+a,fy-b)))break;l=d}return clamp((l-.4)/1.0,.12,1)}
+function castShadow(o,x,y,fx,fy){const q=CASTF.get(o);if(!q||!q.f||o.ko)return;if(q.k<0)q.k=q.w=castRoom(fx,fy);else if((++q.n&3)===0)q.w=castRoom(fx,fy);q.k+=(q.w-q.k)*.18;const kx=CASTK[0]*q.k,ky=CASTK[1]*(.4+.6*q.k),fl=q.fly;
   ctx.save();ctx.globalAlpha=.40;ctx.imageSmoothingQuality='low';ctx.transform(1,0,-kx,ky,x+kx*fl,y-ky*fl);ctx.scale(q.sx,q.sy);ctx.drawImage(silh(q.f),q.x0,q.y0,q.s,q.s);ctx.restore()}
 // the light that lives between the two horns of the monsters' gate
 function gateLight(on){const G=gateSpot(),[x,y0]=scr(G[0],G[1]),S=ss(T)*GATEK,y=y0-S*.52,rx=S*(ROT?.60:.30),ry=S*.66;ctx.save();ctx.translate(x,y);if(!ROT)ctx.rotate(.10);ctx.globalAlpha=on?1:.35;
