@@ -27,10 +27,11 @@ two=$(born); pic 3-page-emptied; echo "after the page lost everything: game $two
 [ "$one" = "$two" ] || die "A new game went over the one Android kept."
 until_ '[ "$(page "born.:$one")" -gt 0 ]' || die "Android's copy didn't bring the game back."
 echo "and the page goes on with it"
-# a run in the app, as sharp as on a real phone: the land is many pictures, and they have only ever been seen in a browser on a computer
-$ADB shell settings put secure immersive_mode_confirmations confirmed; $ADB shell am force-stop $PKG; $ADB shell wm size 1080x2280; $ADB shell wm density 420; sleep 8; alive "asking for a bigger screen"
-start; sleep 25; pic 4-menu; $ADB shell input tap 540 1760; until_ '[ "$(page runewarden-run)" -gt 0 ]' || die "New run was tapped and no run is going on."
-sleep 6; pic 5-a-run; $ADB shell input tap 242 1731; sleep 3; for y in 1050 1200; do $ADB shell input draganddrop 102 1590 380 $y 1200; sleep 1; done; pic 6-the-land; $ADB shell input tap 819 2187; sleep 14; alive "a fight"; pic 7-a-fight
+# a run in the app, as sharp as on a real phone: the land is many pictures, and they have only ever been seen in a browser on a computer.
+# (1080x1920 is as big as this emulator gets; where to tap was measured in a browser of exactly that size, 411x731 points)
+$ADB shell settings put secure immersive_mode_confirmations confirmed; $ADB shell am force-stop $PKG; $ADB shell wm size 1080x1920; $ADB shell wm density 420; sleep 8; alive "asking for a bigger screen"
+start; sleep 25; pic 4-menu; $ADB shell input tap 540 1404; until_ '[ "$(page runewarden-run)" -gt 0 ]' || die "New run was tapped and no run is going on."
+sleep 6; pic 5-a-run; $ADB shell input tap 243 865; sleep 3; $ADB shell input swipe 173 1315 418 754 1500; sleep 3; pic 6-the-land; $ADB shell input tap 819 1828; sleep 14; alive "a fight"; pic 7-a-fight
 { echo "memory: $($ADB shell dumpsys meminfo $PKG 2>/dev/null | tr -d '\r' | grep -m1 -E 'TOTAL( PSS)?:' | tr -s ' ')"; $ADB shell dumpsys meminfo 2>/dev/null | tr -d '\r' | grep -iE "runewarden|webview" | sort -u | head -6; } | tee "$OUT/memory.txt"
 $ADB logcat -d 2>/dev/null | grep -iE "chromium|GL_|webview" | grep -iE "error|warn|lost|fail" | grep -viE "ReadPixels" | tail -30 > "$OUT/web-view.txt"; $ADB shell wm size reset; $ADB shell wm density reset
 $ADB logcat -d 2>/dev/null | grep -iE "fatal|AndroidRuntime" | tail -20 > "$OUT/crashes.txt"

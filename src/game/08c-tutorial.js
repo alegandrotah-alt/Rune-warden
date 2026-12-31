@@ -32,8 +32,10 @@ function tutTick(dt){if(!TUT||!DOM)return;const s=TUTS[TUT.i],co=$('coach'),ring
   // bubble beside the target, kept on screen
   const bw=co.offsetWidth||300,bh=co.offsetHeight||120;const y0=(UI.topB||44)+8;let x=clamp((r.l+r.r)/2-bw/2,8,W-bw-8),y=r.t-bh-22;if(r.t>H*.55&&s.hand)y=y0;if(y<y0)y=r.b+16;if(y+bh>H-4)y=clamp(H/2-bh/2,y0,H-bh-4);
   if(r.b-r.t>H*.5){y=y0+(ROT?40:6);x=clamp(r.r-bw-10,8,W-bw-8)}
-  // sideways phone: the shop is a column on the right, so the bubble sits to its left
-  if(UI.shopW&&r.l>W-UI.shopW-20){x=Math.max(8,r.l-bw-16);y=clamp((r.t+r.b)/2-bh/2,y0,H-bh-4)}
+  // upright, a bubble about the shop would stand on the castle it speaks of: then it moves up onto the field
+  if(ROT&&r.t>H*.55&&!s.hand){const k=scr(FW+T*.62,FH/2)[1],a=k-ss(T*1.55),b=k+ss(T*1.3)+13;if(y<b&&y+bh>a&&a-bh-8>=y0)y=a-bh-8}
+  // sideways phone: the shop is a column on the right, so the bubble sits to its left, and to the left of the castle too
+  if(UI.shopW&&r.l>W-UI.shopW-20){x=Math.max(8,Math.min(r.l-bw-16,scr(FW+T*.62,FH/2)[0]-ss(T)-bw));y=clamp((r.t+r.b)/2-bh/2,y0,H-bh-4)}
   const k2=Math.round(x)+','+Math.round(y);if(k2!==TUT.ck){TUT.ck=k2;co.style.left=x+'px';co.style.top=y+'px'}}
 // a ghost hand that shows the drag from bench to field
 function drawTutHand(){if(!TUT||!TUTS[TUT.i].hand||!TUT.tile||R.phase!=='plan')return;const i=R.bench.findIndex(Boolean);if(i<0)return;const a=benchSlot(i),c=TUT.tile,[bx,by]=scr(hx(c[0],c[1]),hy(c[1]));
