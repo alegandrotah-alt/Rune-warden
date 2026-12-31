@@ -21,7 +21,7 @@ Made on 31 December 2026, after the owner wrote: "The map looks extremely low qu
 - Water has a pattern that fits onto itself on every hex, so a lake has no joints. The game lays only its surface again (`waterTop`) and moves it.
 
 ## In the game (`src/game/06a-land.js`)
-- `buildIsland()` lays one picture of the whole island at exactly the sharpness of the screen; `buildSky()` the sky; both together are one copy a frame. While the view moves the picture is only pushed about and is laid again once the fingers rest.
+- `buildIsland()` lays one picture of the whole island at exactly the sharpness of the screen, but never finer than the tiles are (`isleK`); `buildSky()` the sky; both together are one copy a frame. While the view moves the picture is only pushed about and is laid again once the fingers rest.
 - `cutOut()` for pictures painted once (map, rooms, cards), `putP()` for what is drawn every frame.
 - Land that rises or falls is a tile of its own (`loneTile`), and what stands in front of it hides it.
 - Mist and the shadows of clouds (`softly`) are gathered in a small picture and stretched over the board eleven times a second; in between they are part of the still picture. Stretching anything over the whole screen in every frame costs as much as all heroes together.
