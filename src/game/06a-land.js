@@ -6,7 +6,7 @@
 const LANDB=['crypt','wood','ember','bog','frost','dunes','rift'],PPT=224;
 const landOf=a=>LANDB[actD(a).obs??a]||'crypt',landSh=()=>'land_'+landOf(R.act)+(ROT?'_p':'_l');
 const LANDOK=()=>!!(R&&SPR.st[landSh()]!==-1&&DOM);
-let LK=1,SC={},SCN=0,ISL=null,ISIG='',SKYB=null,SSIG='',BGC=null,BGOK=0,BGV='',BGT=0,LCUT={};
+let LK=1,SC={},SCK='',SCN=0,ISL=null,ISIG='',SKYB=null,SSIG='',BGC=null,BGOK=0,BGV='',BGT=0,LCUT={};
 // a piece of a sheet at the sharpness the board has now (LK: phone pixels for one pixel of the sheet)
 function piece(sh,k,ks){const F=LANDF[sh],f=F&&F[k];if(!f)return null;const id=sh+'|'+k+(ks?'|'+ks:'');let s=SC[id];if(s)return s;const im=sheet(sh);if(!im)return null;const q=(ks||1)*LK;
   const w=Math.max(1,Math.round(f[2]*q)),h=Math.max(1,Math.round(f[3]*q)),c=mk(w,h),g=c&&c.getContext('2d');if(!g||!g.drawImage)return null;let src=im,X=f[0],Y=f[1],a=f[2],b=f[3];
@@ -34,7 +34,7 @@ const hexTop=dx=>ROT?dx>.577?-1:VY*(dx<.289?.5:.5*(.577-dx)/.288):dx>.5?-1:VY*.5
 const isleK=()=>Math.min(VIEW.s*DPR,PPT/T);
 // a big picture gives its memory back at once instead of whenever the browser cleans up
 const letGo=c=>{if(c)c.width=c.height=0};
-function buildIsland(){const sh=landSh(),b=landOf(R.act),im=sheet(sh);if(!im)return false;const F=R.field,sd=R.seed||0;let K=isleK();LK=K*T/PPT;SC={};LCUT={};
+function buildIsland(){const sh=landSh(),b=landOf(R.act),im=sheet(sh);if(!im)return false;const F=R.field,sd=R.seed||0;let K=isleK();LK=K*T/PPT;{const k=[LK.toFixed(5),sh,R.omen||'',R.act].join();if(k!==SCK){SCK=k;SC={};LCUT={}}}// tiles cut to this size stay as long as size, land and light do
   const cells=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(landish(c,r))cells.push([c,r]);for(const q of vland())cells.push(q);if(!UI.menu||1)for(const q of PORTR)cells.push(q);
   const at=(c,r)=>ROT?[hy(r)*K,hx(c,r)*K*VY]:[hx(c,r)*K,hy(r)*K*VY],P=cells.map(([c,r])=>{const p=at(c,r);return{c,r,x:p[0],y:p[1],h:hh(c+3,r+5,sd)}});let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
   const U=T*K;x0=Math.floor(x0-U*1.1);x1=Math.ceil(x1+U*1.1);y0=Math.floor(y0-U*1.0);y1=Math.ceil(y1+U*3.1);const w=x1-x0,h=y1-y0,c=mk(w,h),g=c&&c.getContext('2d');if(!g||!g.createLinearGradient)return false;
@@ -44,11 +44,12 @@ function buildIsland(){const sh=landSh(),b=landOf(R.act),im=sheet(sh);if(!im)ret
   // rock that hangs from the middle of the island, then the tiles from back to front
   for(const p of P){const d=dist.get(p.c*100+p.r)||1;if(d<2)continue;const s=hazed(sh,'u'+(p.h>>>4)%4);if(s)lay(s,p.x,p.y+U*.35*Math.min(d,4))}
   for(const p of P){const k=tileKey(p.c,p.r,p.h),s=hazed(sh,k)||hazed(sh,'g0');p.k=k;if(s)lay(s,p.x,p.y+(k==='w0'||k[0]==='k'?0:((p.h>>>9)%7-3)*.0055*U))}
+  const m=mk(w,h);m.getContext('2d').drawImage(c,0,0);
   // the land is not one colour: patches of light and shade, brighter towards the light, tinted by an omen
-  const sofT=(x,y,r,v,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${v},${a})`);q.addColorStop(1,`rgba(${v},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};g.globalCompositeOperation='source-atop';
-  g.globalCompositeOperation='soft-light';for(let i=0;i<26;i++){const p=P[hh(i,71,sd)%P.length],r=U*(1.2+(hh(i,73,sd)%100)/60);g.save();g.beginPath();g.rect(p.x-x0-r,p.y-y0-r*VY,r*2,r*2*VY);g.clip();g.translate(0,(p.y-y0)*(1-VY));g.scale(1,VY);sofT(p.x-x0,p.y-y0,r,i%5<3?'0,0,0':'255,244,214',i%5<3?.42:.30);g.restore()}
-  // soft-light also touches what is empty: cut it back to the land (the picture's own shape was kept)
-  const m=mk(w,h),mg=m.getContext('2d');for(const p of P){const s=hazed(sh,p.k)||hazed(sh,'g0');if(s)mg.drawImage(s.c,Math.round(p.x-x0-s.ax),Math.round(p.y-y0-s.ay))}for(const p of P){const d=dist.get(p.c*100+p.r)||1;if(d<2)continue;const s=hazed(sh,'u'+(p.h>>>4)%4);if(s)mg.drawImage(s.c,Math.round(p.x-x0-s.ax),Math.round(p.y+U*.35*Math.min(d,4)-y0-s.ay))}
+  // (the patches are soft, so they are gathered in a picture of a sixth of the size and laid on in one go)
+  {const f=6,q=mk(w/f,h/f),z=q.getContext('2d');z.scale(1/f,1/f);for(let i=0;i<26;i++){const p=P[hh(i,71,sd)%P.length],r=U*(1.2+(hh(i,73,sd)%100)/60),x=p.x-x0,y=(p.y-y0)/VY,d=i%5<3,v=d?'0,0,0':'255,244,214',l=z.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,`rgba(${v},${d?.42:.30})`);l.addColorStop(1,`rgba(${v},0)`);z.save();z.scale(1,VY);z.fillStyle=l;z.fillRect(x-r,y-r,r*2,r*2);z.restore()}
+   g.globalCompositeOperation='soft-light';g.drawImage(q,0,0,q.width*f,q.height*f)}
+  // soft-light also touches what is empty: cut it back to the land (its shape was kept)
   g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);g.globalCompositeOperation='source-atop';
   {const q=g.createLinearGradient(0,0,w*.7,h*.75);q.addColorStop(0,'rgba(255,240,205,.10)');q.addColorStop(.45,'rgba(255,240,205,0)');q.addColorStop(1,'rgba(4,8,24,.20)');g.fillStyle=q;g.fillRect(0,0,w,h)}
   const o=OM();if(o){// (an omen colours the land; only the moonless one also takes its light)
