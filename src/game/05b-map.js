@@ -19,6 +19,7 @@ function genMap(){if(R.endless||R.final||R.wave>30&&!R.rift){R.map=null;R.node='
   // every act has at least one elite to hunt
   if(!N.some(row=>row.some(n=>n&&n.t==='elite'))){const c=[];for(let f=FN<MAPF?1:3;f<FN-2;f++)for(let l=0;l<MAPL;l++)if(N[f][l]&&N[f][l].t==='battle')c.push(N[f][l]);if(c.length)rndS(c).t='elite'}
   R.map={act:R.act,nodes:N,pos:null,next:null,seen:[],w0:R.rift?R.wave:0};R.node=null;grudgeMap()}
+let MAPAT=null;// where the boss stands on the screen (null: the map isn't laid out yet)
 let GHF=-1;// the row of the map where your best run fell (-1: not in this act)
 const mapFloor=()=>R.map&&R.map.w0?R.wave-R.map.w0:(R.wave-1)%MAPF;
 function mapOptions(){const M=R.map;if(!M||!M.nodes||R.endless)return[];const f=mapFloor(),row=M.nodes[f];if(!row)return[];
@@ -43,13 +44,15 @@ function nodeQ(q){q=q.slice();const add=(R.node==='elite'?2:0)+(R.hoard?2:0);
 // ---------- the map screen: hexagon rooms on a winding road, the act's boss at the end of it ----------
 // Upright the road climbs from the bottom of the screen to the boss at the top; sideways it runs left to right, so the ten
 // floors always lie along the long side.
-function showMap(){if(!DOM||!R.map||!R.map.nodes)return;$('ovMap').classList.add('wide');$('ovMap').hidden=false;turn();const M=R.map,FN=M.nodes.length,box=$('mapGrid'),opts=R.phase==='plan'?mapOptions():[],cur=mapFloor(),pick=opts.length>0,B=actD(R.act).boss;
+function showMap(){if(!DOM||!R.map||!R.map.nodes)return;MAPAT=null;$('ovMap').classList.add('wide');$('ovMap').hidden=false;turn();const M=R.map,FN=M.nodes.length,box=$('mapGrid'),opts=R.phase==='plan'?mapOptions():[],cur=mapFloor(),pick=opts.length>0,B=actD(R.act).boss;
   {const o=OM(),e=$('mapT');e.textContent=R.rift?'The Rift':`Act ${ACTR[R.act]}, ${actD(R.act).n}`;const G=!R.grDone&&M.nodes.some(row=>row.some(n=>n&&n.gr))?grudge():null;
     const gh_=ghostOf(),gf=gh_?gh_.f+1-(R.wave-cur):-1;$('mapS').innerHTML='<span id="mapN">'+(pick?M.next?`Next: <b>${NODES[R.node].n}</b>. ${NODES[R.node].d} Tap another lit room to change your mind.`:'Choose your next room.':'Your road through this act.')+(G?` <b>${grudgeName(G)}</b> waits in the red one.`:'')+'</span>'+(o?`<span class="omc" style="${lit(o.col)}">${icon(o.ic)}${o.n}: ${o.s}</span>`:'')+(sealed()&&!R.endless?`<span class="omc" style="${lit('#ffd76a')}">${icon('chest')}<span>${chestFoe()} guards your chest: ${gemI}${chestNext()}</span></span>`:'')+(gf>=0&&gf<FN?`<span class="omc gh">${icon('flag')}Your best run fell on floor ${gh_.f+1}.</span>`:'');GHF=gf}
   $('mapLeg').innerHTML=Object.keys(NODES).filter(k=>k!=='boss').map(k=>`<span style="${lit(NODES[k].col)}">${hx_(NODES[k].ic)}${NODES[k].n}</span>`).join('');$('mapClose').hidden=needMap();
+  // only the lanes this act really has: three of them get the whole width, instead of one half of it staying empty
+  const LU=[];for(let l=0;l<MAPL;l++)if(M.nodes.some((row,f)=>f<FN-1&&row[l]))LU.push(l);const NL=Math.max(1,LU.length);
   const vert=ROT,GW=box.clientWidth||360,GH=box.clientHeight||300,
     // rooms stray a little from their lane, but never onto the room next to them
-    jit=Math.max(0,Math.min(vert?9:8,(vert?1-50*MAPL/GW:1-48*MAPL/GH)/MAPL*100)),J=(f,l,q)=>f===FN-1?0:((hh(f*7+l,q,31)%100)/100-.5),wt=f=>f<cur-1?.62:f===cur?1.34:1,PS=[],len=f=>PS[f]/PS[FN]*100,lane=l=>(l+.5)/MAPL*100,X=(f,l)=>vert?lane(l)+J(f,l,3)*jit:len(f)+J(f,l,5)*2.6,Y=(f,l)=>vert?100-len(f)+J(f,l,5)*2.2:lane(l)+J(f,l,3)*jit,HX=[];
+    jit=Math.max(0,Math.min(vert?9:8,(vert?1-50*NL/GW:1-48*NL/GH)/NL*100)),J=(f,l,q)=>f===FN-1?0:((hh(f*7+l,q,31)%100)/100-.5),wt=f=>f<cur-1?.62:f===cur?1.34:1,PS=[],len=f=>PS[f]/PS[FN]*100,lane=(f,l)=>f===FN-1?50:(Math.max(0,LU.indexOf(l))+.5)/NL*100,X=(f,l)=>vert?lane(f,l)+J(f,l,3)*jit:len(f)+J(f,l,5)*2.6,Y=(f,l)=>vert?100-len(f)+J(f,l,5)*2.2:lane(f,l)+J(f,l,3)*jit,HX=[];
   // floors behind you take less room, the one you choose from more; the last entry is the whole length of the road
   for(let f=0;f<FN;f++)PS[f]=f===0?vert?cur?.55:.88:.42:PS[f-1]+(f===FN-1?(vert?2:1.48):(wt(f-1)+wt(f))/2);PS[FN]=PS[FN-1]+(vert?1:1.1);
   const T_=M.tr||[],been=(f,l)=>T_[f]===l,ND=[],RD=[],AT={};let svg=`<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`;
@@ -62,7 +65,7 @@ function showMap(){if(!DOM||!R.map||!R.map.nodes)return;$('ovMap').classList.add
     const nm=boss?MON[B].n:gr?grudge().n:N.n;b.innerHTML=(boss||gr?'':`<span class="hx${can||here?'':' off'}">${N.ic}</span>`)+(can||boss||gr?`<small>${nm}</small>`:'');b.setAttribute('aria-label',nm);if(boss||gr){const p=pic('m_'+(boss?B:grudge().k),boss?118:62);if(p)b.prepend(p)}
     b.addEventListener('click',()=>{if(!can){mapSay(boss?`${MON[B].n} waits at the end of the act.${MON[B].sig?` ${MON[B].sig.n}: ${MON[B].sig.d}`:''}`:gr?`${grudgeName(grudge())} waits here (${grudge().aff.map(a=>AFFIX[a].n).join(', ')}). Slay it for gems, an item and gold, or go around.`:`${N.n}: ${N.d}`);return}if(chooseNode(f,l)===false){showMap();return}$('ovMap').hidden=true;uiRefresh()});box.appendChild(b)}
   // a room's name goes to the side where it lies on no other room. Where there is no such side it stays away (until build 46 one in fourteen lay on a neighbour, on a 360-px phone one in seven): the room's sign says it, and the line above the map once it's tapped
-  const LND=mapArt(box,ND,RD.map(e=>({a:AT[e[0]],b:AT[e[1]],s:e[2]})),vert,Math.min(.30,(vert?GW/MAPL:GW/(FN+1))*.84/226,(vert?GH/(FN+1.42):GH/MAPL)*1.22/226));
+  const LND=mapArt(box,ND,RD.map(e=>({a:AT[e[0]],b:AT[e[1]],s:e[2]})),vert,Math.min(.30,(vert?GW/NL:GW/(FN+1))*.84/226,(vert?GH/(FN+1.42):GH/NL)*1.22/226));
   {const put=[],over=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])),
       // how much of a name lies inside a room's hexagon: felt at 27 points, since the corners of its box are empty
       on=(r,o)=>{if(LND)return LND[HX.indexOf(o)].reduce((n,q)=>n+over(r,q),0);const e=o.b.querySelector('.hx');if(!e)return over(r,o.r);const W=e.offsetWidth/2+1,H=e.offsetHeight/2+1;let n=0;for(let i=0;i<9;i++)for(let j=0;j<3;j++){const x=Math.abs(r[0]+2+(r[2]-r[0]-4)*i/8-o.x),y=Math.abs(r[1]+2+j*5-o.y);if(x<W&&y<H*(1-x/W/2))n++}return n/27*(r[2]-r[0])*14};
@@ -71,6 +74,8 @@ function showMap(){if(!DOM||!R.map||!R.map.nodes)return;$('ovMap').classList.add
       if(LND&&!B_){const k=LND.k;S.dn[1]=h.y+27*k+2;S.up[1]=h.y-50*k;S.rt=[h.x+33*k,h.y+3];S.lf=[h.x-31*k-w,h.y+3]}
       for(const k of B_?['dn','rt','lf','up']:LND?['dn','rt','lf','up']:vert?['up','dn','rt','lf']:['dn','up','rt','lf']){const mv=k==='up'||k==='dn'?clamp(S[k][0],-6,GW+6-w)-S[k][0]:0,r=[S[k][0]+mv,S[k][1],S[k][0]+mv+w,S[k][1]+14];let c=(r[0]<-8||r[2]>GW+8?w*50:0)+(r[1]<-4||r[3]>GH+8?w*30:0);for(const o of HX)if(o!==h)c+=on(r,o);for(const o of put)c+=over(r,o)*2;if(!best||c<best.c-8)best={c,k,r,mv}}
       h.b.dataset.s=best.k;if(best.mv)t.style.marginLeft=best.mv+'px';if(LND&&!B_){t.style.left=S[best.k][0]+w/2-h.x+h.b.offsetWidth/2+'px';t.style.top=S[best.k][1]-h.y+h.b.offsetHeight/2+'px'}if(best.c>w*1.2&&!B_&&!h.b.classList.contains('gr'))t.hidden=true;else put.push(best.r)}}
+  // the sky is painted now, since an omen hangs behind the boss, wherever that is
+  {const a=box.getBoundingClientRect(),b=$('ovMap').getBoundingClientRect();MAPAT={x:a.left-b.left+X(FN-1,2)*GW/100,y:a.top-b.top+Y(FN-1,2)*GH/100};if($('scrim').classList.contains('air'))scrimSky()}
   if(!$('toast').hidden)toastSpot()}
 // a room that is out of reach says what it is in the line above the map, not in a message on top of it
 function mapSay(t){const e=$('mapN');if(!e)return;e.textContent=t;e.className='';void e.offsetWidth;e.className='say';sfx('click',.3)}
