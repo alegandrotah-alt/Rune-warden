@@ -125,20 +125,23 @@ function drawLiveTerrain(){const F=R.field,NEW=LANDOK()&&!!ISL;
       ctx.strokeStyle='rgba(220,170,255,.75)';ctx.lineWidth=Math.max(1.2,s*.025);for(let i=0;i<3;i++){ctx.rotate(TIME*(1.2+i*.5));ctx.beginPath();ctx.arc(0,0,s*(.3-i*.07),0,4)}ctx.stroke()}
     ctx.restore();
     if(on){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.45+.2*Math.sin(TIME*3+g.id)+(g.flash>0?.4:0);const gl=glow('170,90,255');if(gl)ctx.drawImage(gl,x-s*.6,y-s*.75,s*1.2,s*1.1);ctx.restore()}
-    if(on&&plan){const n=gateCount(g.id);if(n){ctx.save();upr();const [X,Y]=scr(hx(g.c,g.r),hy(g.r)),bx=X+s*.3,by=Y-s*.42,br=Math.max(8,s*.17);gateBadge(n,bx,by,br);ctx.restore()}}}}
+    if(on&&plan){const n=gateCount(g.id);if(n){const [X,Y]=scr(hx(g.c,g.r),hy(g.r));SIGNS.push({y:Y,X:X+s*.3,Y:Y-s*.42,g:n,px:Math.max(8,s*.17)})}}}}
+// The numbers on runes, portals and gates belong to a hex: they are drawn with whoever stands about, from back to front, so that
+// nothing behind them ever covers them, and no tree in front of them either.
+let SIGNS=[];
+function drawSign(n){if(n.g)return gateBadge(n.g,n.X,n.Y,n.px);ink(n.t,n.X,n.Y,n.px,n.col);const K=n.K;if(K&&K.icn){const r=Math.max(8,ss(10)),gy=n.Y-Math.max(15,ss(22));hexI(n.X,gy,r*1.15);ctx.fillStyle=K.col;ctx.fill();drawIcon(K.icn,n.X,gy,r*1.4,hsg(9))}}
 function drawRunes(){
   for(const q of R.field.runes){const x=sx(hx(q.c,q.r)),y=sy(hy(q.r)),s=ss(T),f=q.flash>0?q.flash/.3:0;if(q.flash>0)q.flash-=FRAME_DT;const v=runeMul(q);if(LANDOK()&&ISL){const [X,Y]=scr(hx(q.c,q.r),hy(q.r));ctx.save();upr();putP('works','disc_rune',X,Y);ctx.restore()}
     ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55+.25*Math.sin(TIME*3+q.c)+f*.5;const K=q.k&&RKIND[q.k],gl=glow(K?K.rgb:'120,170,255');if(gl)ctx.drawImage(gl,x-s*.8,y-s*.55,s*1.6,s*1.1);ctx.restore();
     if(K){ctx.strokeStyle=K.col;ctx.lineWidth=Math.max(1,ss(1.5));ctx.setLineDash([ss(5),ss(4)]);ctx.beginPath();ctx.ellipse(x,y,s*.47,s*.47*VY,TIME*.6,0,6.283);ctx.stroke();ctx.setLineDash([])}
     ctx.strokeStyle=f?'#ffffff':K?K.col:'#9cc4ff';ctx.lineWidth=Math.max(1.5,ss(2.5));ctx.beginPath();ctx.ellipse(x,y,s*.38,s*.38*VY,0,0,6.283);ctx.stroke();
     ctx.save();ctx.translate(x,y);ctx.scale(1,VY);ctx.rotate(TIME*.6+q.ph);ctx.strokeStyle='rgba(190,215,255,.85)';ctx.lineWidth=Math.max(1,ss(1.6));for(let i=0;i<6;i++){ctx.rotate(1.047);ctx.beginPath();ctx.moveTo(s*.2,0);ctx.lineTo(s*.32,0);ctx.stroke()}ctx.restore();
-    ctx.save();upr();const [X,Y]=scr(hx(q.c,q.r),hy(q.r));ink('×'+v,X,Y,Math.max(13,ss(21)),f?'#ffffff':'#e4eeff');
-    if(K&&K.icn){const r=Math.max(8,ss(10)),gy=Y-Math.max(15,ss(22));hexI(X,gy,r*1.15);ctx.fillStyle=K.col;ctx.fill();drawIcon(K.icn,X,gy,r*1.4,hsg(9))}ctx.restore()}}
+    {const [X,Y]=scr(hx(q.c,q.r),hy(q.r));SIGNS.push({y:Y,X,Y,t:'×'+v,px:Math.max(13,ss(21)),col:f?'#ffffff':'#e4eeff',K})}}}
 function drawPortals(){
   for(const q of R.field.portals){const x=sx(hx(q.c,q.r)),y=sy(hy(q.r)),s=ss(T),f=q.flash>0?q.flash/.4:0;if(q.flash>0)q.flash-=FRAME_DT;if(LANDOK()&&ISL){const [X,Y]=scr(hx(q.c,q.r),hy(q.r));ctx.save();upr();putP('works','disc_port',X,Y);ctx.restore()}
     ctx.save();ctx.translate(x,y);ctx.scale(1,VY);for(let i=0;i<3;i++){ctx.rotate(TIME*(1.4+i*.4));ctx.strokeStyle=`rgba(${190-i*30},${110+i*20},255,${.75-i*.15})`;ctx.lineWidth=Math.max(1.5,ss(3-i*.6));ctx.beginPath();ctx.arc(0,0,s*(.38-i*.08),0,4.4);ctx.stroke()}
     ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.6+f*.4;const gl=glow('170,90,255');if(gl)ctx.drawImage(gl,-s*.5,-s*.5,s,s);ctx.restore();
-    ctx.save();upr();const [X,Y]=scr(hx(q.c,q.r),hy(q.r));ink('×'+portalMul(q),X,Y-s*.42,Math.max(12,ss(18)),'#ecd6ff');ctx.restore()}}
+    {const [X,Y]=scr(hx(q.c,q.r),hy(q.r));SIGNS.push({y:Y,X,Y:Y-s*.42,t:'×'+portalMul(q),px:Math.max(12,ss(18)),col:'#ecd6ff'})}}}
 // how many monsters a gate sends: a violet hexagon with the number
 function gateBadge(n,x,y,r){hexI(x,y,r*1.3);const g=ctx.createLinearGradient(0,y-r,0,y+r);g.addColorStop(0,'#e2c4ff');g.addColorStop(1,'#a566ff');ctx.fillStyle=g;ctx.fill();ctx.font=FN(Math.max(10,r*1.35),800,1);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#1c0a33';ctx.fillText(n,x,y+.5)}
 function drawSpawnAndKeep(){const NEW=LANDOK()&&!!ISL;
@@ -273,13 +276,14 @@ function render(dt){
   if(!ctx||!R)return;TIME+=dt;CVNEW=0;
   let shx=0,shy=0;if(SHK>0){shx=(Math.random()-.5)*SHK;shy=(Math.random()-.5)*SHK;SHK=Math.max(0,SHK-dt*40)}BASEM=camBase(dt,shx,shy);ctx.save();upr();
   if(drawGround()===false){if(!UI.menu)drawBench();ctx.restore();return}const NEW=LANDOK()&&!!ISL;
-  upr();if(NEW){liveWater();gateLight(activeGates().has(0))}drawRise();drawFall();gnd();drawLiveTerrain();drawLey();drawRoute();drawPortals();drawRunes();drawExpand();upr();drawSky();gnd();
+  upr();if(NEW){liveWater();gateLight(activeGates().has(0))}drawRise();drawFall();gnd();SIGNS.length=0;drawLiveTerrain();drawLey();drawRoute();drawPortals();drawRunes();drawExpand();upr();drawSky();gnd();
   if(R.b)for(const tp of R.b.traps){const x=sx(tp.x),y=sy(tp.y),s=ss(T*.35);ctx.strokeStyle='#9aff6a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,s,s*VY,0,0,6.283);ctx.stroke();for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(i*1.57+.78)*s,y+Math.sin(i*1.57+.78)*s*VY);ctx.stroke()}}
   drawZones();
   drawPlacement();if(R.phase==='wave')for(const h of R.board)if(h.k==='templar'&&!h.ko)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++){if(Math.hypot(hx(cc,rr)-hx(h.c,h.r),hy(rr)-hy(h.r))<T*2.1){hexPath(ctx,cc,rr,.9);ctx.fillStyle=`rgba(255,230,140,${.07+.03*Math.sin(TIME*3)})`;ctx.fill()}}
   upr();
   // everything that stands on the field, back to front
   const list=[],dep=(x,y)=>scr(x,y)[1];for(const o of R.field.obs)list.push({y:dep(hx(o.c,o.r),hy(o.r)),o});for(const h of R.board)if(!(DRAG&&DRAG.h===h))list.push({y:dep(hx(h.c,h.r),hy(h.r)),h});if(R.b){for(const m of R.b.mons)if(m.hp>0)list.push({y:dep(m.x,m.y)+(m.fly?ss(T*1.2):0),m});for(const t of R.b.turrets||[])list.push({y:dep(t.x,t.y),t});for(const s of R.b.herd||[])if(s.x!=null)list.push({y:dep(s.x,s.y),s});for(const z of R.b.zones)if(z.k==='briar')list.push({y:dep(z.x,z.y)-ss(T*.12),z})}
+  for(const n of SIGNS){let y=n.y-.5;for(const o of R.field.obs){const [ox,oy]=scr(hx(o.c,o.r),hy(o.r));if(oy>n.y+1&&oy<n.y+ss(T*1.2)&&Math.abs(ox-n.X)<ss(T*.62))y=Math.max(y,oy+.2)}list.push({y,n})}
   list.sort((a,b)=>a.y-b.y);
   // first the plinths, then everybody's shadow, then the figures themselves
   if(casts()){for(const it of list)if(it.h)it.lift=drawPlatform(it.h);for(const it of list){if(it.h){const h=it.h,X=hx(h.c,h.r),Y=hy(h.r),[x,y]=scr(X,Y);castShadow(h,x,y-it.lift+ss(T*.12),X,Y)}else if(it.m&&!it.m.phased&&!(it.m.veil&&!(it.m.revT>0))){const m=it.m,[x,y]=scr(m.x,m.y);castShadow(m,x,y-rise_(m.x,m.y),m.x,m.y)}}}
@@ -291,7 +295,7 @@ function render(dt){
       if(R.phase==='wave'&&!h.ko){const D=HEROES[h.k],y=yb-ss(T*1.3),bw=ss(T*.62),bh=Math.max(3,ss(4.5));
         if(h.hpMax){const p=clamp(h.hp/h.hpMax,0,1);hpBar(h,x,y-bh-2,bw,bh,p,h.hurtT>0?'#ffffff':p>.5?'#5fd16a':p>.25?'#ffc04a':'#ff4a4a');if(h.shd>0){ctx.fillStyle='#ffe9b0';rr(x-bw/2,y-bh*2-3,Math.max(3,bw*clamp(h.shd/h.hpMax,0,1)),Math.max(2,bh*.55),1);ctx.fill()}}
         const mp=clamp(h.mana/D.mana,0,1),mh=Math.max(2,bh*.6);ctx.fillStyle=hsg(7,.85);rr(x-bw/2-1.5,y+.5,bw+3,mh+3,mh);ctx.fill();if(mp>0){ctx.fillStyle=mp>=1?'#bfe8ff':'#4ab8ff';rr(x-bw/2,y+2,Math.max(mh,bw*mp),mh,mh/2);ctx.fill()}}}
-    else if(it.t)drawTurret(it.t);else if(it.s)drawHerd(it.s);else if(it.z)drawBriar(it.z);else drawMon(it.m)}
+    else if(it.n)drawSign(it.n);else if(it.t)drawTurret(it.t);else if(it.s)drawHerd(it.s);else if(it.z)drawBriar(it.z);else drawMon(it.m)}
   drawBonds();drawZoneTops();drawSpawnAndKeep();
   if(R.b)for(const q of R.b.projs)drawProj(q);
   drawFx(dt);drawAmbient(dt);landIn();drawBench();drawMerge(dt);
