@@ -3,4 +3,4 @@
 - An omen now fills the sky. A blood moon, a giant, a host of the fallen rise out of the clouds behind your island.
 - Every room has a new picture, set in the land you're in.
 - The picture is up to half as sharp again as before, and one slow moment no longer leaves the game blurred until you close it.
-- The castle's guards stand beside it, each with its sign and level at its feet.
+- The castle is new in all four colours, its guards stand beside it with their sign and level at their feet, and everybody on the land throws a shadow on it.
