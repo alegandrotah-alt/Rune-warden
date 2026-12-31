@@ -21,8 +21,8 @@ function omenPic(k,w,h,dpr,fx,fy,noIsle){const O=OMENS[k],c=O&&mk(Math.round(w*d
 function paintOmen({k,c,fx,fy,noIsle}){const O=OMENS[k],g=c.getContext('2d');if(!g||!g.createLinearGradient)return true;const Q=c.width,Z=c.height,x=Q*fx,r=Math.min(Q*.40,Z*.40),y=Z*fy,hy=y+r*.42,D=Math.max(Q*1.35,(Z-hy)/.64,hy/.30);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';
   let ok=skyOn(g,Q,Z,D,(Q-D)/2,hy-D*.32,0,{o:O});ok=omenRise(g,k,x,y,r,Q,Z,hy)&&ok;
   // the isle, with the keep on it
-  const L=ISLL(landOf(R?R.act:0)),hz=hexRGB(mixHex(O.sky[1],O.sky[0],.45)),u=Math.min(Q*.40,Z*.34)/226,iy=Math.min(Z*.80,y+r*1.02),a=cutOut('isles',L+'0',u,1,{hz,haze:.7,from:.3,dim:.22,fade:[.55,.98]}),b=cutOut('keep_blue','k',u*.62,1,{hz,dim:.12});
-  if(noIsle)return ok;if(a&&b){g.drawImage(a.c,x-a.ax,iy-a.ay);g.drawImage(b.c,x-b.ax,iy+u*14-b.ay)}else ok=false;return ok}
+  const L=ISLL(landOf(R?R.act:0)),hz=hexRGB(mixHex(O.sky[1],O.sky[0],.45)),u=Math.min(Q*.56,Z*.46)/226,iy=Math.min(Z*.80,y+r*1.02),a=cutOut('isles',L+'0',u,1,{hz,haze:.7,from:.3,dim:.22,fade:[.55,.98]}),b=cutOut('keep_blue','k',u*.36,1,{hz,dim:.12});
+  if(noIsle)return ok;if(a&&b){g.drawImage(a.c,x-a.ax,iy-a.ay);g.drawImage(b.c,x-b.ax,iy+u*20-b.ay)}else ok=false;return ok}
 // ---- the reveal: the new sky fills the screen, with the omen's name and its one rule; nothing else shows until it is done ----
 // how: 'fate' (act I, waits for the player), 'chosen' (you just picked it: a short look), 'look' (its name was tapped)
 let OMT=0;

@@ -1,6 +1,6 @@
-- Every act boss now leaves a chest of gems. Open it, or seal it: the next boss drags it along on a chain, is tougher for it, and the chest more than doubles when it falls. If your keep falls first, the chest stays in the ruins.
-- You race your own best run: a flag on the keep's health bar shows what it had left on this floor, a chalk line on the map shows where it fell.
-- When the keep falls, you see how near it was: three acts as one road, your best run marked on it, and how much health the boss had left.
-- Your progress is kept in more places: with Android itself, in your phone's backup, and as a file in Documents. Under Settings you can take a copy to another phone.
-- The app tells you when a new version is ready.
-- On the map, the names of rooms no longer lie on the room beside them.
+- The battlefield is new from the ground up. Seven lands of rock, moss, ice, sand and lava hang over a sea of clouds, each with its own trees, tombs, crystals and ruins, and water that falls off the edge. All of it was made for this game.
+- The act map is now an archipelago: every room is an isle with what waits there standing on it, and the boss lives on the big one. The next step has more room, and what lies behind you sinks into the mist.
+- An omen now fills the sky. A blood moon, a giant, a host of the fallen rise out of the clouds behind your island.
+- Every room has a new picture, set in the land you're in.
+- The picture is up to half as sharp again as before, and one slow moment no longer leaves the game blurred until you close it.
+- The castle's guards stand beside it, each with its sign and level at its feet.

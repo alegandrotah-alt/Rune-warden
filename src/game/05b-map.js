@@ -51,7 +51,7 @@ function showMap(){if(!DOM||!R.map||!R.map.nodes)return;$('ovMap').classList.add
     // rooms stray a little from their lane, but never onto the room next to them
     jit=Math.max(0,Math.min(vert?9:8,(vert?1-50*MAPL/GW:1-48*MAPL/GH)/MAPL*100)),J=(f,l,q)=>f===FN-1?0:((hh(f*7+l,q,31)%100)/100-.5),wt=f=>f<cur-1?.62:f===cur?1.34:1,PS=[],len=f=>PS[f]/PS[FN]*100,lane=l=>(l+.5)/MAPL*100,X=(f,l)=>vert?lane(l)+J(f,l,3)*jit:len(f)+J(f,l,5)*2.6,Y=(f,l)=>vert?100-len(f)+J(f,l,5)*2.2:lane(l)+J(f,l,3)*jit,HX=[];
   // floors behind you take less room, the one you choose from more; the last entry is the whole length of the road
-  for(let f=0;f<FN;f++)PS[f]=f===0?.42:PS[f-1]+(f===FN-1?(vert?2:1.48):(wt(f-1)+wt(f))/2);PS[FN]=PS[FN-1]+(vert?1:1.1);
+  for(let f=0;f<FN;f++)PS[f]=f===0?vert?cur?.55:.88:.42:PS[f-1]+(f===FN-1?(vert?2:1.48):(wt(f-1)+wt(f))/2);PS[FN]=PS[FN-1]+(vert?1:1.1);
   const T_=M.tr||[],been=(f,l)=>T_[f]===l,ND=[],RD=[],AT={};let svg=`<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`;
   for(let f=0;f<FN-1;f++)for(let l=0;l<MAPL;l++){const n=M.nodes[f][l];if(!n)continue;for(const b of n.nx){const d=f===FN-2?2:b,x1=X(f,l),y1=Y(f,l),x2=X(f+1,d),y2=Y(f+1,d),live=pick&&(M.pos?M.pos.f===f&&M.pos.l===l:false),gone=been(f,l)&&(been(f+1,d)||M.pos&&M.pos.f===f+1&&M.pos.l===d),k=.45;
     RD.push([f*10+l,(f+1)*10+d,gone?'gone':live?'live':f<cur?'old':'']);svg+=`<path vector-effect="non-scaling-stroke" d="M${x1} ${y1}C${vert?`${x1} ${y1+(y2-y1)*k},${x2} ${y2-(y2-y1)*k}`:`${x1+(x2-x1)*k} ${y1},${x2-(x2-x1)*k} ${y2}`},${x2} ${y2}" class="${gone?'gone':live?'live':f<cur?'old':''}"/>`}}
