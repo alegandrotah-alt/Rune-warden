@@ -24,6 +24,7 @@ Made on 31 December 2026, after the owner wrote: "The map looks extremely low qu
 - `buildIsland()` lays one picture of the whole island at exactly the sharpness of the screen; `buildSky()` the sky; both together are one copy a frame. While the view moves the picture is only pushed about and is laid again once the fingers rest.
 - `cutOut()` for pictures painted once (map, rooms, cards), `putP()` for what is drawn every frame.
 - Land that rises or falls is a tile of its own (`loneTile`), and what stands in front of it hides it.
+- Mist is gathered in a small picture first (`drawMist`): eight wide veils laid straight onto the screen took a quarter of a frame's time. A frame of the board took 7.7 ms in build 52 and takes 10 now, a busy fight 11.9 and 14 (this container, no graphics chip, both at two pixels a point).
 - If a picture is missing the board is plain but still shows everything (`plainGround`). `browser-check.js` plays that too.
 
 ## Sharpness (`pace()` in `src/game/00-core.js`)

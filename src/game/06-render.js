@@ -272,7 +272,7 @@ function drawFx(dt){
 function render(dt){
   if(!ctx||!R)return;TIME+=dt;CVNEW=0;
   let shx=0,shy=0;if(SHK>0){shx=(Math.random()-.5)*SHK;shy=(Math.random()-.5)*SHK;SHK=Math.max(0,SHK-dt*40)}BASEM=camBase(dt,shx,shy);ctx.save();upr();
-  drawGround();const NEW=LANDOK()&&!!ISL;
+  if(drawGround()===false){if(!UI.menu)drawBench();ctx.restore();return}const NEW=LANDOK()&&!!ISL;
   upr();if(NEW){liveWater();drawMist();cloudShade();gateLight(activeGates().has(0))}drawRise();drawFall();gnd();drawLiveTerrain();drawLey();drawRoute();drawPortals();drawRunes();drawExpand();upr();drawSky();gnd();
   if(R.b)for(const tp of R.b.traps){const x=sx(tp.x),y=sy(tp.y),s=ss(T*.35);ctx.strokeStyle='#9aff6a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,s,s*VY,0,0,6.283);ctx.stroke();for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(i*1.57+.78)*s,y+Math.sin(i*1.57+.78)*s*VY);ctx.stroke()}}
   drawZones();
@@ -292,7 +292,7 @@ function render(dt){
     else if(it.t)drawTurret(it.t);else if(it.s)drawHerd(it.s);else if(it.z)drawBriar(it.z);else drawMon(it.m)}
   drawBonds();drawZoneTops();drawSpawnAndKeep();
   if(R.b)for(const q of R.b.projs)drawProj(q);
-  drawFx(dt);drawAmbient(dt);drawBench();drawMerge(dt);
+  drawFx(dt);drawAmbient(dt);landIn();drawBench();drawMerge(dt);
   // floating text
   ctx.textAlign='center';ctx.textBaseline='middle';for(const t of TXT){t.life-=dt;const a=clamp(t.life*2,0,1),age=1.1-t.life,fs=Math.max(11,ss(15))*t.s*(age<.12?.6+age/.12*.75:age<.22?1.35-(age-.12)/.1*.35:1);ctx.globalAlpha=a;ctx.font=FN(fs,800,1);ctx.lineWidth=Math.max(3,fs*.24);ctx.lineJoin='round';ctx.strokeStyle=hsg(6,.82);const [tx0,ty0]=scr(t.x,t.y),y=ty0-ss(T*.4)-(1.1-t.life)*ss(26);let X=tx0;
     // longer words stay on the screen

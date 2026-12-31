@@ -54,7 +54,7 @@ const TER={hill:1,mud:2,thorn:3,water:4};
 const TERN=['','High ground','Mud','Thorns','Water'];
 const terAt=(c,r)=>R.field.ter?R.field.ter[r*COLS+c]:0;
 const gateCell=g=>g.k==='west'?null:[g.c,g.r];
-function genField(){
+function genField(){if(DOM)fetchLand();
   // runes you placed yourself travel with you into the next act
   const mine=R.field?R.field.runes.filter(q=>q.mine):[];
   const A=actD(R.act),TW=A.ter||{water:1,hill:3,mud:2,thorn:1};R.lord=null;
